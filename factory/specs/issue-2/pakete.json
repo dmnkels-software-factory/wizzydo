@@ -1,0 +1,28 @@
+[
+  {
+    "id": "AP1",
+    "name": "Zeitablauf ohne Antwort kostet keinen Versuch",
+    "ziel": "In der Schatzsuche zählt abgelaufene Zeit ohne Antwort nicht mehr als Versuch und löst keinen Fehlerhinweis aus.",
+    "kriterien": [
+      "AK1: In Phase `frage` vergeht ohne Antwort die volle Zeit (100 s): `versuche` bleibt 0. [test]",
+      "AK2: Nach dem Zeitablauf ist kein Fehlerhinweis zu sehen, insbesondere nicht „Fast! Probier es nochmal.“. [test]",
+      "AK3: Nach dem Zeitablauf startet das Zeitfenster neu; das Glühen der Truhe bleibt. [test]",
+      "AK4: `flutter analyze` läuft ohne Befunde. [schritt:flutter analyze]",
+      "AK5: `flutter test` läuft grün; Teststellen, die den Abzug bei Zeitablauf festgeschrieben haben, sind angepasst, und die betroffenen Goldens sind neu erzeugt. [schritt:flutter test]"
+    ],
+    "braucht": []
+  },
+  {
+    "id": "AP2",
+    "name": "Trotz Nachdenken alle drei Sterne holen",
+    "ziel": "Eine Runde mit nur richtigen Antworten endet unabhängig von der Nachdenkzeit mit 3 Sternen; falsche Antworten zählen weiter.",
+    "kriterien": [
+      "AK6: Eine Runde, in der das Kind beliebig lange nachdenkt und nur richtig antwortet, endet mit 3 von 3 Sternen. [test]",
+      "AK7: Falsche Antworten zählen weiter als Versuch und zeigen weiterhin den Fehlerhinweis. [test]",
+      "AK8: README-Stellen, die den Abzug bei Zeitablauf beschreiben, sind angepasst, und die neu erzeugten Goldens sind gesichtet. [manuell]"
+    ],
+    "braucht": [
+      "AP1"
+    ]
+  }
+]
