@@ -177,7 +177,8 @@ class SchatzFrageBlock extends StatelessWidget {
 
   final SchatzRunde runde;
 
-  /// Ob seit dem letzten Erfolg etwas schiefging (falsch oder Fackel aus).
+  /// Ob seit dem letzten Erfolg falsch getippt wurde (Hinweis in der
+  /// Badge-Zeile). Ein abgelaufenes Zeitfenster zählt nicht (Issue #2).
   final bool falsch;
 
   /// Anzahl falscher Antworten der laufenden Aufgabe – treibt das Wobble.

@@ -168,8 +168,9 @@ class _SchatzsucheScreenState extends State<SchatzsucheScreen>
     vsync: this,
   )..addListener(_onBannerGeaendert);
 
-  /// Zähler für den freundlichen Hinweis bei falscher Antwort/abgelaufener
-  /// Fackel: nur zeigen, solange kein neuer Erfolg kam.
+  /// Zähler für den freundlichen Hinweis bei falscher Antwort: nur zeigen,
+  /// solange kein neuer Erfolg kam. Ein abgelaufenes Zeitfenster erhöht
+  /// `runde.versuche` nicht (Issue #2) und zeigt deshalb keinen Hinweis.
   int _versucheBeiLetztemErfolg = 0;
 
   /// Zähler der Runden dieses Screens: „Nochmal“ hebt ihn an, der Spielbereich

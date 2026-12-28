@@ -1362,7 +1362,10 @@ Owner es umbenennt (bestehende Links leiten um).
   mit 3 Sternen, egal wie lange das Kind nachdenkt. Falsche Antworten zählen
   wie bisher (richtige Antwort, neue falsche Option, Wiederholungen nicht,
   Issue 86); Zeitablauf meldet weiter nichts an den Lernstand (AP5). Keine
-  neuen Pakete, keine Farben oder Maße. Tests: `test/schatzsuche/
+  neuen Pakete, keine Farben oder Maße. Die Doc-Kommentare in
+  `lib/ui/screens/treasure_hunt/schatz_keys.dart`, `schatz_frage_block.dart`
+  und `schatzsuche_screen.dart` beschreiben den Hinweis jetzt ebenfalls nur
+  nach einer falschen Antwort. Tests: `test/schatzsuche/
   runde_test.dart` (+4 Unit-Tests in der Gruppe „Zeitablauf ohne Antwort
   kostet keinen Versuch“: `tick(100)` → `versuche` 0, Fenster neu, Aufgabe
   gleich; 100 einsekündige Ticks → 3–4 Erneuerungen, `versuche` 0; komplette
@@ -1375,16 +1378,23 @@ Owner es umbenennt (bestehende Links leiten um).
   `test/vorlesen/vorlesen_test.dart` (nach dem Vorlesen läuft das Fenster ab
   und startet neu, `versuche` 0) angepasst – alle grün. Keine Goldens
   betroffen (`ap5_schatzsuche_*` zeigt den Hinweis-Zustand nach einer falschen
-  Antwort, `ap9_rundenende_*` eine fehlerfreie Runde). Die Abnahmetests
-  `test/abnahme/ap37_ap2_vorlesen_abnahme_test.dart` (AP2-4),
-  `test/abnahme/ap37_ap5_lernstand_abnahme_test.dart` (AP5-13a/c/d/e),
-  `test/abnahme/n10_schatzsuche_abnahme_test.dart` (N10-1) und
+  Antwort, `ap9_rundenende_*` eine fehlerfreie Runde). Abnahme (Rolle Test)
+  auf den neuen Weg gestellt – der Ablauf ist jetzt am Glühen der Truhe
+  erkennbar, das beim Neustart des Fensters auf voll zurückspringt (Helfer
+  `schatzGluehen`/`warteBisZeitfensterNeu` in
+  `test/abnahme/spiel_ablauf_helfer.dart`):
+  `test/abnahme/n10_schatzsuche_abnahme_test.dart` (N10-1: Zeitfenster an
+  allen Truhen ohne Antwort ablaufen lassen, kein Hinweis, 3 Sterne),
   `test/abnahme/ap88_ap2_schatzsuche_pause_abnahme_test.dart` (AP2-1a/1b/1c,
-  2a) schreiben das alte Verhalten fest (Hinweis „Fast! Probier es nochmal.“
-  nach Zeitablauf als Erkennungszeichen, weniger als drei Sterne durch
-  Zeitfenster) und sind als überholt gemeldet; der neue Abnahmetest für die
-  Kriterien AK1–AK3 liegt bei der Rolle Test. `flutter test` der Factory:
-  1692 grün, 11 rot – alle 11 in diesen vier überholten Dateien.
+  2a: Ablauf am Glühen, nach dem Fortsetzen kein Hinweis) und
+  `test/abnahme/ap37_ap2_vorlesen_abnahme_test.dart` (AP2-4: Fenster läuft ab,
+  gleiche Aufgabe, kein Hinweis, nichts vorgelesen, Glühen startet neu) –
+  alle grün. Noch überholt und bei der Rolle Test:
+  `test/abnahme/ap37_ap5_lernstand_abnahme_test.dart` (AP5-13a/c/d/e: der
+  Helfer `warteBisFackelAus` erkennt den Ablauf am Hinweis „Fast! Probier es
+  nochmal.“, 13a/13e erwarten weniger als drei Sterne durch Zeitfenster).
+  `flutter test` über die ganze Suite: 1699 grün, 2 übersprungen, 4 rot –
+  alle 4 in dieser einen überholten Datei.
 - **AP1 – Punkt an Funki verlieren und freundlichen Trost statt Lob sehen**
   (28.12.2026, Auftrag „Rechen-Duell: ‚Super! Weiter geht’s!‘ auch dann, wenn
   der Drache den Punkt holt“): Im Rechen-Duell stand auch nach Funkis Treffer

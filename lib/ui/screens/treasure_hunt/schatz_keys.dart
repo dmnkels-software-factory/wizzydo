@@ -12,7 +12,8 @@ abstract final class SchatzKeys {
   /// darunter, damit die Abnahme ihn lesen und ausrechnen kann.
   static const Key zauberspruch = ValueKey<String>('schatz-zauberspruch');
 
-  /// Hinweis nach einer falschen Antwort oder einem abgelaufenen Zeitfenster.
+  /// Hinweis nach einer falschen Antwort. Ein abgelaufenes Zeitfenster zeigt
+  /// ihn nicht (Issue #2): Nachdenken kostet keinen Versuch.
   static const Key hinweis = ValueKey<String>('schatz-hinweis');
 
   /// Lob-Band während des Laufs zur nächsten Truhe.
