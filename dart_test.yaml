@@ -1,0 +1,12 @@
+# Test-Runner-Konfiguration (package:test; wird von `flutter test` und
+# `flutter test test/abnahme` gelesen).
+#
+# Seit AP10 (Issue 37): Keine Testdatei baut mehr das Release-APK innerhalb von
+# `flutter test` – APK-Prüfungen (minSdk, Icon, Rename, Sound-Dateien) laufen
+# im Bau-Schritt (`apk/minsdk`, `apk/icon`, `dart run tool/verify_apk.dart`).
+# Deshalb gibt es hier keine `concurrency`-Einschränkung mehr: `flutter test`
+# läuft mit voller Runner-Parallelität.
+#
+# timeout: 3m – großzügiges Standard-Timeout für mehrstufige Widget- und
+# Eigenschaftstests bei paralleler Ausführung auf langsameren CI-Runnern.
+timeout: 3m

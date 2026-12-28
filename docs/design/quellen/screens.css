@@ -1,0 +1,72 @@
+@font-face { font-family: Fredoka; src: url(fonts/Fredoka[wdth,wght].ttf); font-weight: 300 700; }
+@font-face { font-family: Nunito; src: url(fonts/Nunito[wght].ttf); font-weight: 200 1000; }
+:root {
+  --ink: #2A1E5C; --ink2: #6B6394; --lila: #7B5CFF; --lila-d: #5B3FE0; --lila-l: #EDE8FF;
+  --mint: #2FCB9F; --mint-d: #18A47E; --gelb: #FFC93C; --gelb-d: #E3A100; --koralle: #FF6B6B; --koralle-d: #E04F4F;
+  --pink: #FF6FA5; --himmel: #4FB8FF; --creme: #FFF8EE; --karte: #FFFFFF;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 800px; height: 1280px; overflow: hidden; font-family: Nunito; color: var(--ink); -webkit-font-smoothing: antialiased; }
+.screen { position: relative; width: 800px; height: 1280px; overflow: hidden; display: flex; flex-direction: column; }
+.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+.screen > *:not(.bg) { position: relative; z-index: 1; }
+.f { font-family: Fredoka; }
+
+/* Kopfleiste */
+.top { display: flex; align-items: center; gap: 14px; padding: 28px 28px 0; }
+.rund { width: 72px; height: 72px; border-radius: 50%; background: #fff; display: grid; place-items: center;
+  box-shadow: 0 5px 0 #D9D2F5, 0 10px 20px rgba(42,30,92,.12); flex: none; }
+.rund svg { width: 34px; height: 34px; }
+.zaehler { display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 20px 0 10px; border-radius: 30px; background: #fff;
+  box-shadow: 0 4px 0 #D9D2F5, 0 8px 18px rgba(42,30,92,.1); font-family: Fredoka; font-weight: 600; font-size: 28px; }
+.zaehler img { width: 44px; height: 44px; }
+.sp { flex: 1; }
+.titel { font-family: Fredoka; font-weight: 700; font-size: 40px; letter-spacing: .2px; }
+
+/* Karten & Knöpfe (Candy-3D: farbiger Unterrand) */
+.karte { background: #fff; border-radius: 32px; box-shadow: 0 6px 0 #DCD5F7, 0 14px 30px rgba(42,30,92,.12); }
+.btn { display: flex; align-items: center; justify-content: center; gap: 12px; height: 96px; border-radius: 48px; font-family: Fredoka; font-weight: 700;
+  font-size: 34px; color: #fff; background: var(--mint); box-shadow: 0 8px 0 var(--mint-d), 0 14px 24px rgba(24,164,126,.3); }
+.btn.lila { background: var(--lila); box-shadow: 0 8px 0 var(--lila-d), 0 14px 24px rgba(91,63,224,.3); }
+.btn.gelb { background: var(--gelb); color: #5A3A00; box-shadow: 0 8px 0 var(--gelb-d), 0 14px 24px rgba(227,161,0,.3); }
+.btn.weiss { background: #fff; color: var(--lila-d); box-shadow: 0 8px 0 #D9D2F5, 0 14px 24px rgba(42,30,92,.12); }
+.btn svg { width: 38px; height: 38px; }
+
+/* Sprechblase */
+.wizzy-zeile { display: flex; align-items: flex-end; gap: 6px; }
+.blase { position: relative; background: #fff; border-radius: 28px; padding: 20px 26px; font-weight: 800; font-size: 26px; line-height: 1.25;
+  box-shadow: 0 5px 0 #DCD5F7, 0 10px 24px rgba(42,30,92,.12); display: flex; align-items: center; gap: 14px; }
+.blase:before { content: ''; position: absolute; left: -14px; bottom: 26px; border: 14px solid transparent; border-right-color: #fff; border-left: 0; }
+.laut { width: 56px; height: 56px; border-radius: 50%; background: var(--lila-l); display: grid; place-items: center; flex: none; }
+.laut svg { width: 30px; height: 30px; }
+
+/* Untere Navigation */
+.nav { margin-top: auto; display: flex; gap: 16px; padding: 18px 28px 30px; background: rgba(255,255,255,.92);
+  border-radius: 40px 40px 0 0; box-shadow: 0 -10px 30px rgba(42,30,92,.1); }
+.nav a { flex: 1; height: 104px; border-radius: 30px; display: flex; align-items: center; justify-content: center; gap: 14px;
+  font-family: Fredoka; font-weight: 600; font-size: 30px; color: var(--ink2); }
+.nav a img, .nav a svg { width: 58px; height: 58px; }
+.nav a.an { background: var(--lila); color: #fff; box-shadow: 0 7px 0 var(--lila-d); }
+
+/* Spruch-Band und Antworten */
+.spruch { margin: 0 40px; height: 132px; border-radius: 36px; background: linear-gradient(180deg,#fff,#F6F3FF); display: flex; align-items: center;
+  justify-content: center; gap: 22px; font-family: Fredoka; font-weight: 700; font-size: 76px; color: var(--ink);
+  box-shadow: 0 7px 0 #D2C8FA, 0 16px 34px rgba(42,30,92,.2); }
+.spruch .frage { width: 108px; height: 96px; border-radius: 24px; border: 5px dashed var(--lila); color: var(--lila); display: grid; place-items: center; font-size: 60px; }
+.antworten { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; padding: 0 40px; }
+.antwort { position: relative; height: 150px; display: grid; place-items: center; }
+.antwort img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(42,30,92,.25)); }
+.antwort span { position: relative; font-family: Fredoka; font-weight: 700; font-size: 52px; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.22); margin-top: 6px; }
+.blasen .antwort { height: 128px; border-radius: 64px; background: #fff; box-shadow: 0 8px 0 #D2C8FA, 0 14px 26px rgba(42,30,92,.2); }
+.blasen .antwort span { color: var(--ink); text-shadow: none; }
+
+/* Fortschritt */
+.balken { height: 22px; border-radius: 11px; background: rgba(255,255,255,.55); overflow: hidden; }
+.balken i { display: block; height: 100%; border-radius: 11px; background: linear-gradient(90deg,#FFD34D,#FFB300); }
+.sterne { display: flex; gap: 4px; }
+.sterne img { width: 40px; height: 40px; }
+
+/* Overlay */
+.dim { position: absolute; inset: 0; background: rgba(30,20,80,.55); z-index: 5 !important; }
+.ov { position: absolute !important; z-index: 6 !important; }
+.badge { display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 20px; border-radius: 26px; font-family: Fredoka; font-weight: 600; font-size: 26px; }

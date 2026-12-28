@@ -1,0 +1,91 @@
+# Arbeit der Software Factory auf GitHubs Runnern. Kopie der Vorlage vorlagen/workflows/factory-work.yml
+# aus dem Repo software-factory. Den Auftrag schickt die Factory (repository_dispatch, nur mit Schreibrecht möglich).
+# Braucht das Environment "factory" (nur Branch main) mit dem Secret ZAI_API_KEY und, falls die App Fehlerberichte schickt,
+# FEHLERBERICHTE_DSN.
+name: factory-work
+run-name: factory-work ${{ github.event.client_payload.id }}
+
+on:
+  repository_dispatch:
+    types: [factory-auftrag]
+
+permissions: {}
+
+concurrency:
+  group: factory-work-${{ github.event.client_payload.issue }}
+  cancel-in-progress: false
+
+jobs:
+  # Führt Code aus, den das Modell geschrieben hat: nur Leserechte.
+  work:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    environment: factory
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      # Token und Schlüssel kommen aus der Ereignis-Datei, nie über env oder with: Die stünden im Log.
+      - name: Code der Factory holen
+        run: |
+          set -euo pipefail
+          wert() { jq -er ".client_payload.$1" "$GITHUB_EVENT_PATH"; }
+          token=$(wert token); echo "::add-mask::$token"
+          echo "::add-mask::$(wert schluessel)"
+          repo=$(wert factory.repo); sha=$(wert factory.sha)
+          [[ "$repo" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Ungültiger Auftrag"; exit 1; }
+          api() { curl -fsSL --retry 3 -H "Authorization: Bearer $token" -H "Accept: application/vnd.github+json" "$@"; }
+          api -o "$RUNNER_TEMP/factory.tgz" "https://api.github.com/repos/$repo/tarball/$sha"
+          # Ab hier braucht niemand das Token mehr; Code des Modells soll es nicht nutzen können.
+          api -X DELETE https://api.github.com/installation/token
+          tar -xzf "$RUNNER_TEMP/factory.tgz" --strip-components=1 -C "$GITHUB_WORKSPACE"
+          rm "$RUNNER_TEMP/factory.tgz"
+
+      - name: Arbeiten
+        uses: ./.github/actions/arbeit
+        with:
+          github-token: ${{ github.token }}
+          zai-api-key: ${{ secrets.ZAI_API_KEY }}
+          fehlerberichte-dsn: ${{ github.event.client_payload.phase == 'deployment' && secrets.FEHLERBERICHTE_DSN || '' }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ergebnis
+          path: ${{ runner.temp }}/ergebnis.bin
+          retention-days: 1
+          if-no-files-found: ignore
+
+  # Legt das Ergebnis für die Factory ab. Kein Code des Modells, deshalb mit Schreibrechten.
+  melden:
+    needs: work
+    if: always() && needs.work.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: ergebnis
+      - name: Ergebnis als Release-Entwurf ablegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ID: ${{ github.event.client_payload.id }}
+          ISSUE: ${{ github.event.client_payload.issue }}
+          ERGEBNIS: ${{ needs.work.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$ID" =~ ^[0-9]+-[0-9]+-[0-9]+$ && "$ISSUE" =~ ^[0-9]+$ ]] || { echo "::error::Ungültiger Auftrag"; exit 1; }
+          dateien=(); [ -s ergebnis.bin ] && dateien=(ergebnis.bin)
+          gh release create "factory-auftrag-$ID" "${dateien[@]}" --draft --title "Factory-Auftrag $ID" \
+            --notes "$(jq -nc --arg e "$ERGEBNIS" --arg u "$RUN_URL" '{ergebnis: $e, run_url: $u}')"
+          # Das Label weckt die Factory sofort. Klappt es nicht, findet der Watchdog das Ergebnis binnen 15 Minuten.
+          gh label create arbeit-fertig --color ededed --force || true
+          gh issue edit "$ISSUE" --add-label arbeit-fertig || true

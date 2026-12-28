@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hintergrund des Adaptive Launcher-Icons (Issue #44): dunkles Lila
+         #3A2490, farblich auf den Rand des vom Owner gelieferten
+         Vordergrund-Bildes (Wizzy) abgestimmt. Referenziert aus beiden
+         Drawables unter mipmap-anydpi-v26/ – statt des früheren
+         Gradient-Drawables. -->
+    <color name="ic_launcher_background">#3A2490</color>
+</resources>

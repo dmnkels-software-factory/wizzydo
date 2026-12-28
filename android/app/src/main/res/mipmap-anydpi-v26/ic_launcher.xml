@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive Launcher-Icon (Issue #44): vom Owner freigegebenes Wizzy-Bild
+     als Vordergrund auf dunkellilam Grund (#3A2490 als Farbressource).
+     Das Vordergrund-PNG ist ein vollflächiges 108-dp-Bild, in dem Wizzy
+     (Hutspitze bis Füße) von rund 25 dp bis 99 dp reicht – also über die
+     sichtbare 72-dp-Fläche (18–90 dp) hinaus. Damit Wizzy bei jeder
+     Launcher-Maske komplett sichtbar bleibt, wird das Bild im Drawable über
+     inset um 18 dp je Seite verkleinert (Skalierung 72/108 ≈ 0,67): Wizzy
+     liegt danach vollständig in der sicheren Zone (Kreis ⌀ 66 dp um die
+     Mitte), und der Bildrand endet genau an der Maskenkante, sodass die
+     Farbfläche nur bei Launcher-Animationen (Parallax) sichtbar wird.
+     Das PNG selbst bleibt unverändert. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground>
+        <inset
+            android:drawable="@mipmap/ic_launcher_foreground"
+            android:insetLeft="18dp"
+            android:insetTop="18dp"
+            android:insetRight="18dp"
+            android:insetBottom="18dp"/>
+    </foreground>
+</adaptive-icon>
