@@ -27,7 +27,10 @@ Illustration, Sternen und Fortschrittszähler). Falsche Antworten sind in
 der Schatzsuche und im Mathe-Markt nur ein freundlicher Anreiz ohne Abzug;
 im Rechen-Duell kostet eine falsche Antwort seit AP3 die laufende Aufgabe
 (Funki bekommt den Stern, dargestellt wie sein Treffer nach Time-out), damit
-Raten nicht zum Sieg führt; seit AP7 pausiert Funkis Uhr im Hintergrund sowie
+Raten nicht zum Sieg führt; holt Funki den Punkt – nach Time-out oder nach
+einer falschen Antwort –, steht im Band seit dem Trost-Auftrag (28.12.2026)
+„Funki war schneller! Gleich klappt’s.“ statt des Lobs, bei richtiger Antwort
+weiter „Super! Weiter geht’s!“; seit AP7 pausiert Funkis Uhr im Hintergrund sowie
 bei Zeitsprüngen über 2 Sekunden, und nach der Rückkehr wartet Funki mindestens
 2 Sekunden. Seit AP4 ist die richtige Antwort in Klasse 4
 nicht mehr am Aussehen zu erkennen: Falsche Antworten enden auf genauso viele
@@ -616,9 +619,11 @@ lib/ui/round_end/              Gemeinsames Rundenende 09_rundenende (AP9a): roun
                                bg_wiese, Konfetti, Kopfleiste, jubelnder Wizzy, Karte mit Sternen,
                                XP-/Münz-Badge, Sticker- bzw. Aufstiegs-Karte, „Nochmal“/„Fertig →“)
 lib/ui/screens/duel/           Rechen-Duell 07_rechen_duell (AP7a): duell_keys.dart (bestehende Keys
-                               + Texte), liga_badge.dart, spieler_karte.dart, serie_badge.dart,
-                               drache_arena.dart (Funki + Sprechblase), duell_frage_block.dart
-                               (Spruch-Band/Lob-Band + Antwort-Blasen)
+                               + Texte, seit dem Trost-Auftrag `funkiSchneller` als Text und Key
+                               `duell-funki-schneller`), liga_badge.dart, spieler_karte.dart,
+                               serie_badge.dart, drache_arena.dart (Funki + Sprechblase),
+                               duell_frage_block.dart (Spruch-Band, Lob-/Trost-Band über
+                               `drachePunkt` + Antwort-Blasen)
 lib/screens/home_shell.dart    App-Gerüst seit AP1b: IndexedStack mit Home (01_home), Puzzeln und
                                Stickerbuch (04_stickerbuch, seit AP3a) über dem Bilderbuch-Hintergrund;
                                Karten/Reiter wechseln den Bereich, Mathe-Spiele laufen als Routen;
@@ -1344,6 +1349,38 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP1 – Punkt an Funki verlieren und freundlichen Trost statt Lob sehen**
+  (28.12.2026, Auftrag „Rechen-Duell: ‚Super! Weiter geht’s!‘ auch dann, wenn
+  der Drache den Punkt holt“): Im Rechen-Duell stand auch nach Funkis Treffer
+  (Time-out oder falsche Antwort des Kindes) das Lob „Super! Weiter geht’s!“
+  im Band. Jetzt zeigt das Band in diesem Fall den Trost „Funki war schneller!
+  Gleich klappt’s.“ (`DuellTexte.funkiSchneller`, typographischer Apostroph wie
+  im Lob); bei richtiger Antwort des Kindes bleibt das Lob unverändert.
+  `DuellFrageBlock` erhält `drachePunkt` (der Screen übergibt
+  `duell.phase == DuellPhase.drache`) und wählt damit den Text des Bands
+  (`lib/ui/screens/duel/duell_frage_block.dart`,
+  `lib/games/duell/duell_screen.dart`, `duell_keys.dart`). Das Band ist
+  dieselbe Pille wie vorher: Key `duell-lob`, Höhe 132, Verlauf, Schrift
+  Fredoka 700/52 unverändert, der längere Text wird wie bisher über die
+  FittedBox einzeilig eingepasst (auf 800×1280 und 600×960 vollständig im
+  Band, angesehen in `build/abnahme-bilder/duell-funki-punkt-trost-*` und
+  `duell-richtige-antwort-lob-*`); der Trost-Zustand trägt zusätzlich den Key
+  `duell-funki-schneller` (`DuellKeys.funkiSchneller`). Keine neuen Pakete,
+  keine Änderung an Duell-Logik, Farben oder Maßen. Die zwei Goldens
+  `test/golden/goldens/duell_rundenverlust_*` (einzige Goldens mit dem Band
+  im Verlust-Zustand) sind neu erzeugt. Tests:
+  `test/duell/duell_drache_punkt_band_test.dart` (5: Wortlaut des Trosts;
+  Drachenzeit läuft ab mit erzwungenem Treffer → Trost-Text im Band, kein
+  Lob, Band und Schrift unverändert, Semantik nennt den Trost; richtige
+  Antwort → Lob bleibt, kein Trost – je bei 800×1280 und 600×960; vorher rot:
+  `Member not found: 'funkiSchneller'`),
+  `test/golden/duell_golden_test.dart` angepasst (die Prüfung des
+  Verlust-Bands erwartet jetzt den Trost-Text und kein Lob statt des Lobs).
+  Die Abnahmetests `test/abnahme/ap37_ap3_duell_falsche_antwort_abnahme_test.dart`
+  (Zeile 283) und `test/abnahme/ap7_rechen_duell_abnahme_test.dart`
+  (Zeile 2093) erwarten nach einer falschen Antwort noch das Lob im Band und
+  schlagen dort fehl (überholt durch diesen Auftrag); `flutter analyze` ist
+  ohne Befunde, alle übrigen Tests (1693) grün.
 - **Prüfungen und Factory-Arbeit auf GitHubs Runnern** (28.12.2026): Zwei neue
   Workflows, beide erst aktiv, wenn dieses Repo öffentlich ist.
   `.github/workflows/ci.yml` prüft jeden Pull Request und `main` (Analyse,

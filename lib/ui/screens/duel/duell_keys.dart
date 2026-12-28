@@ -46,8 +46,17 @@ abstract final class DuellKeys {
   /// stabile Benennung für die bestehenden Abnahmetests erhalten.
   static const Key hinweis = ValueKey<String>('duell-hinweis');
 
-  /// Lob-Band nach einem Treffer des Kindes.
+  /// Band an Stelle des Spruch-Bands, sobald ein Stern vergeben ist: nach
+  /// einem Treffer des Kindes (Lob) und seit dem Auftrag „Super! Weiter
+  /// geht’s! auch dann, wenn der Drache den Punkt holt“ auch, wenn Funki den
+  /// Stern geholt hat (Trost, [funkiSchneller]). Der Name bleibt stabil –
+  /// bestehende Tests finden das Band darüber in beiden Zuständen.
   static const Key lob = ValueKey<String>('duell-lob');
+
+  /// Trost-Band, wenn Funki den Punkt geholt hat (umschließt das Band unter
+  /// [lob]); nur in diesem Zustand im Baum, damit der Zustand gezielt
+  /// auffindbar ist.
+  static const Key funkiSchneller = ValueKey<String>('duell-funki-schneller');
 
   /// Antwort-Blase [index] (umschließt `touch-antwort-duell-<index>`).
   static Key antwort(int index) => ValueKey<String>('duell-antwort-$index');
@@ -82,6 +91,10 @@ abstract final class DuellTexte {
   /// bleibt als stabile Benennung für die bestehenden Abnahmetests erhalten.
   static const String hinweis = 'Fast! Tipp noch einmal.';
   static const String lob = 'Super! Weiter geht’s!';
+
+  /// Trost statt Lob, wenn Funki den Punkt geholt hat (sein Treffer nach
+  /// Time-out oder eine falsche Antwort des Kindes): freundlich, ohne Lob.
+  static const String funkiSchneller = 'Funki war schneller! Gleich klappt’s.';
 
   /// Lücke im Spruch-Band.
   static const String frage = '?';

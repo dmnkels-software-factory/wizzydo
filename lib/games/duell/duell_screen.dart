@@ -55,8 +55,12 @@ import 'runde.dart';
 /// („Hmm … vielleicht 28?“) und das Kind rechnet in Ruhe weiter. Eine falsche
 /// Antwort des Kindes kostet die laufende Aufgabe (AP3, Issue 37): Funki holt
 /// den Stern, dargestellt genau wie sein Treffer nach Time-out (`drache_freut`,
-/// Blase „Ich hab’s! N“, Lob-Band, Antwort-Blasen gesperrt) – ohne eigenen
-/// Hinweis, Wobble oder Ton. Kein Punktabzug, die Serie beginnt von vorn.
+/// Blase „Ich hab’s! N“, Band an Stelle des Spruch-Bands, Antwort-Blasen
+/// gesperrt) – ohne eigenen Hinweis, Wobble oder Ton. Kein Punktabzug, die
+/// Serie beginnt von vorn. Steht das Band, weil Funki den Punkt geholt hat,
+/// liest das Kind dort den Trost „Funki war schneller! Gleich klappt’s.“
+/// statt des Lobs (`DuellFrageBlock.drachePunkt`); nach einer richtigen
+/// Antwort bleibt „Super! Weiter geht’s!“.
 ///
 /// Am Rundenende schreibt der Screen Sieg/Niederlage in den
 /// [ProgressController] (lib/progress, N12-3): 3 XP je Sieg, Siege für die
@@ -556,7 +560,11 @@ class _DuellScreenState extends State<DuellScreen>
                 ],
               ),
             ),
-            DuellFrageBlock(duell: duell, onAntwort: _antworten),
+            DuellFrageBlock(
+              duell: duell,
+              onAntwort: _antworten,
+              drachePunkt: duell.phase == DuellPhase.drache,
+            ),
           ],
         ),
         if (duell.phase == DuellPhase.abgeschlossen)
