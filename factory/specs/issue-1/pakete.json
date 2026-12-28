@@ -1,0 +1,15 @@
+[
+  {
+    "id": "AP1",
+    "name": "Punkt an Funki verlieren und freundlichen Trost statt Lob sehen",
+    "ziel": "Holt der Drache im Rechen-Duell den Punkt, zeigt das Band „Funki war schneller! Gleich klappt’s.“ statt des Lobs; bei richtiger Antwort des Kindes bleibt das Lob.",
+    "kriterien": [
+      "Läuft im Duell die Zeit des Drachen ab (Treffer erzwungen), zeigt das Band „Funki war schneller! Gleich klappt’s.“; das Lob „Super! Weiter geht’s!“ fehlt. [test]",
+      "Beantwortet das Kind die Aufgabe richtig, zeigt das Band weiter „Super! Weiter geht’s!“. [test]",
+      "`flutter analyze` läuft ohne Befunde. [schritt:flutter analyze]",
+      "`flutter test` ist grün; die Goldens, die das Duell-Band zeigen, sind neu erzeugt und passen zur geänderten Oberfläche. [schritt:flutter test]",
+      "Die neu erzeugten Bildschirmfotos des Bands zeigen in beiden Fällen (Drachen-Punkt, richtige Antwort) den vollständigen Text, ohne abgeschnitten zu werden oder aus dem Band zu laufen; das Band ist sonst unverändert. [manuell]"
+    ],
+    "braucht": []
+  }
+]
