@@ -254,7 +254,9 @@ void main() {
 
           // Die Folge ist sofort da: Die Aufgabe ist an Funki gegangen – er
           // freut sich, seine Blase nennt die richtige Antwort, statt des
-          // Spruch-Bands steht das Lob-Band, der Stern liegt bei ihm.
+          // Spruch-Bands steht das Band (seit dem Trost-Auftrag mit dem Trost
+          // „Funki war schneller! Gleich klappt’s.“ statt des Lobs), der Stern
+          // liegt bei ihm.
           expect(
             funkiGrafik(tester),
             BilderbuchAssets.dracheFreut,
@@ -278,9 +280,23 @@ void main() {
           expect(
             imDuell(find.byKey(DuellKeys.lob)).hitTestable(),
             findsOneWidget,
-            reason: 'Das Lob-Band steht statt des Spruch-Bands',
+            reason: 'Das Band steht statt des Spruch-Bands',
           );
-          expect(find.text(DuellTexte.lob), findsOneWidget);
+          expect(
+            imDuell(find.byKey(DuellKeys.funkiSchneller)),
+            findsOneWidget,
+            reason: 'Der Trost-Zustand des Bands trägt seinen eigenen Key',
+          );
+          expect(
+            find.text(DuellTexte.funkiSchneller).hitTestable(),
+            findsOneWidget,
+            reason: 'Holt Funki den Punkt, steht der Trost im Band',
+          );
+          expect(
+            find.text(DuellTexte.lob),
+            findsNothing,
+            reason: 'Kein Lob „Super! Weiter geht’s!“, wenn Funki den Punkt holt',
+          );
           expect(
             duellSpruch(),
             findsNothing,
