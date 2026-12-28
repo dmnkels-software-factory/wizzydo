@@ -252,7 +252,12 @@ void main() {
   }
 
   for (final (name, groesse) in geraete) {
-    final suffix = name == '800x1280' ? '' : '-$name';
+    // Die Dateinamen tragen wie die ap38-Abnahme eine Schritt-Nummer und die
+    // Größe immer ausgeschrieben: `ap1-*` wird auch von den Bildern früherer
+    // Pakete (Weltwahl, App-Start, Fortschritt …) belegt, und die Sichtprüfung
+    // zeigt nur die ersten zwölf alphabetisch – ohne Nummer fielen die Bilder
+    // des Bands hinter die der anderen Pakete zurück.
+    final suffix = '-$name';
 
     testWidgets(
       'AP1 ($name dp): App starten → Rechen-Duell → Kind wartet, Funkis Zeit '
@@ -314,7 +319,7 @@ void main() {
           isNotEmpty,
           reason: 'Die Antwort-Blasen der verlorenen Aufgabe bleiben stehen',
         );
-        await foto(tester, 'ap1-funki-punkt-trost$suffix');
+        await foto(tester, 'ap1-01-funki-punkt-trost$suffix');
 
         // Nach der kurzen Darstellung kommt die nächste Aufgabe; Funki
         // rechnet wieder.
@@ -358,7 +363,7 @@ void main() {
           reason: 'Funki freut sich über den Treffer des Kindes',
         );
         erwarteLobBand(tester, wo: 'Nach der richtigen Antwort');
-        await foto(tester, 'ap1-richtige-antwort-lob$suffix');
+        await foto(tester, 'ap1-02-richtige-antwort-lob$suffix');
 
         // ---- Dritter Punkt: Falsche Antwort – wieder der Trost ------------
         await warteAufNaechsteAufgabe(tester);
@@ -391,7 +396,7 @@ void main() {
           reason: 'Das Duell läuft weiter',
         );
         erwarteTrostBand(tester, groesse, wo: 'Nach der falschen Antwort');
-        await foto(tester, 'ap1-falsche-antwort-trost$suffix');
+        await foto(tester, 'ap1-03-falsche-antwort-trost$suffix');
 
         // Gesperrt: Ein Tipp auf die richtige Blase bringt nichts mehr.
         final richtig3 = reihe3.where((b) => b.$2 == ergebnis3).toList();
