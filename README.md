@@ -1384,13 +1384,15 @@ Owner es umbenennt (bestehende Links leiten um).
   `test/golden/duell_golden_test.dart` angepasst (die Prüfung des
   Verlust-Bands erwartet jetzt den Trost-Text und kein Lob statt des Lobs).
   Bildschirmfotos für die Sichtprüfung (A5) schreibt der neue Abnahmetest bei
-  jedem Lauf nach `build/abnahme-bilder/ap1-funki-punkt-trost*`,
-  `ap1-richtige-antwort-lob*` und `ap1-falsche-antwort-trost*` (je 800×1280
-  ohne Zusatz und `-600x960`), der Entwicklungstest zusätzlich
-  `duell-funki-punkt-trost-*` und `duell-richtige-antwort-lob-*` –
-  angesehen: In beiden Fällen steht der Text vollständig und einzeilig im
-  unveränderten Band. `flutter analyze` ohne Befunde, `flutter test`
-  1699/1699 grün (2 übersprungen).
+  jedem Lauf nach `build/abnahme-bilder/`: `ap1-01-funki-punkt-trost`,
+  `ap1-02-richtige-antwort-lob` und `ap1-03-falsche-antwort-trost`, jeder
+  Name als `-600x960.png` und `-800x1280.png` (sechs Dateien; die
+  Schritt-Nummer stellt sie vor die `ap1-*`-Bilder der früheren Pakete), der
+  Entwicklungstest zusätzlich `duell-funki-punkt-trost-*` und
+  `duell-richtige-antwort-lob-*` (gleiche Größen-Suffixe) – angesehen: In
+  beiden Fällen steht der Text vollständig und einzeilig im unveränderten
+  Band. `flutter analyze` ohne Befunde, `flutter test` 1699/1699 grün
+  (2 übersprungen).
 - **Prüfungen und Factory-Arbeit auf GitHubs Runnern** (28.12.2026): Zwei neue
   Workflows, beide erst aktiv, wenn dieses Repo öffentlich ist.
   `.github/workflows/ci.yml` prüft jeden Pull Request und `main` (Analyse,
