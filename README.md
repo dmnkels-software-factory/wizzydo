@@ -1362,25 +1362,35 @@ Owner es umbenennt (bestehende Links leiten um).
   `lib/games/duell/duell_screen.dart`, `duell_keys.dart`). Das Band ist
   dieselbe Pille wie vorher: Key `duell-lob`, Höhe 132, Verlauf, Schrift
   Fredoka 700/52 unverändert, der längere Text wird wie bisher über die
-  FittedBox einzeilig eingepasst (auf 800×1280 und 600×960 vollständig im
-  Band, angesehen in `build/abnahme-bilder/duell-funki-punkt-trost-*` und
-  `duell-richtige-antwort-lob-*`); der Trost-Zustand trägt zusätzlich den Key
+  FittedBox einzeilig eingepasst; der Trost-Zustand trägt zusätzlich den Key
   `duell-funki-schneller` (`DuellKeys.funkiSchneller`). Keine neuen Pakete,
   keine Änderung an Duell-Logik, Farben oder Maßen. Die zwei Goldens
   `test/golden/goldens/duell_rundenverlust_*` (einzige Goldens mit dem Band
   im Verlust-Zustand) sind neu erzeugt. Tests:
+  `test/abnahme/ap1_funki_punkt_trost_abnahme_test.dart` (neu, 2: je
+  600×960 und 800×1280 die echte App vom Home über die Karte „Rechen-Duell“ –
+  das Kind wartet, Funkis Zeit läuft ab und er trifft → Trost im Band, kein
+  Lob, Text vollständig im Band; nächste Aufgabe richtig → Lob, kein Trost;
+  übernächste Aufgabe falsch → wieder Trost, die Blasen sind gesperrt; zurück
+  zum Home), `test/abnahme/ap37_ap3_duell_falsche_antwort_abnahme_test.dart`
+  (angepasst: nach der falschen Antwort steht der Trost mit dem Key
+  `duell-funki-schneller` im Band, das Lob fehlt ausdrücklich; 7),
+  `test/abnahme/ap7_rechen_duell_abnahme_test.dart` (angepasst, dieselbe
+  Stelle nach der falschen Blase; 10),
   `test/duell/duell_drache_punkt_band_test.dart` (5: Wortlaut des Trosts;
   Drachenzeit läuft ab mit erzwungenem Treffer → Trost-Text im Band, kein
   Lob, Band und Schrift unverändert, Semantik nennt den Trost; richtige
-  Antwort → Lob bleibt, kein Trost – je bei 800×1280 und 600×960; vorher rot:
-  `Member not found: 'funkiSchneller'`),
+  Antwort → Lob bleibt, kein Trost – je bei 800×1280 und 600×960) und
   `test/golden/duell_golden_test.dart` angepasst (die Prüfung des
   Verlust-Bands erwartet jetzt den Trost-Text und kein Lob statt des Lobs).
-  Die Abnahmetests `test/abnahme/ap37_ap3_duell_falsche_antwort_abnahme_test.dart`
-  (Zeile 283) und `test/abnahme/ap7_rechen_duell_abnahme_test.dart`
-  (Zeile 2093) erwarten nach einer falschen Antwort noch das Lob im Band und
-  schlagen dort fehl (überholt durch diesen Auftrag); `flutter analyze` ist
-  ohne Befunde, alle übrigen Tests (1693) grün.
+  Bildschirmfotos für die Sichtprüfung (A5) schreibt der neue Abnahmetest bei
+  jedem Lauf nach `build/abnahme-bilder/ap1-funki-punkt-trost*`,
+  `ap1-richtige-antwort-lob*` und `ap1-falsche-antwort-trost*` (je 800×1280
+  ohne Zusatz und `-600x960`), der Entwicklungstest zusätzlich
+  `duell-funki-punkt-trost-*` und `duell-richtige-antwort-lob-*` –
+  angesehen: In beiden Fällen steht der Text vollständig und einzeilig im
+  unveränderten Band. `flutter analyze` ohne Befunde, `flutter test`
+  1699/1699 grün (2 übersprungen).
 - **Prüfungen und Factory-Arbeit auf GitHubs Runnern** (28.12.2026): Zwei neue
   Workflows, beide erst aktiv, wenn dieses Repo öffentlich ist.
   `.github/workflows/ci.yml` prüft jeden Pull Request und `main` (Analyse,
