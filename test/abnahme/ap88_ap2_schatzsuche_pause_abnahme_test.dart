@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lernolino/main.dart';
 import 'package:lernolino/sperre/sperre_dialog.dart';
 import 'package:lernolino/ui/screens/parents/eltern_sheet.dart';
-import 'package:lernolino/ui/screens/treasure_hunt/schatz_karte.dart';
 import 'package:lernolino/ui/screens/treasure_hunt/schatz_keys.dart';
 import 'package:lernolino/ui/screens/treasure_hunt/schatzsuche_screen.dart';
 
@@ -31,20 +30,21 @@ import 'spiel_ablauf_helfer.dart';
 /// Schließen durch Tipp daneben bzw. die Zurück-Taste, fremdes Sheet
 /// herunterziehen, Hintergrundwechsel über die Android-Lifecycle-Kette
 /// (120 s ohne Frames). Geprüft wird nur am Sichtbaren: der Zauberspruch auf
-/// dem Band, die Badge-Zeile („Zauberspruch“ bzw. der Hinweis „Fast! Probier
-/// es nochmal.“, der genau dann steht, wenn ein Zeitfenster abgelaufen ist),
-/// das Lob-Band während des Laufs zur nächsten Truhe, die Antwort-Kristalle
-/// und das Glühen der aktuellen Truhe (ihre Deckkraft – das, was das Kind als
-/// herunterbrennendes Zeitfenster sieht).
+/// dem Band, die Badge-Zeile („Zauberspruch“; der Hinweis „Fast! Probier es
+/// nochmal.“ steht seit Issue #2 nur noch nach einer falschen Antwort, die
+/// Tests tippen nie falsch), das Lob-Band während des Laufs zur nächsten
+/// Truhe, die Antwort-Kristalle und das Glühen der aktuellen Truhe (ihre
+/// Deckkraft – das, was das Kind als herunterbrennendes Zeitfenster sieht).
 ///
-/// Wie lange ein Zeitfenster offen ist, liest der Test wie ein Kind: Es
-/// läuft ab, wenn der Hinweis „Fast! Probier es nochmal.“ erscheint. Ein
-/// Kontrolllauf misst zunächst, wann das erste Zeitfenster (Truhe 1, Klasse 1)
-/// ohne Pause abläuft (T). Der Hauptlauf spielt bis kurz vor T, pausiert lange
-/// und misst nach dem Fortsetzen erneut: Steht das Fenster wirklich still,
-/// läuft es erst nach genau der Restzeit ab – nicht sofort (Fenster heimlich
-/// weitergelaufen) und nicht nach der vollen Zeit (neu gestartet). Interne
-/// Felder der Runde werden nicht gelesen.
+/// Wie lange ein Zeitfenster offen ist, liest der Test wie ein Kind: Am
+/// Bildschirm zeigt sich der Ablauf nur noch am Glühen der Truhe, das beim
+/// Neustart des Fensters zurück auf voll springt (Issue #2: kein Hinweis,
+/// kein Versuch). Ein Kontrolllauf misst zunächst, wann das erste Zeitfenster
+/// (Truhe 1, Klasse 1) ohne Pause abläuft (T). Der Hauptlauf spielt bis kurz
+/// vor T, pausiert lange und misst nach dem Fortsetzen erneut: Steht das
+/// Fenster wirklich still, läuft es erst nach genau der Restzeit ab – nicht
+/// sofort (Fenster heimlich weitergelaufen) und nicht nach der vollen Zeit
+/// (neu gestartet). Interne Felder der Runde werden nicht gelesen.
 ///
 /// Die Schriften Fredoka und Nunito werden geladen, damit Text und Ziffern auf
 /// den gespeicherten Bildschirmfotos lesbar sind.
@@ -151,26 +151,8 @@ void main() {
   /// auf der Karte – was das Kind als „die Fackel brennt down“ sieht. Sie
   /// sinkt mit dem Zeitfenster und springt beim Ablauf (neues Fenster) zurück
   /// auf voll. Die anderen Truhen glühen nicht (0), deshalb das Maximum.
-  double fackelGluehen(WidgetTester tester) {
-    var max = 0.0;
-    for (final element in find
-        .descendant(
-          of: find.byType(SchatzKarte),
-          matching: find.byType(ImageFiltered),
-        )
-        .evaluate()) {
-      Opacity? gluehen;
-      element.visitAncestorElements((vorfahre) {
-        if (vorfahre.widget is Opacity) {
-          gluehen = vorfahre.widget as Opacity;
-          return false;
-        }
-        return true;
-      });
-      if (gluehen != null && gluehen!.opacity > max) max = gluehen!.opacity;
-    }
-    return max;
-  }
+  /// Seit Issue #2 ist das Glühen das einzige sichtbare Zeichen des Ablaufs.
+  double fackelGluehen(WidgetTester tester) => schatzGluehen(tester);
 
   /// Startet die App und öffnet die Schatzsuche wie ein Kind über die
   /// Home-Karte „Schatzsuche“; die erste Aufgabe steht, die Kristalle sind
@@ -225,8 +207,9 @@ void main() {
 
   /// Prüft am Sichtbaren, dass das Zeitfenster der Truhe mit Aufgabe [aufgabe]
   /// noch offen ist: dieselbe Aufgabe auf dem Band, die Badge „Zauberspruch“,
-  /// kein Hinweis „Fast! Probier es nochmal.“ (Zeitfenster nicht abgelaufen),
-  /// kein Lob-Band, kein Rundenende – und das Glühen der Truhe bei Bedarf
+  /// kein Hinweis „Fast! Probier es nochmal.“ (ohne falschen Tipp zeigt der
+  /// Hinweis einen Ablauf an – seit Issue #2 zeigt er gar nichts mehr), kein
+  /// Lob-Band, kein Rundenende – und das Glühen der Truhe bei Bedarf
   /// unverändert auf [gluehen].
   void erwarteFensterOffen(
     WidgetTester tester, {
@@ -242,8 +225,8 @@ void main() {
     expect(
       imSchatz(find.byKey(SchatzKeys.hinweis)),
       findsNothing,
-      reason: '$zeitpunkt: Kein „${SchatzTexte.hinweis}“ – das Zeitfenster '
-          'ist nicht abgelaufen.',
+      reason: '$zeitpunkt: Kein „${SchatzTexte.hinweis}“ – die Tests tippen '
+          'nicht falsch, und beim Ablauf erscheint er nicht mehr (Issue #2).',
     );
     expect(find.text(SchatzTexte.hinweis), findsNothing);
     expect(
@@ -281,27 +264,18 @@ void main() {
     }
   }
 
-  /// Wartet in 100-ms-Schritten, bis das Zeitfenster abläuft (der Hinweis
-  /// „Fast! Probier es nochmal.“ erscheint), und gibt die verstrichene Dauer
-  /// zurück.
+  /// Wartet in 100-ms-Schritten, bis das Zeitfenster abläuft und neu startet
+  /// – erkennbar am Glühen der Truhe, das beim Neustart zurück auf voll
+  /// springt (Issue #2: kein Hinweis „Fast! Probier es nochmal.“) – und gibt
+  /// die verstrichene Dauer zurück.
   Future<Duration> missZeitBisFackelAus(
     WidgetTester tester, {
     Duration hoechstens = const Duration(seconds: 40),
-  }) async {
-    var verstrichenMs = 0;
-    const schrittMs = 100;
-    while (imSchatz(find.byKey(SchatzKeys.hinweis)).evaluate().isEmpty) {
-      if (verstrichenMs >= hoechstens.inMilliseconds) {
-        fail(
-          'Das Zeitfenster ist auch nach ${hoechstens.inSeconds} s nicht '
-          'abgelaufen.',
-        );
-      }
-      await tester.pump(const Duration(milliseconds: schrittMs));
-      verstrichenMs += schrittMs;
-    }
-    return Duration(milliseconds: verstrichenMs);
-  }
+  }) => warteBisZeitfensterNeu(
+    tester,
+    schritt: const Duration(milliseconds: 100),
+    hoechstens: hoechstens,
+  );
 
   /// Wartet in 100-ms-Schritten, bis der Lauf zur nächsten Truhe vorbei ist
   /// und die nächste Aufgabe auf dem Band steht; gibt die verstrichene Dauer
@@ -471,8 +445,8 @@ void main() {
   // ---- Kontrolllauf --------------------------------------------------------
 
   /// Kontrolllauf ohne Pause: Wie lange läuft das erste Zeitfenster (Truhe 1,
-  /// Klasse 1), bis der Hinweis „Fast! Probier es nochmal.“ steht? Dabei ist
-  /// zu sehen, dass das Glühen der Truhe mit dem Fenster herunterbrennt.
+  /// Klasse 1), bis es abläuft und neu startet? Dabei ist zu sehen, dass das
+  /// Glühen der Truhe mit dem Fenster herunterbrennt.
   /// Gibt (erste Aufgabe, Zeit bis zum Ablauf) zurück; endet auf dem Home.
   Future<(String, Duration)> kontrolllauf(WidgetTester tester, Size groesse) async {
     await starteSchatzsuche(tester, groesse);
@@ -505,6 +479,12 @@ void main() {
           'erst nach vielen Sekunden ab',
     );
     expect(zauberspruchVon(tester), aufgabe);
+    expect(
+      fackelGluehen(tester),
+      greaterThan(gluehenNach10s),
+      reason: 'Kontrolle: Nach dem Ablauf brennt das Fenster neu (Glühen '
+          'zurück auf voll) – der einzige sichtbare Hinweis auf den Ablauf',
+    );
     await schatzZurueckLaufend(tester);
     return (aufgabe, zeitOhnePause);
   }
@@ -653,9 +633,14 @@ void main() {
             );
             expect(
               imSchatz(find.byKey(SchatzKeys.hinweis)),
-              findsOneWidget,
-              reason: 'Nach Ablauf steht der Hinweis „Fast! Probier es '
-                  'nochmal.“',
+              findsNothing,
+              reason: 'Issue #2: Nach dem Ablauf steht kein Hinweis „Fast! '
+                  'Probier es nochmal.“ – Nachdenken ist kein Versuch',
+            );
+            expect(
+              find.text(SchatzTexte.hinweis),
+              findsNothing,
+              reason: 'Der Hinweis steht nirgends im Bild',
             );
             expect(
               zauberspruchVon(tester),
@@ -795,7 +780,12 @@ void main() {
                 'der Restzeit von 4 s ab (sofort = Fenster weitergelaufen; '
                 'volle 26 s = neu gestartet)',
           );
-          expect(imSchatz(find.byKey(SchatzKeys.hinweis)), findsOneWidget);
+          expect(
+            imSchatz(find.byKey(SchatzKeys.hinweis)),
+            findsNothing,
+            reason: 'Issue #2: Nach dem Ablauf steht kein Hinweis „Fast! '
+                'Probier es nochmal.“',
+          );
           expect(zauberspruchVon(tester), aufgabe);
           expect(fackelGluehen(tester), greaterThan(gluehenSheet));
 
@@ -892,7 +882,14 @@ void main() {
                 'gestartet)',
           );
           expect(zauberspruchVon(tester), aufgabe);
-          expect(imSchatz(find.byKey(SchatzKeys.hinweis)), findsOneWidget);
+          expect(
+            imSchatz(find.byKey(SchatzKeys.hinweis)),
+            findsNothing,
+            reason: 'Issue #2: Nach dem Ablauf steht kein Hinweis „Fast! '
+                'Probier es nochmal.“',
+          );
+          expect(fackelGluehen(tester), greaterThan(gluehenSperre),
+              reason: 'Das Zeitfenster brennt neu');
 
           // Die Runde läuft normal weiter: Das Kind löst die Aufgabe, die
           // Truhe geht auf, die nächste Aufgabe steht; dann Home.
@@ -996,9 +993,14 @@ void main() {
           );
           expect(
             imSchatz(find.byKey(SchatzKeys.hinweis)),
-            findsOneWidget,
-            reason: 'Nach Ablauf steht der Hinweis „Fast! Probier es '
-                'nochmal.“',
+            findsNothing,
+            reason: 'Issue #2: Nach dem Ablauf steht kein Hinweis „Fast! '
+                'Probier es nochmal.“ – Nachdenken ist kein Versuch',
+          );
+          expect(
+            find.text(SchatzTexte.hinweis),
+            findsNothing,
+            reason: 'Der Hinweis steht nirgends im Bild',
           );
           expect(
             zauberspruchVon(tester),

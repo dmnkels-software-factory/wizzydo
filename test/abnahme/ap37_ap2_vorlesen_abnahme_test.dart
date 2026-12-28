@@ -1388,8 +1388,9 @@ void main() {
     );
 
     testWidgets(
-      'Schatzsuche: Läuft das Zeitfenster nach dem Vorlesen ab, erscheint der '
-      'Hinweis an derselben Aufgabe und wird vorgelesen',
+      'Schatzsuche: Nach dem Vorlesen läuft das Zeitfenster ab – dieselbe '
+      'Aufgabe bleibt ohne Hinweis stehen, nichts wird vorgelesen, das Glühen '
+      'der Truhe startet neu (Issue #2)',
       (tester) async {
         final vorleser = ProtokollVorleser();
         await starteAppMitVorleser(tester, vorleser);
@@ -1399,23 +1400,44 @@ void main() {
           index: 0,
           klasse: 1,
         ).ceil();
+        expect(vorleser.gesprochen.last, frageGesprochen(frage));
+        final gesprochenVorAblauf = vorleser.gesprochen.length;
+        // Die Truhe steht erst, nachdem die Welt geladen hat (onLoad): bis
+        // ihr Glühen sichtbar ist.
+        for (var i = 0; i < 30 && schatzGluehen(tester) == 0; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(schatzGluehen(tester), greaterThan(0.9),
+            reason: 'Ein frisches Zeitfenster glüht in voller Stärke');
 
-        // Das Kind rechnet zu lange: Das Zeitfenster der ersten Truhe läuft ab.
-        await warte(tester, fenster + 1);
+        // Das Kind rechnet zu lange: Das Zeitfenster der ersten Truhe brennt
+        // nach dem Vorlesen herunter (die faire Antwortzeit ist vorbei).
+        await warte(tester, fenster - 1);
+        expect(schatzGluehen(tester), lessThan(0.5),
+            reason: 'Die Fackel ist fast abgebrannt – das Zeitfenster ist '
+                'nach dem Vorlesen gelaufen');
+        expect(imSchatz(find.byKey(SchatzKeys.hinweis)), findsNothing);
+
+        // Ablauf: Seit Issue #2 erscheint kein Hinweis „Fast! Probier es
+        // nochmal.“ und nichts wird vorgelesen – nur das Glühen der Truhe
+        // springt zurück auf voll (neues Fenster), dieselbe Aufgabe bleibt.
+        final gewartet = await warteBisZeitfensterNeu(tester);
+        expect(gewartet, lessThanOrEqualTo(const Duration(seconds: 3)));
+        expect(schatzGluehen(tester), greaterThan(0.9),
+            reason: 'Das Zeitfenster hat neu gestartet: Das Glühen der Truhe '
+                'brennt wieder in voller Stärke');
         expect(
           imSchatz(find.byKey(SchatzKeys.hinweis)),
-          findsOneWidget,
-          reason: 'Nach dem abgelaufenen Zeitfenster steht der Hinweis',
+          findsNothing,
+          reason: 'Issue #2: Nach dem abgelaufenen Zeitfenster steht kein '
+              'Hinweis',
         );
+        expect(find.text('Fast! Probier es nochmal.'), findsNothing);
         expect(
-          sichtbarerText(tester, imSchatz(find.byKey(SchatzKeys.hinweis))),
-          'Fast! Probier es nochmal.',
-        );
-        expect(
-          vorleser.gesprochen.last,
-          'Fast! Probier es nochmal.',
-          reason:
-              'Der Hinweis nach dem abgelaufenen Zeitfenster wird vorgelesen',
+          vorleser.gesprochen.length,
+          gesprochenVorAblauf,
+          reason: 'Nach dem Zeitablauf wird nichts vorgelesen – es gibt '
+              'keinen Hinweis (gesprochen: ${vorleser.gesprochen})',
         );
         expect(
           zauberspruchVon(tester),
