@@ -10,7 +10,9 @@ import 'package:lernolino/mathe/lernstand.dart';
 /// Korridor 120–180 s, Truhen öffnen nur mit richtiger Antwort, falsche
 /// Antwort ohne Abzug, Zeitfenster-Ablauf mit gleicher Aufgabe erneut,
 /// XP/Sterne und Meldung an den Lernstand; seit Issue 86 zählt jede falsche
-/// Option pro Aufgabe höchstens einmal (Mehrfach-Tipps).
+/// Option pro Aufgabe höchstens einmal (Mehrfach-Tipps); seit Issue #2 zählt
+/// ein abgelaufenes Zeitfenster gar nicht mehr als Versuch – Nachdenken
+/// kostet keine Sterne.
 void main() {
   group('Formeln (reine Funktionen)', () {
     test('Truhenzahl je Klasse: 6/6/7/8', () {
@@ -155,6 +157,11 @@ void main() {
         reason: 'Die Fackel brennt wieder voll',
       );
       expect(runde.geoeffneteTruhen, 0);
+      expect(
+        runde.versuche,
+        0,
+        reason: 'Der Ablauf zählt nicht als Versuch (Issue #2)',
+      );
     });
 
     test(
@@ -180,8 +187,8 @@ void main() {
         }
         expect(
           runde.versuche,
-          Lernstand.abstiegsSchwelle,
-          reason: 'Für die Sterne zählt das Zeitfenster weiter als Versuch',
+          0,
+          reason: 'Das Zeitfenster zählt nicht als Versuch (Issue #2)',
         );
         expect(runde.aufgabe!.zauberspruch, frage.zauberspruch);
         expect(
@@ -492,7 +499,11 @@ void main() {
         AntwortErgebnis.wiederholt,
         reason: 'Dieselbe Aufgabe, die Option ist schon gezählt',
       );
-      expect(runde.versuche, 2, reason: 'Fehlversuch + Zeitfenster');
+      expect(
+        runde.versuche,
+        1,
+        reason: 'Nur der Fehlversuch zählt – das Zeitfenster nicht (Issue #2)',
+      );
       expect(
         gemeldet,
         <bool>[false],
@@ -522,6 +533,116 @@ void main() {
         2,
         reason: '6/7 ≈ 86 % → 2 Sterne (mit drei Versuchen 6/9 → 1 Stern)',
       );
+    });
+  });
+
+  group('Zeitablauf ohne Antwort kostet keinen Versuch (Issue #2, AP1)', () {
+    test('tick mit 100 s ohne Antwort: versuche bleibt 0, das Zeitfenster '
+        'startet neu, dieselbe Aufgabe bleibt', () {
+      final runde = SchatzRunde(klasse: 1, rng: math.Random(13));
+      final frage = runde.aufgabe!;
+      final fenster = runde.fenster;
+
+      runde.tick(100);
+
+      expect(runde.versuche, 0, reason: 'AK1: Nachdenken kostet keinen Versuch');
+      expect(runde.phase, SchatzRundenPhase.frage);
+      expect(runde.station, 0);
+      expect(runde.geoeffneteTruhen, 0);
+      expect(
+        runde.aufgabe!.zauberspruch,
+        frage.zauberspruch,
+        reason: 'Dieselbe Aufgabe kommt unverändert erneut',
+      );
+      expect(
+        runde.restZeit,
+        closeTo(fenster, 0.001),
+        reason: 'AK3: Das Zeitfenster ist neu gestartet (volles Fenster)',
+      );
+      expect(runde.dauerSekunden, closeTo(100, 0.001));
+    });
+
+    test('100 einsekündige ticks ohne Antwort: das Fenster brennt mehrfach ab '
+        'und neu – versuche bleibt 0', () {
+      final runde = SchatzRunde(klasse: 1, rng: math.Random(13));
+      final fenster = runde.fenster;
+      var erneuerungen = 0;
+      var restVorher = runde.restZeit;
+      for (var i = 0; i < 100; i++) {
+        runde.tick(1);
+        if (runde.restZeit > restVorher) erneuerungen++;
+        restVorher = runde.restZeit;
+        expect(
+          runde.versuche,
+          0,
+          reason: 'Nach ${i + 1} s ohne Antwort: kein Versuch',
+        );
+      }
+      expect(
+        erneuerungen,
+        inInclusiveRange(3, 4),
+        reason: 'AK3: Das 26-s-Fenster startet nach jedem Ablauf neu '
+            '($erneuerungen Erneuerungen in 100 s, Fenster $fenster s)',
+      );
+      expect(runde.restZeit, inExclusiveRange(0, fenster));
+      expect(runde.phase, SchatzRundenPhase.frage);
+    });
+
+    test('Komplette Runde mit abgelaufenem Zeitfenster vor jeder Antwort: '
+        'nur richtige Antworten → 3 Sterne', () {
+      final gemeldet = <bool>[];
+      final runde = SchatzRunde(
+        klasse: 2,
+        rng: math.Random(21),
+        antwortMelder: gemeldet.add,
+      );
+      final truhen = runde.truhenZahl;
+
+      for (var i = 0; i < truhen; i++) {
+        expect(runde.phase, SchatzRundenPhase.frage);
+        // Das Kind denkt zu lange: Das Fenster läuft ab (zählt nicht), ...
+        runde.tick(runde.fenster);
+        expect(runde.versuche, i, reason: 'Truhe $i: Zeitablauf zählt nicht');
+        expect(runde.phase, SchatzRundenPhase.frage);
+        // ... dann tippt es richtig.
+        runde.debugLoeseTruhe();
+        expect(runde.versuche, i + 1, reason: 'Truhe $i: Die richtige Antwort zählt');
+        runde.tick(SchatzRunde.wechselDauer);
+      }
+      expect(runde.phase, SchatzRundenPhase.abgeschlossen);
+
+      final ergebnis = runde.ergebnis!;
+      expect(ergebnis.geoeffneteTruhen, truhen);
+      expect(ergebnis.versuche, truhen, reason: 'Nur die richtigen Antworten');
+      expect(ergebnis.sterne, 3, reason: '100 % Quote → 3 Sterne trotz Nachdenken');
+      expect(ergebnis.xp, truhen + 2);
+      expect(gemeldet, everyElement(isTrue));
+      expect(gemeldet.length, truhen, reason: 'Der Zeitablauf meldet nichts');
+    });
+
+    test('Falsche Antworten zählen weiter als Versuch – auch nach einem '
+        'abgelaufenen Zeitfenster', () {
+      final runde = SchatzRunde(klasse: 1, rng: math.Random(11));
+      final frage = runde.aufgabe!;
+      final falsch = frage.optionen.firstWhere((o) => o != frage.antwort);
+
+      runde.tick(runde.fenster);
+      expect(runde.versuche, 0);
+      expect(
+        runde.antworten(falsch),
+        AntwortErgebnis.falsch,
+        reason: 'Eine neue falsche Option zählt nach dem Zeitablauf wie bisher',
+      );
+      expect(runde.versuche, 1);
+      expect(
+        runde.antworten(falsch),
+        AntwortErgebnis.wiederholt,
+        reason: 'Die Merkliste gilt über den Zeitablauf hinaus (Issue 86)',
+      );
+      expect(runde.versuche, 1);
+      expect(runde.antworten(frage.antwort), AntwortErgebnis.richtig);
+      expect(runde.versuche, 2);
+      expect(runde.geoeffneteTruhen, 1);
     });
   });
 }

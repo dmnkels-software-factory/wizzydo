@@ -234,40 +234,52 @@ void main() {
       Duration(milliseconds: ((rest - ganz + 0.2) * 1000).round()),
     );
     expect(
-      runde.versuche,
-      1,
-      reason: 'Fenster nach genau der Restzeit abgelaufen',
-    );
-    expect(
       runde.restZeit,
       closeTo(fenster, 0.001),
-      reason: 'Dieselbe Aufgabe kommt mit neuem Fenster erneut',
+      reason: 'Fenster nach genau der Restzeit abgelaufen: dieselbe Aufgabe '
+          'kommt mit neuem Fenster erneut',
+    );
+    expect(
+      runde.versuche,
+      0,
+      reason: 'Der Zeitablauf zählt nicht als Versuch (Issue #2)',
     );
     expect(
       find.text(SchatzTexte.hinweis),
-      findsOneWidget,
-      reason:
-          'Der Hinweis „Fast! Probier es nochmal.“ steht in der Badge-Zeile',
+      findsNothing,
+      reason: 'Nach dem Zeitablauf steht kein „Fast! Probier es nochmal.“ '
+          '(Issue #2)',
     );
   }
 
   /// Nach dem Fortsetzen mit knapper Restzeit (0,5 s): 0,3 s nichts, dann
   /// läuft das Fenster nach genau der Restzeit ab – dieselbe Aufgabe kommt
-  /// mit einem vollen neuen Fenster.
+  /// mit einem vollen neuen Fenster; das kostet keinen Versuch (Issue #2).
   Future<void> erwarteAblaufNachKnappeRest(
     WidgetTester tester,
     SchatzRunde runde,
   ) async {
     await tester.pump(const Duration(milliseconds: 300));
-    expect(runde.versuche, 0, reason: '0,3 s nach dem Fortsetzen: noch offen');
+    expect(runde.restZeit, closeTo(0.2, 0.01),
+        reason: '0,3 s nach dem Fortsetzen: noch offen');
+    expect(runde.versuche, 0);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(runde.versuche, 1, reason: 'Nach 0,6 s: Fenster abgelaufen');
     expect(
       runde.restZeit,
       fenster,
-      reason: 'Das neue Fenster beginnt voll – die Pause zählt nicht',
+      reason: 'Nach 0,6 s: Fenster abgelaufen, das neue beginnt voll – die '
+          'Pause zählt nicht',
     );
-    expect(find.text(SchatzTexte.hinweis), findsOneWidget);
+    expect(
+      runde.versuche,
+      0,
+      reason: 'Der Zeitablauf zählt nicht als Versuch (Issue #2)',
+    );
+    expect(
+      find.text(SchatzTexte.hinweis),
+      findsNothing,
+      reason: 'Kein „Fast! Probier es nochmal.“ nach dem Zeitablauf (Issue #2)',
+    );
   }
 
   group(
@@ -811,8 +823,9 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 400));
         expect(find.text('Lautstärke'), findsNothing);
-        // Das Fenster läuft nach genau der Restzeit ab (Hinweis „Fast! Probier
-        // es nochmal.“), die Aufgabe bleibt gestellt.
+        // Das Fenster läuft nach genau der Restzeit ab und startet neu (seit
+        // Issue #2 ohne Versuch und ohne Hinweis „Fast! Probier es nochmal.“),
+        // die Aufgabe bleibt gestellt.
         final restJetzt = runde.restZeit;
         expect(
           restJetzt,
@@ -822,8 +835,17 @@ void main() {
         await tester.pump(
           Duration(milliseconds: (restJetzt * 1000).round() + 100),
         );
-        expect(runde.versuche, 1);
-        expect(find.text(SchatzTexte.hinweis).hitTestable(), findsOneWidget);
+        expect(
+          runde.restZeit,
+          closeTo(fenster, 0.001),
+          reason: 'Das Zeitfenster ist nach der Restzeit neu gestartet',
+        );
+        expect(
+          runde.versuche,
+          0,
+          reason: 'Der Zeitablauf zählt nicht als Versuch (Issue #2)',
+        );
+        expect(find.text(SchatzTexte.hinweis), findsNothing);
         // Kontrolle des Weiterlaufs: Das Kind löst die Aufgabe, die Truhe geht
         // auf.
         await loeseAktuelleAufgabe(tester);
