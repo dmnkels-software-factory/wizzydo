@@ -18,16 +18,25 @@ import 'duell_keys.dart';
 /// holt – nach seinem Treffer (Time-out) und seit AP3 (Issue 37) auch nach
 /// einer falschen Antwort des Kindes. Die Blasen wackeln dabei nicht: Die
 /// Verlust-Darstellung ist in beiden Fällen dieselbe.
+///
+/// Holt Funki den Stern ([drachePunkt]), zeigt das Band nicht das Lob,
+/// sondern den Trost „Funki war schneller! Gleich klappt’s.“
+/// ([DuellTexte.funkiSchneller]) – dieselbe Pille, nur der Text wechselt.
 class DuellFrageBlock extends StatelessWidget {
   const DuellFrageBlock({
     super.key,
     required this.duell,
     required this.onAntwort,
+    this.drachePunkt = false,
   });
 
   final DuellRunde duell;
 
   final void Function(int wahl) onAntwort;
+
+  /// Ob Funki den Punkt geholt hat (`duell.phase == DuellPhase.drache`):
+  /// Das Band zeigt dann den Trost statt des Lobs.
+  final bool drachePunkt;
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +75,14 @@ class DuellFrageBlock extends StatelessWidget {
             ),
           )
         else
-          const LobBand(bandKey: DuellKeys.lob, text: DuellTexte.lob),
+          // Lob nach einem Treffer des Kindes, Trost wenn Funki den Punkt
+          // geholt hat – dieselbe Pille (Key `duell-lob` bleibt stabil), der
+          // Trost-Zustand trägt zusätzlich seinen eigenen Key.
+          LobBand(
+            key: drachePunkt ? DuellKeys.funkiSchneller : null,
+            bandKey: DuellKeys.lob,
+            text: drachePunkt ? DuellTexte.funkiSchneller : DuellTexte.lob,
+          ),
         SizedBox(height: BilderbuchMasse.duellBandAbstand * skala),
         if (frage != null)
           Padding(

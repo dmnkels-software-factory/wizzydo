@@ -110,7 +110,8 @@ void main() {
 
   /// Struktur der Verlust-Darstellung (AP3, Issue 37): Funki freut sich
   /// (`drache_freut`), seine Blase nennt die richtige Antwort („Ich hab’s!
-  /// N“), das Lob-Band steht statt des Spruch-Bands, die Antwort-Blasen sind
+  /// N“), das Band steht statt des Spruch-Bands – mit dem Trost „Funki war
+  /// schneller! Gleich klappt’s.“ statt des Lobs –, die Antwort-Blasen sind
   /// gesperrt und nicht markiert, der Stern liegt bei Funki – und es gibt
   /// keinen Hinweis und kein rotes X. Das Duell läuft danach weiter.
   void pruefeVerlust(WidgetTester tester, DuellRunde duell) {
@@ -131,7 +132,13 @@ void main() {
     );
     expect(find.text(DuellTexte.dracheRichtig(frage.antwort)), findsOneWidget);
     expect(find.byKey(DuellKeys.lob), findsOneWidget);
-    expect(find.text(DuellTexte.lob), findsOneWidget);
+    expect(find.byKey(DuellKeys.funkiSchneller), findsOneWidget);
+    expect(find.text(DuellTexte.funkiSchneller), findsOneWidget);
+    expect(
+      find.text(DuellTexte.lob),
+      findsNothing,
+      reason: 'Kein Lob, wenn Funki den Punkt geholt hat',
+    );
     expect(find.byKey(DuellKeys.spruch), findsNothing);
     expect(find.byKey(DuellKeys.hinweis), findsNothing);
     expect(find.text(DuellTexte.hinweis), findsNothing);

@@ -2047,10 +2047,11 @@ void main() {
       // Falsche Blase (AP3, Issue 37): Die Aufgabe geht sofort an Funki –
       // dargestellt wie sein Treffer nach Time-out. Funki freut sich, seine
       // Blase nennt die richtige Antwort („Ich hab’s! N“), statt des
-      // Spruch-Bands steht das Lob-Band (gleiche Höhe), die Blasen bleiben
-      // (gesperrt, nicht orange, kein Wackeln); ein Stern für Funki, die
-      // Sterne des Kindes bleiben, kein Punktabzug, die Serie beginnt von
-      // vorn; kein Hinweis, kein rotes X.
+      // Spruch-Bands steht das Band (gleiche Höhe; seit dem Trost-Auftrag mit
+      // dem Trost „Funki war schneller! Gleich klappt’s.“ statt des Lobs), die
+      // Blasen bleiben (gesperrt, nicht orange, kein Wackeln); ein Stern für
+      // Funki, die Sterne des Kindes bleiben, kein Punktabzug, die Serie
+      // beginnt von vorn; kein Hinweis, kein rotes X.
       final richtig = rechne(aufgabe2);
       final falschIndex = blasen(tester).indexWhere((b) => b.$2 != richtig);
       final blasenRuhig =
@@ -2088,9 +2089,24 @@ void main() {
       expect(
         lob().hitTestable(),
         findsOneWidget,
-        reason: 'Das Lob-Band steht statt des Spruch-Bands (wie nach Time-out)',
+        reason: 'Das Band steht statt des Spruch-Bands (wie nach Time-out)',
       );
-      expect(find.text(DuellTexte.lob), findsOneWidget);
+      expect(
+        inScreen(key('duell-funki-schneller')),
+        findsOneWidget,
+        reason: 'Der Trost-Zustand des Bands trägt seinen eigenen Key',
+      );
+      expect(
+        find.text(DuellTexte.funkiSchneller),
+        findsOneWidget,
+        reason: 'Holt Funki den Punkt, steht der Trost „Funki war schneller! '
+            'Gleich klappt’s.“ im Band',
+      );
+      expect(
+        find.text(DuellTexte.lob),
+        findsNothing,
+        reason: 'Kein Lob „Super! Weiter geht’s!“, wenn Funki den Punkt holt',
+      );
       expect(
         spruch(),
         findsNothing,
