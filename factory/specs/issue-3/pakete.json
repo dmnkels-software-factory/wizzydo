@@ -1,0 +1,15 @@
+[
+  {
+    "id": "AP1",
+    "name": "Zurück-Geste führt zur Startseite",
+    "ziel": "In Puzzle und Stickerbuch führt die Android-Zurück-Geste zur Startseite, nur auf der Startseite verlässt sie die App.",
+    "kriterien": [
+      "Im Puzzle führt die Android-Zurück-Geste zur Startseite: die Startseite ist sichtbar, das Puzzle nicht mehr. [test]",
+      "Im Stickerbuch führt die Android-Zurück-Geste zur Startseite. [test]",
+      "Auf der Startseite bleibt die Startseite sichtbar; die Zurück-Geste wechselt nicht in Puzzle oder Stickerbuch. [test]",
+      "Auf dem echten Gerät (Fire HD 10 / Lenovo M10 Plus) beendet die Zurück-Geste nur auf der Startseite die App; in Puzzle und Stickerbuch erscheint die Startseite. [manuell]",
+      "Die statische Analyse läuft ohne Befunde und die gesamte Testsuite einschließlich test/abnahme/ ist grün. [schritt:flutter analyze, schritt:flutter test]"
+    ],
+    "braucht": []
+  }
+]
