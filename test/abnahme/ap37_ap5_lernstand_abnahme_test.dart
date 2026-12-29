@@ -12,6 +12,7 @@ import 'package:lernolino/mathe/lernstand.dart';
 import 'package:lernolino/progress/drift_progress_store.dart';
 import 'package:lernolino/progress/progress_controller.dart';
 import 'package:lernolino/progress/progress_state.dart';
+import 'package:lernolino/ui/round_end/runden_ende_screen.dart';
 import 'package:lernolino/ui/screens/home/home_screen.dart';
 import 'package:lernolino/ui/screens/market/markt_keys.dart';
 import 'package:lernolino/ui/screens/parents/eltern_keys.dart';
@@ -63,9 +64,12 @@ import 'spiel_ablauf_helfer.dart';
 ///   zurück“) – zwei Fehler in der Schatzsuche und einer im Duell senken
 ///   nichts.
 /// - **Abgelaufenes Zeitfenster:** Das Kind tippt nicht, die Fackel brennt
-///   ab, dieselbe Aufgabe kommt mit dem Hinweis „Fast! Probier es nochmal.“
-///   erneut. Zeitfenster senken den Lernstand nie – weder allein (drei in
-///   Folge) noch zusammen mit ein oder zwei falschen Tipps.
+///   ab, dieselbe Aufgabe kommt erneut – seit Issue #2 ohne Hinweis „Fast!
+///   Probier es nochmal.“ und ohne Versuch (der Ablauf ist nur am Glühen der
+///   Truhe zu sehen, das beim Neustart des Fensters auf voll zurückspringt;
+///   eine Runde mit nur richtigen Antworten endet mit 3 Sternen). Zeitfenster
+///   senken den Lernstand nie – weder allein (drei in Folge) noch zusammen mit
+///   ein oder zwei falschen Tipps.
 /// - **Einstiegsstufe:** Unter „Stufe 1“ liegt „Zählen bis 10“: Plus mit
 ///   Ergebnissen bis 10 (Schatzsuche, Rechen-Duell), im Mathe-Markt Kunden
 ///   bis 10 € und „Wie viele Äpfel hat der Stapel? Zähl sie!“ – die Anzahl
@@ -1008,8 +1012,8 @@ void main() {
     () {
       testWidgets(
         'AP5-13a (800x1280 dp): Schatzsuche in „Stufe 1“ – das Kind tippt '
-        'nicht, drei Zeitfenster in Folge laufen ab (dieselbe Aufgabe kommt mit '
-        'Hinweis erneut); dann alle Truhen geöffnet → „Runde geschafft!“ → '
+        'nicht, drei Zeitfenster in Folge laufen ab (dieselbe Aufgabe kommt '
+        'ohne Hinweis erneut); dann alle Truhen geöffnet → „Runde geschafft!“ → '
         '„Fertig“ → Home zeigt weiter „Stufe 1“',
         (tester) async {
           await starteApp(tester);
@@ -1022,39 +1026,52 @@ void main() {
             findsNothing,
             reason: 'Ohne Fehlversuch steht kein Hinweis',
           );
-          // Das Kind rechnet zu lange: Die Fackel der ersten Truhe brennt ab.
-          await warteBisFackelAus(tester);
+          // Das Kind rechnet zu lange: Die Fackel der ersten Truhe brennt ab,
+          // das Zeitfenster startet neu (Entwurf 05: 26 s für die erste Truhe
+          // in Klasse 1) – drei Fenster in Folge. Seit Issue #2 zeigt der
+          // Ablauf keinen Hinweis „Fast! Probier es nochmal.“ mehr; zu sehen
+          // ist er nur am Glühen der Truhe, das beim Neustart auf voll
+          // zurückspringt (`warteBisFackelAus`).
+          for (var fensterNr = 1; fensterNr <= 3; fensterNr++) {
+            await warteBisFackelAus(tester);
+            expect(
+              zauberspruchVon(tester),
+              aufgabe,
+              reason: 'Nach dem $fensterNr. abgelaufenen Zeitfenster steht '
+                  'dieselbe Aufgabe',
+            );
+          }
           expect(
-            zauberspruchVon(tester),
-            aufgabe,
-            reason: 'Nach dem abgelaufenen Zeitfenster steht dieselbe Aufgabe',
+            imSchatz(find.byKey(SchatzKeys.hinweis)),
+            findsNothing,
+            reason: 'Issue #2: Nach den abgelaufenen Zeitfenstern steht kein '
+                'Hinweis „${SchatzTexte.hinweis}“ – Nachdenken ist kein Fehler',
           );
-          // Noch zwei Zeitfenster derselben Truhe laufen vollständig ab
-          // (Entwurf 05: 26 s für die erste Truhe in Klasse 1); kürzer als
-          // drei weitere, damit genau drei abgelaufen sind.
-          final fenster = SchatzRunde.fensterFuerTruhe(index: 0, klasse: 1);
-          await warte(tester, 2 * fenster + 1);
-          expect(
-            imSchatz(find.byKey(SchatzKeys.hinweis)).hitTestable(),
-            findsOneWidget,
-            reason: 'Der Wiederholungs-Hinweis steht nach den Zeitfenstern',
-          );
-          expect(
-            zauberspruchVon(tester),
-            aufgabe,
-            reason: 'Nach drei abgelaufenen Zeitfenstern steht dieselbe Aufgabe',
-          );
+          expect(find.text(SchatzTexte.hinweis), findsNothing);
           await foto(tester, 'ap37-ap5-schatzsuche-zeitfenster-abgelaufen');
 
           // Jetzt löst das Kind jede Truhe auf Anhieb.
           final (_, truhen) = await spieleSchatzrundeBisEnde(tester);
+          // Dass die Zeitfenster abgelaufen sind, belegen die drei gezählten
+          // Neustarts oben; das Rundenende zeigt seit Issue #2, dass sie nicht
+          // als Versuche zählen: $truhen richtige Antworten → Quote 100 %.
           expect(
-            bildMitAsset(BilderbuchAssets.stern).evaluate().length,
-            lessThan(3),
+            find.descendant(
+              of: find.byType(RundenEndeScreen),
+              matching: bildMitAsset(BilderbuchAssets.stern),
+            ),
+            findsNWidgets(3),
             reason: 'Die drei abgelaufenen Zeitfenster zählen beim Rundenende '
-                'als Versuche (Quote unter 100 % → weniger als drei volle '
-                'Sterne bei $truhen Truhen) – das Rundenende belegt, dass '
-                'Zeitfenster abgelaufen sind',
+                'nicht als Versuche (Issue #2): $truhen richtige Antworten → '
+                'Quote 100 % → alle drei Sterne',
+          );
+          expect(
+            find.descendant(
+              of: find.byType(RundenEndeScreen),
+              matching: bildMitAsset(BilderbuchAssets.sternLeer),
+            ),
+            findsNothing,
+            reason: 'Kein leerer Stern – Nachdenken kostet keine Sterne',
           );
           await schatzFertig(tester);
           erwarteStufenPille(
@@ -1089,7 +1106,9 @@ void main() {
           expect(
             imSchatz(find.byKey(SchatzKeys.hinweis)).hitTestable(),
             findsOneWidget,
-            reason: 'Der Hinweis steht (falsche Tipps und abgelaufenes Fenster)',
+            reason: 'Der Hinweis steht wegen der falschen Tipps – das '
+                'abgelaufene Zeitfenster zeigt seit Issue #2 keinen Hinweis, '
+                'nimmt den bestehenden aber nicht weg',
           );
           await schatzZurueckLaufend(tester);
           erwarteStufenPille(
@@ -1114,11 +1133,16 @@ void main() {
           await oeffneSchatzsuche(tester);
           await warteBisFackelAus(tester);
           expect(
-            imSchatz(find.byKey(SchatzKeys.hinweis)).hitTestable(),
-            findsOneWidget,
-            reason: 'Ohne Tipp ist die Fackel abgebrannt – der Hinweis steht',
+            imSchatz(find.byKey(SchatzKeys.hinweis)),
+            findsNothing,
+            reason: 'Issue #2: Ohne Tipp ist die Fackel abgebrannt – kein Hinweis',
           );
           await tippeSchatzDaneben(tester);
+          expect(
+            imSchatz(find.byKey(SchatzKeys.hinweis)).hitTestable(),
+            findsOneWidget,
+            reason: 'Nach dem falschen Tipp steht der Hinweis wie bisher',
+          );
           await tippeSchatzDaneben(tester, andere: 1);
           await schatzZurueckLaufend(tester);
           erwarteStufenPille(
@@ -1193,20 +1217,32 @@ void main() {
           // als Fehler ins 10er-Fenster gezählt worden, bliebe die Quote bei
           // höchstens 7/10 und der Aufstieg auf „Stufe 2“ bliebe aus.
           await oeffneSchatzsuche(tester);
-          await warteBisFackelAus(tester);
-          final fenster = SchatzRunde.fensterFuerTruhe(index: 0, klasse: 1);
-          await warte(tester, 2 * fenster + 1);
+          final aufgabe2 = zauberspruchVon(tester);
+          // Drei Neustarts des Fensters an der ersten Truhe – ohne Hinweis
+          // (Issue #2), derselbe Zauberspruch bleibt stehen.
+          for (var fensterNr = 1; fensterNr <= 3; fensterNr++) {
+            await warteBisFackelAus(tester);
+            expect(
+              zauberspruchVon(tester),
+              aufgabe2,
+              reason: 'Nach dem $fensterNr. abgelaufenen Zeitfenster steht '
+                  'dieselbe Aufgabe',
+            );
+          }
           expect(
-            imSchatz(find.byKey(SchatzKeys.hinweis)).hitTestable(),
-            findsOneWidget,
-            reason: 'Die abgelaufenen Zeitfenster zeigen den Hinweis',
+            imSchatz(find.byKey(SchatzKeys.hinweis)),
+            findsNothing,
+            reason: 'Issue #2: Die abgelaufenen Zeitfenster zeigen keinen Hinweis',
           );
           final (_, truhen2) = await spieleSchatzrundeBisEnde(tester);
           expect(
-            bildMitAsset(BilderbuchAssets.stern).evaluate().length,
-            lessThan(3),
-            reason: 'Weniger als drei Sterne bei $truhen2 Truhen belegen die '
-                'drei abgelaufenen Zeitfenster',
+            find.descendant(
+              of: find.byType(RundenEndeScreen),
+              matching: bildMitAsset(BilderbuchAssets.stern),
+            ),
+            findsNWidgets(3),
+            reason: 'Drei Sterne bei $truhen2 Truhen: Die drei abgelaufenen '
+                'Zeitfenster zählen nicht als Versuche (Issue #2)',
           );
           await schatzFertig(tester);
           erwarteStufenPille(
@@ -1618,24 +1654,14 @@ Future<void> schatzZurueckLaufend(WidgetTester tester) async {
   erwarteHomeScreen(tester);
 }
 
-/// Das Kind tippt nicht: wartet Sekunde für Sekunde, bis die Fackel der
-/// aktuellen Truhe abgebrannt ist – erkennbar am Wiederholungs-Hinweis
-/// „Fast! Probier es nochmal.“. Gibt die Zahl der verstrichenen Sekunden
+/// Das Kind tippt nicht: wartet, bis das Zeitfenster der aktuellen Truhe
+/// abläuft und neu startet – erkennbar am Glühen der Truhe, das beim Neustart
+/// des Fensters auf voll zurückspringt (`warteBisZeitfensterNeu`). Seit
+/// Issue #2 steht dabei kein Hinweis „Fast! Probier es nochmal.“ (der Helfer
+/// prüft das nach jedem Ablauf). Gibt die Zahl der verstrichenen Sekunden
 /// zurück.
-Future<int> warteBisFackelAus(WidgetTester tester) async {
-  var gewartet = 0;
-  while (imSchatz(find.byKey(SchatzKeys.hinweis)).evaluate().isEmpty) {
-    await tester.pump(const Duration(seconds: 1));
-    gewartet++;
-    if (gewartet > 40) fail('Das Zeitfenster der Truhe brennt nicht ab.');
-  }
-  expect(
-    imSchatz(find.byKey(SchatzKeys.hinweis)).hitTestable(),
-    findsOneWidget,
-    reason: 'Nach dem abgelaufenen Zeitfenster steht der Hinweis',
-  );
-  return gewartet;
-}
+Future<int> warteBisFackelAus(WidgetTester tester) async =>
+    (await warteBisZeitfensterNeu(tester)).inSeconds;
 
 // ---- Rechen-Duell -----------------------------------------------------------
 
