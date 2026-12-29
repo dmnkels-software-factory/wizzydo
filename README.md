@@ -1349,7 +1349,7 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
-- **AP1a – Zeitablauf ohne Antwort kostet keinen Versuch** (28.12.2026, Issue
+- **AP1 – Zeitablauf ohne Antwort kostet keinen Versuch** (28.12.2026, Issue
   #2 „Schatzsuche: verstecktes Zeitlimit, langsame Kinder sehen ‚Fast!‘ und
   verlieren Sterne“): Läuft das Zeitfenster einer Truhe ab, ohne dass das
   Kind tippt, zählt das in `SchatzRunde.tick` (`lib/games/schatzsuche/
@@ -1410,7 +1410,12 @@ Owner es umbenennt (bestehende Links leiten um).
   `-600x960.png` – angesehen (800×1280): nach 100 s steht die Aufgabe ohne
   Hinweis über der weiter glühenden Truhe, im Rundenende drei volle Sterne.
   `flutter analyze` ohne Befunde, `flutter test` über die ganze Suite
-  1705/1705 grün (2 übersprungen).
+  1705/1705 grün (2 übersprungen). Damit ist das Paket vollständig umgesetzt
+  (der Eintrag hieß bis zum Abschluss „AP1a“: Die im ersten Lauf von PR #16
+  noch ausstehende Anpassung der Abnahmetests und der README lag am Ende
+  bereits im selben Pull Request; der Prüflauf am gemergten Stand blieb ohne
+  weitere Code-Änderung grün – analyze ohne Befunde, Suite 1705 bestanden,
+  2 übersprungen).
 - **AP1 – Punkt an Funki verlieren und freundlichen Trost statt Lob sehen**
   (28.12.2026, Auftrag „Rechen-Duell: ‚Super! Weiter geht’s!‘ auch dann, wenn
   der Drache den Punkt holt“): Im Rechen-Duell stand auch nach Funkis Treffer
@@ -3124,7 +3129,7 @@ Owner es umbenennt (bestehende Links leiten um).
   und wird nicht gespeichert. Der Aufstieg (8 von 10 richtigen Antworten) ist
   unverändert. In der Schatzsuche zählt ein abgelaufenes Zeitfenster nicht
   an den Lernstand (weder auf- noch abwärts); als Versuch für die Sterne
-  zählt es seit Issue #2 (AP1a, Eintrag oben) ebenfalls nicht mehr. Der
+  zählt es seit Issue #2 (AP1, Eintrag oben) ebenfalls nicht mehr. Der
   Generator (`lib/mathe/generator.dart`)
   liefert in der Einstiegsstufe nur Plus bis 10 (Schatzsuche und Duell, die
   nur Text zeigen) sowie für den Mathe-Markt Zählen (ein Apfel-Stapel ohne

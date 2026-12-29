@@ -138,6 +138,13 @@ void main() {
           if (rest > restVorher) {
             neustarts++;
             expect(
+              imSchatz(find.text('Zauberspruch')),
+              findsOneWidget,
+              reason:
+                  'AK2: Nach dem Ablauf (Sekunde $sekunde) steht weiter die '
+                  '„Zauberspruch“-Badge in der Badge-Zeile – kein Hinweis',
+            );
+            expect(
               rest,
               closeTo(fenster, 0.001),
               reason:
@@ -227,6 +234,13 @@ void main() {
           find.text('Fast! Probier es nochmal.'),
           findsNothing,
           reason: 'AK2: „Fast! Probier es nochmal.“ ist nirgends zu sehen',
+        );
+        expect(
+          imSchatz(find.text('Zauberspruch')),
+          findsOneWidget,
+          reason:
+              'AK2: Nach 100 s ohne Tipp zeigt die Badge-Zeile weiter den '
+              '„Zauberspruch“ – den Normalzustand, keinen Fehlerhinweis',
         );
         expect(
           kristallTouch(0).hitTestable(),
