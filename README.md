@@ -1422,25 +1422,35 @@ Owner es umbenennt (bestehende Links leiten um).
   Überlauf werden immer geprüft, der Pixel-Vergleich nur mit
   `--dart-define=GOLDENS=1`; neu erzeugt und gesichtet – „Hubschrauber“ neben
   dem Hubschrauber, „Teeparty“ neben der Teekanne, „Lastwagen“ neben dem
-  Lastwagen, Aufbau wie zuvor). Die zwei alten ap9-Goldens
-  (`test/abnahme/goldens/ap9_rundenende_*.png`, noch „Funkel-Juwel“ neben dem
-  Hubschrauber) und die Golden-Prüfung AP9-4 in
-  `ap9_rundenende_abnahme_test.dart` sind damit überholt und der Rolle Test zur
-  Entfernung gemeldet (das Testverzeichnis ändert nur die Rolle Test); bis
-  dahin melden AP10-24a und der Testsuite-Wachtest im vollständigen Baum die
-  Doppel-Suite mit ap9. `flutter analyze` ohne Befunde. `flutter test`
-  (vollständig, in zwei Teilen): alles grün außer 17 Tests in fünf
-  Abnahmetest-Dateien, die mit gewählter Welt den alten Spiel-Katalog-Namen
-  erwarten und damit K1 widersprechen
-  (`ap11_sticker_welt_abnahme_test.dart` 3,
-  `ap89_ap2_neuer_sticker_abnahme_test.dart` 4, `ap9_rundenende_abnahme_test.dart`
-  8, `n10_schatzsuche_abnahme_test.dart` 1, `n11_markt_abnahme_test.dart` 1 –
-  jeder Fehler ein Name-Mismatch, z. B. erwartet „Funkel-Juwel“, angezeigt
-  „Hubschrauber“; unter `flutter test` gilt in der echten App die Welt
-  Fahrzeuge) und den zwei Golden-Wachtests (Doppel-Suite mit ap9, s. o.). Ohne
-  diese fünf Dateien bleibt allein AP10-24a rot, weil es die zwei
-  ap9-Goldens als verwaist meldet – die Bilder gehören zum überholten AP9-4 und
-  sind ebenfalls der Rolle Test gemeldet; alles andere ist grün.
+  Lastwagen, Aufbau wie zuvor) – damit die einzige Golden-Suite des
+  Rundenendes: Die Rolle Test hat die alte ap9-Golden-Prüfung (AP9-4) und ihre
+  zwei Bilder (`ap9_rundenende_*.png`, noch „Funkel-Juwel“ neben dem
+  Hubschrauber) entfernt; AP10-24a und Testsuite-Wachtest sind grün. Abnahme
+  der Rolle Test: neu `test/abnahme/issue4_ap1_rundenende_motiv_abnahme_test.dart`
+  (31 Tests über die echte App – Erster Start → Weltwahl → Schatzsuche →
+  Rundenende → „Fertig“ → Mathe-Markt in beiden Welten, dazu alle acht
+  Schatz-/Markt-Sticker am Screen: Name = `name` des Motivs, Bild-Asset = das
+  desselben Motivs, aufgezeichneter Vorlesetext enthält den Namen, kein
+  Katalog-Name; ohne Welt Katalog-Name; 6 Bildschirmfotos
+  `build/abnahme-bilder/issue4-ap1-*.png`); an die Motiv-Namen angepasst:
+  `ap9_rundenende_abnahme_test.dart` (mit `ap9_rundenende_helfer.dart`:
+  Schriftgröße 28, Parameter `stickerAsset` für die Name↔Bild-Prüfung) und
+  `ap11_sticker_welt_abnahme_test.dart` (zusammen 15 Tests grün) sowie
+  `ap89_ap2_neuer_sticker_abnahme_test.dart` (Inhalt: „Schwan“/„Kran“ bzw.
+  „Schloss“/„Rennauto“ als vierter Sticker). Prüfungsstand an diesem Commit:
+  `flutter analyze` meldet 28 Fehler, alle in
+  `ap89_ap2_neuer_sticker_abnahme_test.dart` – der Datei fehlt
+  `import 'package:lernolino/ui/round_end/round_end_view_data.dart';`
+  (`RundenEndeStickerArt`); mit dieser Zeile besteht die Datei 12/12
+  (nachgestellt), der Anwendungscode ist ohne Befund. `flutter test`
+  (vollständig, ein Lauf, knapp 10 Minuten): 1814 Tests grün, 2 übersprungen,
+  rot nur `ap89_ap2` (lädt wegen des Imports nicht) sowie
+  `n10_schatzsuche_abnahme_test.dart` N10-4 und `n11_markt_abnahme_test.dart`
+  N11-4 (erwarten noch die Katalog-Namen „Sternen-Krone“/„Glücks-Apfel“ statt
+  „Schiff“/„Lastwagen“ und widersprechen damit K1); unter `flutter test` gilt
+  in der echten App die Welt Fahrzeuge. Diese drei Dateien sind der Rolle Test
+  gemeldet (das Testverzeichnis ändert nur die Rolle Test); ohne sie ist alles
+  grün.
 - **AP1 – Zurück-Geste führt zur Startseite** (29.12.2026, Issue #3 „Puzzle:
   Zurück-Geste beendet die App“): Die Android-Zurück-Geste beendet die App nur
   noch auf der Startseite; im Puzzle und im Stickerbuch führt sie zur
