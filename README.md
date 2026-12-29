@@ -1436,21 +1436,16 @@ Owner es umbenennt (bestehende Links leiten um).
   `ap9_rundenende_abnahme_test.dart` (mit `ap9_rundenende_helfer.dart`:
   Schriftgröße 28, Parameter `stickerAsset` für die Name↔Bild-Prüfung) und
   `ap11_sticker_welt_abnahme_test.dart` (zusammen 15 Tests grün) sowie
-  `ap89_ap2_neuer_sticker_abnahme_test.dart` (Inhalt: „Schwan“/„Kran“ bzw.
-  „Schloss“/„Rennauto“ als vierter Sticker). Prüfungsstand an diesem Commit:
-  `flutter analyze` meldet 28 Fehler, alle in
-  `ap89_ap2_neuer_sticker_abnahme_test.dart` – der Datei fehlt
-  `import 'package:lernolino/ui/round_end/round_end_view_data.dart';`
-  (`RundenEndeStickerArt`); mit dieser Zeile besteht die Datei 12/12
-  (nachgestellt), der Anwendungscode ist ohne Befund. `flutter test`
-  (vollständig, ein Lauf, knapp 10 Minuten): 1814 Tests grün, 2 übersprungen,
-  rot nur `ap89_ap2` (lädt wegen des Imports nicht) sowie
-  `n10_schatzsuche_abnahme_test.dart` N10-4 und `n11_markt_abnahme_test.dart`
-  N11-4 (erwarten noch die Katalog-Namen „Sternen-Krone“/„Glücks-Apfel“ statt
-  „Schiff“/„Lastwagen“ und widersprechen damit K1); unter `flutter test` gilt
-  in der echten App die Welt Fahrzeuge. Diese drei Dateien sind der Rolle Test
-  gemeldet (das Testverzeichnis ändert nur die Rolle Test); ohne sie ist alles
-  grün.
+  `ap89_ap2_neuer_sticker_abnahme_test.dart` (12 Tests; vierter Sticker
+  „Schwan“/„Kran“ bzw. „Schloss“/„Rennauto“). Ebenfalls auf die Motiv-Namen
+  gestellt – unter `flutter test` gilt in der echten App die Welt Fahrzeuge –
+  sind `n10_schatzsuche_abnahme_test.dart` (N10-4: die zweite Schatz-Runde
+  zeigt „Schiff“, Slot 6, statt „Sternen-Krone“) und
+  `n11_markt_abnahme_test.dart` (N11-4: „Lastwagen“ und „Bagger“, Slot 9 und
+  10, statt „Glücks-Apfel“/„Karotten-Bund“); beide prüfen zusätzlich, dass am
+  zweiten Rundenende weder der Name der ersten Runde noch der alte
+  Spiel-Katalog-Name steht. `flutter analyze` ohne Befund, `flutter test` über
+  die ganze Suite 1828/1828 grün (2 übersprungen).
 - **AP1 – Zurück-Geste führt zur Startseite** (29.12.2026, Issue #3 „Puzzle:
   Zurück-Geste beendet die App“): Die Android-Zurück-Geste beendet die App nur
   noch auf der Startseite; im Puzzle und im Stickerbuch führt sie zur
