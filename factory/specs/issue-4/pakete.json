@@ -1,0 +1,15 @@
+[
+  {
+    "id": "AP1",
+    "name": "Rundenende: Sticker-Name, Vorlesetext und Bild zeigen dasselbe Motiv",
+    "ziel": "Am Rundenende zeigt der neue Sticker in beiden Welten einen Namen, einen Vorlesetext und ein Bild, die alle dasselbe Motiv bezeichnen.",
+    "kriterien": [
+      "Für Schatz und Markt zeigt das Rundenende in beiden Welten dasselbe Motiv: Der angezeigte Name ist `name` des Motivs aus `StickerKatalog.stickerFuer(art, index, welt)`, der Bild-Asset-Pfad ist der desselben Motivs, und der Vorlesetext enthält diesen Namen. [test]",
+      "In beiden Welten trägt jedes der 15 Motive den in Anforderung 2 genannten Namen, und zwar das Motiv mit dem passenden `schluessel` – nicht nach Position in der Namensliste. [test]",
+      "Rundenende ohne gewählte Welt: Name und Vorlesetext kommen weiterhin aus dem Spiel-Katalog, es gibt keinen Fehler. [test]",
+      "`flutter analyze` und `flutter test` laufen grün – einschließlich des neuen Abnahmetests, der Duell-Urkunden-Tests und der neu erzeugten Goldens. [schritt:flutter analyze, schritt:flutter test]",
+      "Von Hand gesichtet: (a) Die neu erzeugten Goldens des Rundenendes zeigen neben dem Bild denselben Motiv-Namen; Layout, Farben und Maße sind unverändert. (b) Angepasste bestehende Tests prüfen weiterhin dasselbe wie zuvor (nur mit Motiv-Namen statt Katalog-Namen); nichts ist gelöscht oder abgeschwächt. [manuell]"
+    ],
+    "braucht": []
+  }
+]
