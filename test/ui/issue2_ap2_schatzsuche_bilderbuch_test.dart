@@ -171,7 +171,7 @@ void main() {
         expect(tester.takeException(), isNull);
         await bildschirmfoto(
           tester,
-          'issue2-ap2-01-rundenende-drei-sterne-nach-naechzen-$name',
+          'issue2-ap2-01-rundenende-drei-sterne-nach-nachdenken-$name',
         );
       },
       timeout: const Timeout(Duration(minutes: 5)),

@@ -1393,7 +1393,7 @@ Owner es umbenennt (bestehende Links leiten um).
   App vom Home über die Karte „Schatzsuche“, beide Zielgrößen, Schriften
   geladen; prüft vor dem Foto drei volle Sterne bzw. den Hinweis und zwei
   Sterne und schreibt die Bildschirmfotos nach `build/abnahme-bilder/`:
-  `issue2-ap2-01-rundenende-drei-sterne-nach-naechzen`,
+  `issue2-ap2-01-rundenende-drei-sterne-nach-nachdenken`,
   `issue2-ap2-02-falsche-antwort-hinweis-nach-zeitablauf` und
   `issue2-ap2-03-rundenende-zwei-sterne-nach-fehler`, je als `-800x1280.png`
   und `-600x960.png`). Alle sechs Bilder angesehen: Im Rundenende nach dem
@@ -1404,9 +1404,29 @@ Owner es umbenennt (bestehende Links leiten um).
   über, Schriften lesbar. Kein Pixel-Golden betroffen: `ap5_schatzsuche_*`
   zeigt den Normalzustand mit „Zauberspruch“-Badge (4 von 6 Truhen offen),
   `ap9_rundenende_*` eine fehlerfreie Runde; die Vergleiche laufen ohnehin nur
-  mit `GOLDENS=1`. Keine neuen Pakete, keine Farben oder Maße,
-  `test/abnahme/` unangetastet. `flutter analyze` ohne Befunde, `flutter test`
-  über die ganze Suite 1713/1713 grün (2 übersprungen).
+  mit `GOLDENS=1`. Keine neuen Pakete, keine Farben oder Maße. Abnahme
+  (Rolle Test) neu `test/abnahme/issue2_ap2_drei_sterne_abnahme_test.dart`
+  (4 Tests: AK6 und AK7 je 800×1280 und 600×960 dp, die echte App vom Home
+  über die Karte „Schatzsuche“, jede gepumpte Sekunde eine erlebte
+  Spielsekunde, den Zauberspruch vom Band selbst gerechnet und die Kristall-
+  Zahl vom Bildschirm gelesen; AK6 – an jeder Truhe laufen zwei Zeitfenster
+  ab, nach jeder Sekunde kein Hinweis, `versuche` unverändert, dann über den
+  Kristall richtig getippt → „Runde geschafft!“ mit drei vollen Sternen,
+  kein leerer Stern, XP 1 je Truhe + 2, „Neuer Sticker“,
+  `ergebnis.versuche` == Truhen, Rundenzeit länger als der Plan, „Fertig“ →
+  Home zeigt die Sterne und „1“ auf der Schatzsuche-Karte; AK7 – erst läuft
+  ein Zeitfenster ab (kein Hinweis), dann falsch getippt → „Fast! Probier es
+  nochmal.“ steht in der Badge-Zeile statt „Zauberspruch“, `versuche` 1,
+  Truhe zu, gleiche Aufgabe, Kristalle bedienbar; über einen weiteren
+  Zeitablauf bleiben Hinweis und `versuche` stehen; richtig getippt → Lob,
+  Hinweis weg; am Ende zwei volle und ein leerer Stern,
+  `ergebnis.versuche` == Truhen + 1, XP unverändert; Mutationsprobe wie
+  oben: Mit zurückgesetztem `_versuche++` scheitern alle vier Tests an
+  „Sekunde 26 ohne Tipp: kein Versuch (Issue #2)“ – Probe zurückgenommen,
+  `lib/` unverändert) – alle grün; der Abnahmetest schreibt dieselben drei
+  Bildschirmfotos unter denselben Namen nach `build/abnahme-bilder/`.
+  `flutter analyze` ohne Befunde, `flutter test` über die ganze Suite
+  1717/1717 grün (2 übersprungen).
 - **AP1 – Zeitablauf ohne Antwort kostet keinen Versuch** (28.12.2026, Issue
   #2 „Schatzsuche: verstecktes Zeitlimit, langsame Kinder sehen ‚Fast!‘ und
   verlieren Sterne“): Läuft das Zeitfenster einer Truhe ab, ohne dass das
