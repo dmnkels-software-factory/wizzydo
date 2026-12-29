@@ -17,6 +17,7 @@ import 'package:lernolino/ui/screens/home/home_screen.dart';
 import 'package:lernolino/ui/screens/market/markt_keys.dart';
 import 'package:lernolino/ui/screens/market/waren_regal.dart';
 import 'package:lernolino/ui/screens/sticker_book/stickerbuch_screen.dart';
+import 'package:lernolino/ui/screens/treasure_hunt/schatz_karte.dart';
 import 'package:lernolino/ui/screens/treasure_hunt/schatz_keys.dart';
 import 'package:lernolino/ui/screens/treasure_hunt/schatzsuche_screen.dart';
 import 'package:lernolino/ui/widgets/kopfleiste.dart';
@@ -825,6 +826,99 @@ Future<int> spieleSchatzrunde(WidgetTester tester) async {
   final (xp, _) = await spieleSchatzrundeBisEnde(tester);
   await schatzFertig(tester);
   return xp;
+}
+
+/// Das Glühen der aktuellen Truhe auf der Schatzkarte: die Deckkraft ihrer
+/// warmen Silhouette (der Weichzeichner unter `SchatzKarte`) – das, was das
+/// Kind als „die Fackel brennt ab“ sieht. Sie sinkt mit dem Zeitfenster der
+/// Truhe (voll → `truheGlowMinDeckkraft`) und springt beim Ablauf zurück auf
+/// voll, weil das Fenster neu startet. Die anderen Truhen glühen nicht,
+/// deshalb das Maximum über alle Truhen. Ist die Karte noch nicht geladen,
+/// ist es 0.
+///
+/// Seit Issue #2 ist das Glühen das einzige sichtbare Zeichen für den Ablauf
+/// eines Zeitfensters: Der Hinweis „Fast! Probier es nochmal.“ steht nur noch
+/// nach einer falschen Antwort – Nachdenken kostet keinen Versuch.
+double schatzGluehen(WidgetTester tester) {
+  var max = 0.0;
+  for (final element in find
+      .descendant(
+        of: find.byType(SchatzKarte),
+        matching: find.byType(ImageFiltered),
+      )
+      .evaluate()) {
+    Opacity? gluehen;
+    element.visitAncestorElements((vorfahre) {
+      if (vorfahre.widget is Opacity) {
+        gluehen = vorfahre.widget as Opacity;
+        return false;
+      }
+      return true;
+    });
+    if (gluehen != null && gluehen!.opacity > max) max = gluehen!.opacity;
+  }
+  return max;
+}
+
+/// Wartet, bis das Zeitfenster der aktuellen Truhe abläuft und neu startet –
+/// wie ein Kind es erlebt: Das Glühen der Truhe brennt weiter ab und springt
+/// beim Ablauf zurück auf voll. Seit Issue #2 erscheint dabei kein Hinweis
+/// „Fast! Probier es nochmal.“ (mit [erwarteKeinenHinweis] geprüft – falsch,
+/// wenn schon falsch getippt wurde und der Hinweis deshalb noch steht).
+/// Gibt die verstrichene Dauer zurück; gepumpt wird in Schritten von
+/// [schritt] (fein für Messungen, eine Sekunde fürs bloße Warten). Nach
+/// [hoechstens] ohne Neustart scheitert der Test.
+Future<Duration> warteBisZeitfensterNeu(
+  WidgetTester tester, {
+  Duration schritt = const Duration(seconds: 1),
+  Duration hoechstens = const Duration(seconds: 40),
+  bool erwarteKeinenHinweis = true,
+}) async {
+  var verstrichen = Duration.zero;
+  // Die Truhe steht erst, nachdem die Welt geladen hat (onLoad): bis das
+  // Glühen sichtbar ist.
+  for (var i = 0; i < 30 && schatzGluehen(tester) == 0; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+    verstrichen += const Duration(milliseconds: 100);
+  }
+  expect(
+    schatzGluehen(tester),
+    greaterThan(0),
+    reason: 'Die aktuelle Truhe glüht – ihr Zeitfenster läuft.',
+  );
+  var gluehenVorher = schatzGluehen(tester);
+  // Innerhalb eines Fensters brennt das Glühen nur ab: ein Anstieg ist der
+  // Neustart. Beim Neustart steht das Fenster voll (Glühen genau 1) – nur
+  // dieser Sprung zählt sofort; ein kleinerer Anstieg erst, nachdem das
+  // Glühen mindestens einmal gesunken ist (direkt nach dem Nachrücken der
+  // Karte wächst das Glühen der neuen Truhe erst heran, das ist kein
+  // Neustart – es erreicht die 1 nie).
+  var gesunken = false;
+  while (true) {
+    if (verstrichen >= hoechstens) {
+      fail(
+        'Das Zeitfenster der Truhe ist auch nach ${hoechstens.inSeconds} s '
+        'nicht abgelaufen (Glühen weiterhin $gluehenVorher).',
+      );
+    }
+    await tester.pump(schritt);
+    verstrichen += schritt;
+    final gluehenJetzt = schatzGluehen(tester);
+    final neuGestartet =
+        gluehenJetzt > gluehenVorher && (gesunken || gluehenJetzt >= 0.999);
+    if (neuGestartet) break;
+    if (gluehenJetzt < gluehenVorher) gesunken = true;
+    gluehenVorher = gluehenJetzt;
+  }
+  if (erwarteKeinenHinweis) {
+    expect(
+      imSchatz(find.byKey(SchatzKeys.hinweis)),
+      findsNothing,
+      reason: 'Issue #2: Nach dem Zeitablauf steht kein Hinweis „Fast! Probier '
+          'es nochmal.“ – das Fenster startet nur für das Glühen neu.',
+    );
+  }
+  return verstrichen;
 }
 
 // ---- Mathe-Markt -----------------------------------------------------------

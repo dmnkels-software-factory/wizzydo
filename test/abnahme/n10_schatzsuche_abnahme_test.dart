@@ -8,6 +8,7 @@ import 'package:lernolino/main.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../golden/golden_helfer.dart';
+import 'spiel_ablauf_helfer.dart' show warteBisZeitfensterNeu;
 
 /// Abnahme N10 – „Zahlen-Schatzsuche“ (Kriterien N10-1 bis N10-4).
 ///
@@ -35,6 +36,13 @@ import '../golden/golden_helfer.dart';
 /// dem Motiv-Namen unter `schatz-sticker-name` (statt „Neuer Schatz-Sticker:
 /// …“). Die Truhen-Zeile „6 von 6 Truhen geöffnet“ ist entfallen; die
 /// Spiellogik (Sterne, XP, Sticker-Reihenfolge) ist unverändert.
+///
+/// STAND (Issue #2, AP1): Ein abgelaufenes Zeitfenster zählt nicht mehr als
+/// Versuch und zeigt keinen Hinweis „Fast! Probier es nochmal.“ (der steht
+/// nur noch nach einer falschen Antwort). Der Ablauf eines Fensters ist am
+/// Bildschirm nur noch am Glühen der Truhe zu sehen, das beim Neustart des
+/// Fensters zurück auf voll springt (`warteBisZeitfensterNeu`); eine Runde
+/// mit nur richtigen Antworten endet deshalb mit 3 Sternen.
 void main() {
   /// Logische Portrait-Zielgröße Fire HD 10 (600 × 960 dp).
   const Size zielGroesse = Size(600, 960);
@@ -259,23 +267,25 @@ void main() {
       final wartezeitBisWiederholung = <int>[];
 
       // 6 Truhen (Klasse 1): Das Kind nutzt jeweils das ganze Zeitfenster
-      // (die Fackel brennt ab → Wiederholungs-Hinweis) und löst dann.
+      // (die Fackel brennt ab, das Fenster startet neu – seit Issue #2 ohne
+      // Hinweis und ohne Versuch) und löst dann.
       for (var station = 0; station < 6; station++) {
-        var gewartet = 0;
-        while (find
-            .byKey(const ValueKey<String>('schatz-hinweis'))
-            .evaluate()
-            .isEmpty) {
-          await tester.pump(const Duration(seconds: 1));
-          erlebteSekunden++;
-          gewartet++;
-          if (gewartet > 40) {
-            fail('Das Zeitfenster der Station $station brennt nie ab.');
-          }
-        }
-        wartezeitBisWiederholung.add(gewartet);
+        final aufgabe = zauberspruchVon(tester);
+        final gewartet = await warteBisZeitfensterNeu(tester);
+        wartezeitBisWiederholung.add(gewartet.inSeconds);
+        erlebteSekunden += gewartet.inSeconds;
+        expect(
+          zauberspruchVon(tester),
+          aufgabe,
+          reason: 'Nach dem Ablauf steht dieselbe Aufgabe erneut',
+        );
+        expect(
+          spielText('Super! Die Truhe ist offen!'),
+          findsNothing,
+          reason: 'Nach dem Ablauf ist keine Truhe geöffnet',
+        );
 
-        // Nach Ablauf steht dieselbe Aufgabe erneut – jetzt wird gelöst.
+        // Jetzt wird gelöst.
         await tippeRichtigeAntwort(tester);
         await tester.pump(const Duration(seconds: 6));
         erlebteSekunden += 6;
@@ -295,10 +305,11 @@ void main() {
         findsNothing,
         reason: 'Die Truhen-Zeile ist dem gemeinsamen Rundenende gewichen',
       );
-      // Sterne als Grafiken (Entwurf 09): 1 gefüllt, 2 leer – keine Icons.
-      expect(bildMitAsset(BilderbuchAssets.stern), findsOneWidget,
-          reason: '50 % Erfolgsquote → 1 Stern');
-      expect(bildMitAsset(BilderbuchAssets.sternLeer), findsNWidgets(2));
+      // Sterne als Grafiken (Entwurf 09): alle drei gefüllt, keiner leer –
+      // Nachdenken kostet keine Sterne (Issue #2), keine Icons.
+      expect(bildMitAsset(BilderbuchAssets.stern), findsNWidgets(3),
+          reason: 'Nur richtige Antworten → 100 % Erfolgsquote → 3 Sterne');
+      expect(bildMitAsset(BilderbuchAssets.sternLeer), findsNothing);
       expect(find.byIcon(Icons.star), findsNothing);
       expect(find.byIcon(Icons.star_border), findsNothing);
       expect(

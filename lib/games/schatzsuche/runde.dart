@@ -53,9 +53,10 @@ class RundenErgebnis {
   /// Geöffnete Truhen (= richtige Antworten).
   final int geoeffneteTruhen;
 
-  /// Gezählte Versuche: jede richtige Antwort, jede **neue** falsche Antwort
-  /// und jedes abgelaufene Zeitfenster. Wiederholte Tipps auf dieselbe falsche
-  /// Option zählen nicht (Issue 86) – sie senken die Sterne nicht.
+  /// Gezählte Versuche: jede richtige Antwort und jede **neue** falsche
+  /// Antwort. Wiederholte Tipps auf dieselbe falsche Option zählen nicht
+  /// (Issue 86), abgelaufene Zeitfenster auch nicht (Issue #2) – beides senkt
+  /// die Sterne nicht.
   final int versuche;
 
   /// XP der Runde (1 je Truhe + 2 Rundenbonus).
@@ -210,9 +211,9 @@ class SchatzRunde extends ChangeNotifier {
   double get wechselRest => _wechselRest;
   double _wechselRest = 0;
 
-  /// Gezählte Versuche: richtige Antworten, neue falsche Antworten und
-  /// abgelaufene Zeitfenster – wiederholte Tipps auf dieselbe falsche Option
-  /// zählen nicht (Issue 86).
+  /// Gezählte Versuche: richtige Antworten und neue falsche Antworten –
+  /// wiederholte Tipps auf dieselbe falsche Option zählen nicht (Issue 86),
+  /// abgelaufene Zeitfenster auch nicht (Issue #2).
   int get versuche => _versuche;
   int _versuche = 0;
 
@@ -272,7 +273,10 @@ class SchatzRunde extends ChangeNotifier {
   ///
   /// Läuft das Zeitfenster der aktuellen Truhe ab, kommt **dieselbe Aufgabe
   /// unverändert erneut** (Entwurf, Abschnitt 4) – kein Straf-Mechanismus,
-  /// nur ein freundlich neu entzündetes Zeitfenster.
+  /// nur ein freundlich neu entzündetes Zeitfenster. Der Ablauf zählt weder
+  /// als Versuch noch als Fehler (Issue #2): Nachdenken kostet keine Sterne
+  /// und zeigt keinen Hinweis; nur falsche Antworten zählen (AP5: kein Abstieg
+  /// durch Zeitdruck).
   void tick(double dt) {
     if (_phase == SchatzRundenPhase.abgeschlossen || dt <= 0) return;
     _dauer += dt;
@@ -280,10 +284,9 @@ class SchatzRunde extends ChangeNotifier {
       case SchatzRundenPhase.frage:
         _restZeit -= dt;
         if (_restZeit <= 0) {
-          // Zeitfenster abgelaufen: gleiche Aufgabe, neues Fenster; zählt
-          // als Versuch (nicht als Erfolg) für die Sterne – aber nicht als
-          // Fehler für den Lernstand (AP5: kein Abstieg durch Zeitdruck).
-          _versuche++;
+          // Zeitfenster abgelaufen: gleiche Aufgabe, neues Fenster – nur für
+          // das Glühen der Truhe. Kein Versuch (Issue #2), keine Meldung an
+          // den Lernstand (AP5).
           _restZeit = _fenster;
           notifyListeners();
         }

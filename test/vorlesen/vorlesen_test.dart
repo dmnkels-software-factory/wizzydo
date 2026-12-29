@@ -1203,9 +1203,15 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(seconds: 27));
         expect(
+          runde.restZeit,
+          closeTo(fenster, 0.001),
+          reason: 'Nach dem Vorlesen läuft das Zeitfenster (26 s) ab und '
+              'startet neu',
+        );
+        expect(
           runde.versuche,
-          1,
-          reason: 'Nach dem Vorlesen läuft das Zeitfenster (26 s) und läuft ab',
+          0,
+          reason: 'Der Zeitablauf zählt nicht als Versuch (Issue #2)',
         );
       },
     );

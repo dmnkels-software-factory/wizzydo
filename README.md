@@ -1349,6 +1349,68 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP1a – Zeitablauf ohne Antwort kostet keinen Versuch** (28.12.2026, Issue
+  #2 „Schatzsuche: verstecktes Zeitlimit, langsame Kinder sehen ‚Fast!‘ und
+  verlieren Sterne“): Läuft das Zeitfenster einer Truhe ab, ohne dass das
+  Kind tippt, zählt das in `SchatzRunde.tick` (`lib/games/schatzsuche/
+  runde.dart`, Phase `frage`, Zweig `_restZeit <= 0`) nicht mehr als Versuch
+  (`_versuche++` entfernt); das Fenster startet weiter neu (`_restZeit` auf
+  das volle Fenster, nur fürs Glühen der Truhe) und die gleiche Aufgabe bleibt.
+  Damit erscheint „Fast! Probier es nochmal.“ (Badge `schatz-hinweis`) nur
+  noch nach einer falschen Antwort – der Screen leitet den Hinweis aus
+  `runde.versuche` her –, und eine Runde mit nur richtigen Antworten endet
+  mit 3 Sternen, egal wie lange das Kind nachdenkt. Falsche Antworten zählen
+  wie bisher (richtige Antwort, neue falsche Option, Wiederholungen nicht,
+  Issue 86); Zeitablauf meldet weiter nichts an den Lernstand (AP5). Keine
+  neuen Pakete, keine Farben oder Maße. Die Doc-Kommentare in
+  `lib/ui/screens/treasure_hunt/schatz_keys.dart`, `schatz_frage_block.dart`
+  und `schatzsuche_screen.dart` beschreiben den Hinweis jetzt ebenfalls nur
+  nach einer falschen Antwort. Tests: `test/schatzsuche/
+  runde_test.dart` (+4 Unit-Tests in der Gruppe „Zeitablauf ohne Antwort
+  kostet keinen Versuch“: `tick(100)` → `versuche` 0, Fenster neu, Aufgabe
+  gleich; 100 einsekündige Ticks → 3–4 Erneuerungen, `versuche` 0; komplette
+  Runde mit Ablauf vor jeder Antwort → 3 Sterne, `versuche` == Truhen, keine
+  Lernstand-Meldung; falsche Antwort nach Ablauf zählt → `falsch`,
+  Wiederholung → `wiederholt`; drei bestehende Stellen erwarten jetzt 0 statt
+  der Zeitfenster-Versuche), `test/schatzsuche/schatzsuche_pause_test.dart`
+  (der Ablauf wird an der auf das volle Fenster zurückspringenden Restzeit
+  erkannt, kein Hinweis nach Ablauf, `versuche` 0) und
+  `test/vorlesen/vorlesen_test.dart` (nach dem Vorlesen läuft das Fenster ab
+  und startet neu, `versuche` 0) angepasst – alle grün. Keine Goldens
+  betroffen (`ap5_schatzsuche_*` zeigt den Hinweis-Zustand nach einer falschen
+  Antwort, `ap9_rundenende_*` eine fehlerfreie Runde). Abnahme (Rolle Test)
+  auf den neuen Weg gestellt – der Ablauf ist jetzt am Glühen der Truhe
+  erkennbar, das beim Neustart des Fensters auf voll zurückspringt (Helfer
+  `schatzGluehen`/`warteBisZeitfensterNeu` in
+  `test/abnahme/spiel_ablauf_helfer.dart`): neu
+  `test/abnahme/issue2_ap1_zeitablauf_abnahme_test.dart` (2: je 800×1280 und
+  600×960 die echte App vom Home über die Karte „Schatzsuche“ – 100 Sekunden
+  ohne Tipp, nach jeder Sekunde kein Hinweis „Fast! Probier es nochmal.“
+  (Key und Text) und `versuche` 0, die Rundenzeit genau 100 s weiter; das
+  26-s-Fenster startet 3–4-mal neu, Restzeit und Glühen der Truhe springen
+  dabei auf voll, die gleiche Aufgabe bleibt; danach jede Truhe richtig →
+  „Runde geschafft!“ mit 3 Sternen, kein leerer Stern, `ergebnis.versuche`
+  == Truhen), `test/abnahme/n10_schatzsuche_abnahme_test.dart` (N10-1:
+  Zeitfenster an allen Truhen ohne Antwort ablaufen lassen, kein Hinweis,
+  3 Sterne statt 1), `test/abnahme/ap88_ap2_schatzsuche_pause_abnahme_test.dart`
+  (AP2-1a/1b/1c, 2a: Ablauf am Glühen, nach dem Fortsetzen kein Hinweis),
+  `test/abnahme/ap37_ap2_vorlesen_abnahme_test.dart` (AP2-4: Fenster läuft ab,
+  gleiche Aufgabe, kein Hinweis, nichts vorgelesen, Glühen startet neu) und
+  `test/abnahme/ap37_ap5_lernstand_abnahme_test.dart` (AP5-13: der Helfer
+  `warteBisFackelAus` wartet jetzt über `warteBisZeitfensterNeu` auf den
+  Neustart des Fensters und prüft keinen Hinweis mehr; AP5-13a/13e zählen
+  drei Neustarts an der ersten Truhe, erwarten keinen Hinweis und im
+  Rundenende 3 Sterne statt weniger als 3; AP5-13c erwartet nach dem Ablauf
+  keinen Hinweis und erst nach dem falschen Tipp den Hinweis; AP5-13d läuft
+  nur über den Helfer, AP5-13b hat nur den Meldetext angepasst bekommen) –
+  alle grün. Bildschirmfotos für die Sichtprüfung schreibt der neue
+  Abnahmetest bei jedem Lauf nach `build/abnahme-bilder/`:
+  `issue2-ap1-01-zeitablauf-kein-hinweis` und
+  `issue2-ap1-02-rundenende-drei-sterne`, je als `-800x1280.png` und
+  `-600x960.png` – angesehen (800×1280): nach 100 s steht die Aufgabe ohne
+  Hinweis über der weiter glühenden Truhe, im Rundenende drei volle Sterne.
+  `flutter analyze` ohne Befunde, `flutter test` über die ganze Suite
+  1705/1705 grün (2 übersprungen).
 - **AP1 – Punkt an Funki verlieren und freundlichen Trost statt Lob sehen**
   (28.12.2026, Auftrag „Rechen-Duell: ‚Super! Weiter geht’s!‘ auch dann, wenn
   der Drache den Punkt holt“): Im Rechen-Duell stand auch nach Funkis Treffer
@@ -3060,9 +3122,10 @@ Owner es umbenennt (bestehende Links leiten um).
   Antworten mit Spiel-Kennung `MatheSpiel`; der Wechsel wird mit der ersten
   Antwort des anderen Spiels wirksam). Der Fehlerzähler ist Sitzungszustand
   und wird nicht gespeichert. Der Aufstieg (8 von 10 richtigen Antworten) ist
-  unverändert. In der Schatzsuche zählt ein abgelaufenes Zeitfenster weiter
-  als Versuch für die Sterne, wird aber nicht mehr an den Lernstand gemeldet
-  (weder auf- noch abwärts). Der Generator (`lib/mathe/generator.dart`)
+  unverändert. In der Schatzsuche zählt ein abgelaufenes Zeitfenster nicht
+  an den Lernstand (weder auf- noch abwärts); als Versuch für die Sterne
+  zählt es seit Issue #2 (AP1a, Eintrag oben) ebenfalls nicht mehr. Der
+  Generator (`lib/mathe/generator.dart`)
   liefert in der Einstiegsstufe nur Plus bis 10 (Schatzsuche und Duell, die
   nur Text zeigen) sowie für den Mathe-Markt Zählen (ein Apfel-Stapel ohne
   Zahl auf dem Schild, „Wie viele Äpfel hat der Stapel?“, Antwort-Blasen) und
