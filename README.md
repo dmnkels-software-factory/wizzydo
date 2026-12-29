@@ -1382,19 +1382,35 @@ Owner es umbenennt (bestehende Links leiten um).
   auf den neuen Weg gestellt – der Ablauf ist jetzt am Glühen der Truhe
   erkennbar, das beim Neustart des Fensters auf voll zurückspringt (Helfer
   `schatzGluehen`/`warteBisZeitfensterNeu` in
-  `test/abnahme/spiel_ablauf_helfer.dart`):
-  `test/abnahme/n10_schatzsuche_abnahme_test.dart` (N10-1: Zeitfenster an
-  allen Truhen ohne Antwort ablaufen lassen, kein Hinweis, 3 Sterne),
-  `test/abnahme/ap88_ap2_schatzsuche_pause_abnahme_test.dart` (AP2-1a/1b/1c,
-  2a: Ablauf am Glühen, nach dem Fortsetzen kein Hinweis) und
+  `test/abnahme/spiel_ablauf_helfer.dart`): neu
+  `test/abnahme/issue2_ap1_zeitablauf_abnahme_test.dart` (2: je 800×1280 und
+  600×960 die echte App vom Home über die Karte „Schatzsuche“ – 100 Sekunden
+  ohne Tipp, nach jeder Sekunde kein Hinweis „Fast! Probier es nochmal.“
+  (Key und Text) und `versuche` 0, die Rundenzeit genau 100 s weiter; das
+  26-s-Fenster startet 3–4-mal neu, Restzeit und Glühen der Truhe springen
+  dabei auf voll, die gleiche Aufgabe bleibt; danach jede Truhe richtig →
+  „Runde geschafft!“ mit 3 Sternen, kein leerer Stern, `ergebnis.versuche`
+  == Truhen), `test/abnahme/n10_schatzsuche_abnahme_test.dart` (N10-1:
+  Zeitfenster an allen Truhen ohne Antwort ablaufen lassen, kein Hinweis,
+  3 Sterne statt 1), `test/abnahme/ap88_ap2_schatzsuche_pause_abnahme_test.dart`
+  (AP2-1a/1b/1c, 2a: Ablauf am Glühen, nach dem Fortsetzen kein Hinweis),
   `test/abnahme/ap37_ap2_vorlesen_abnahme_test.dart` (AP2-4: Fenster läuft ab,
-  gleiche Aufgabe, kein Hinweis, nichts vorgelesen, Glühen startet neu) –
-  alle grün. Noch überholt und bei der Rolle Test:
-  `test/abnahme/ap37_ap5_lernstand_abnahme_test.dart` (AP5-13a/c/d/e: der
-  Helfer `warteBisFackelAus` erkennt den Ablauf am Hinweis „Fast! Probier es
-  nochmal.“, 13a/13e erwarten weniger als drei Sterne durch Zeitfenster).
-  `flutter test` über die ganze Suite: 1699 grün, 2 übersprungen, 4 rot –
-  alle 4 in dieser einen überholten Datei.
+  gleiche Aufgabe, kein Hinweis, nichts vorgelesen, Glühen startet neu) und
+  `test/abnahme/ap37_ap5_lernstand_abnahme_test.dart` (AP5-13: der Helfer
+  `warteBisFackelAus` wartet jetzt über `warteBisZeitfensterNeu` auf den
+  Neustart des Fensters und prüft keinen Hinweis mehr; AP5-13a/13e zählen
+  drei Neustarts an der ersten Truhe, erwarten keinen Hinweis und im
+  Rundenende 3 Sterne statt weniger als 3; AP5-13c erwartet nach dem Ablauf
+  keinen Hinweis und erst nach dem falschen Tipp den Hinweis; AP5-13d läuft
+  nur über den Helfer, AP5-13b hat nur den Meldetext angepasst bekommen) –
+  alle grün. Bildschirmfotos für die Sichtprüfung schreibt der neue
+  Abnahmetest bei jedem Lauf nach `build/abnahme-bilder/`:
+  `issue2-ap1-01-zeitablauf-kein-hinweis` und
+  `issue2-ap1-02-rundenende-drei-sterne`, je als `-800x1280.png` und
+  `-600x960.png` – angesehen (800×1280): nach 100 s steht die Aufgabe ohne
+  Hinweis über der weiter glühenden Truhe, im Rundenende drei volle Sterne.
+  `flutter analyze` ohne Befunde, `flutter test` über die ganze Suite
+  1705/1705 grün (2 übersprungen).
 - **AP1 – Punkt an Funki verlieren und freundlichen Trost statt Lob sehen**
   (28.12.2026, Auftrag „Rechen-Duell: ‚Super! Weiter geht’s!‘ auch dann, wenn
   der Drache den Punkt holt“): Im Rechen-Duell stand auch nach Funkis Treffer
