@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:flame/game.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lernolino/app_theme.dart';
 import 'package:lernolino/games/schatzsuche/runde.dart';
 import 'package:lernolino/games/schatzsuche/screen.dart';
+import 'package:lernolino/games/schatzsuche/welt.dart';
 import 'package:lernolino/mathe/lernstand.dart';
 import 'package:lernolino/progress/progress_controller.dart';
 import 'package:lernolino/progress/progress_scope.dart';
@@ -14,12 +17,16 @@ import 'package:lernolino/ui/screens/treasure_hunt/schatz_keys.dart';
 import 'package:lernolino/widgets/hinweis_banner.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../golden/golden_helfer.dart' show bildMitAsset;
+
 /// Widget-Tests der Zahlen-Schatzsuche (N10): Erreichbarkeit über den
 /// Home-Screen, Zauberspruch + Antwort-Kristalle, falsche Antwort ohne
 /// Abzug, Rundenende mit XP/Sternen/Schatz-Sticker und Fortschritts-
 /// Anbindung an lib/progress; seit Issue 86 zählt jede falsche Option pro
 /// Aufgabe höchstens einmal (Mehrfach-Tipps: Hinweis-Banner statt
-/// Fehlerreaktion, kein weiterer Fehler).
+/// Fehlerreaktion, kein weiterer Fehler); seit Issue #2 kostet Nachdenken
+/// keine Sterne (AP2: beliebig lange Zeitfenster-Abläufe, nur richtige
+/// Tipps → 3 Sterne; falsche Tipps zählen weiter und zeigen den Hinweis).
 void main() {
   ProgressController controller = ProgressController();
 
@@ -540,5 +547,355 @@ void main() {
         }
       },
     );
+  });
+
+  // ---- Trotz Nachdenken alle drei Sterne holen (Issue #2, AP2) --------------
+
+  group('Issue #2 AP2: Trotz Nachdenken alle drei Sterne holen', () {
+    /// Der Hinweis-Badge „Fast! Probier es nochmal.“ – steht nur nach einer
+    /// falschen Antwort; Zeitablauf allein zeigt ihn nicht (Issue #2).
+    final Finder hinweisBadge = find.byKey(SchatzKeys.hinweis);
+
+    /// Sterne im Rundenende: `stern` (voll) oder `stern_leer`.
+    Finder sternBild(String asset) => find.descendant(
+      of: find.byType(RundenEndeScreen),
+      matching: bildMitAsset(asset),
+    );
+
+    /// Zielgröße des Tablets wie in der Abnahme (physisch 2×).
+    void stelleGroesseEin(WidgetTester tester, Size groesse) {
+      tester.view.physicalSize = groesse * 2;
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.reset);
+    }
+
+    /// Die Welt des Screens – über das GameWidget gelesen.
+    SchatzWelt weltVon(WidgetTester tester) => tester
+        .widget<GameWidget<SchatzWelt>>(
+          find.byWidgetPredicate(
+            (w) => w is GameWidget && w.game is SchatzWelt,
+          ),
+        )
+        .game!;
+
+    /// Das Kind denkt nach: Zeit vergeht Sekunde für Sekunde, erlebt über
+    /// den Spiel-Loop der Welt (sie treibt `tick`), ohne einen Tipp – bis
+    /// das Zeitfenster [neustarts] Mal abgelaufen und neu gestartet ist (am
+    /// Sprung der Restzeit auf das volle Fenster erkannt; das Glühen der
+    /// Truhe springt dabei auf voll).
+    ///
+    /// Nach jeder Sekunde gilt: dieselbe Aufgabe in Phase `frage`, kein
+    /// Versuch dazu – und mit [erwarteKeinenHinweis] (Standard) steht kein
+    /// Hinweis in der Badge-Zeile, sondern weiter „Zauberspruch“.
+    Future<void> denkeNach(
+      WidgetTester tester,
+      SchatzRunde runde, {
+      required int neustarts,
+      bool erwarteKeinenHinweis = true,
+    }) async {
+      var gesehen = 0;
+      var restVorher = runde.restZeit;
+      final versuche = runde.versuche;
+      final aufgabe = runde.aufgabe!.zauberspruch;
+      final hoechstens = (neustarts + 1) * runde.fenster.ceil() + 10;
+      for (var sekunde = 1; gesehen < neustarts; sekunde++) {
+        if (sekunde > hoechstens) {
+          fail(
+            'Das Zeitfenster der Truhe ${runde.station} ist nach $sekunde s '
+            'nur $gesehen statt $neustarts Mal neu gestartet '
+            '(Fenster ${runde.fenster} s).',
+          );
+        }
+        await tester.pump(const Duration(seconds: 1));
+        final rest = runde.restZeit;
+        if (rest > restVorher) {
+          gesehen++;
+          expect(
+            weltVon(tester).ansicht.fackelAnteil,
+            greaterThanOrEqualTo(0.999),
+            reason: 'Sekunde $sekunde: Beim Neustart glüht die Truhe auf voll',
+          );
+        }
+        restVorher = rest;
+        expect(
+          runde.phase,
+          SchatzRundenPhase.frage,
+          reason: 'Sekunde $sekunde: Nachdenken beendet die Frage nicht',
+        );
+        expect(
+          runde.aufgabe!.zauberspruch,
+          aufgabe,
+          reason: 'Sekunde $sekunde: Dieselbe Aufgabe bleibt gestellt',
+        );
+        expect(
+          runde.versuche,
+          versuche,
+          reason: 'Sekunde $sekunde ohne Tipp: kein Versuch (Issue #2)',
+        );
+        if (erwarteKeinenHinweis) {
+          expect(
+            hinweisBadge,
+            findsNothing,
+            reason: 'Sekunde $sekunde ohne Tipp: kein Hinweis-Badge',
+          );
+          expect(
+            find.text(SchatzTexte.hinweis),
+            findsNothing,
+            reason:
+                'Sekunde $sekunde ohne Tipp: kein „Fast! Probier es '
+                'nochmal.“',
+          );
+          expect(
+            find.text(SchatzTexte.zauberspruch),
+            findsOneWidget,
+            reason:
+                'Sekunde $sekunde: Die Badge-Zeile zeigt weiter '
+                '„Zauberspruch“',
+          );
+        }
+      }
+    }
+
+    /// Das Kind tippt den Kristall mit der Zahl [zahl].
+    Future<void> tippe(WidgetTester tester, int zahl) async {
+      await tester.tap(find.text('$zahl').hitTestable());
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+
+    /// Der Lob-Lauf zur nächsten Truhe ([SchatzRunde.wechselDauer]), Sekunde
+    /// für Sekunde erlebt; beim letzten Loch führt er ins Rundenende.
+    Future<void> laufeZurNaechstenTruhe(WidgetTester tester) async {
+      for (var s = 0; s <= SchatzRunde.wechselDauer; s++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+    }
+
+    for (final (name, groesse) in const <(String, Size)>[
+      ('800x1280', Size(800, 1280)),
+      ('600x960', Size(600, 960)),
+    ]) {
+      testWidgets(
+        'AK6 ($name dp): Das Kind denkt an jeder Truhe länger als zwei '
+        'Zeitfenster – nur richtige Tipps → nirgends ein Hinweis, '
+        '„Runde geschafft!“ mit 3 vollen Sternen',
+        (tester) async {
+          stelleGroesseEin(tester, groesse);
+          final runde = await pumpe(tester);
+          final truhen = runde.truhenZahl;
+          final planDauer = SchatzRunde.rundenDauerSekunden(runde.klasse);
+
+          for (var i = 0; i < truhen; i++) {
+            expect(
+              runde.phase,
+              SchatzRundenPhase.frage,
+              reason: 'Truhe $i ist gestellt',
+            );
+            expect(runde.station, i);
+            final versucheVor = runde.versuche;
+            // Nachdenken: zwei volle Zeitfenster laufen ab, ohne dass das
+            // Kind tippt.
+            await denkeNach(tester, runde, neustarts: 2);
+            expect(
+              runde.geoeffneteTruhen,
+              i,
+              reason: 'Truhe $i: Nachdenken öffnet keine Truhe',
+            );
+            expect(runde.versuche, versucheVor);
+            // Jetzt tippt das Kind richtig – über den Kristall.
+            await tippe(tester, runde.aufgabe!.antwort);
+            expect(runde.geoeffneteTruhen, i + 1, reason: 'Truhe $i öffnet');
+            expect(
+              runde.versuche,
+              versucheVor + 1,
+              reason: 'Truhe $i: Nur die richtige Antwort zählt',
+            );
+            expect(hinweisBadge, findsNothing);
+            expect(find.text(SchatzTexte.lob), findsOneWidget);
+            expect(runde.phase, SchatzRundenPhase.wechsel);
+            await laufeZurNaechstenTruhe(tester);
+          }
+          expect(runde.phase, SchatzRundenPhase.abgeschlossen);
+          await tester.pump(const Duration(milliseconds: 200));
+
+          // AK6: Das Rundenende zeigt 3 von 3 Sternen – die Nachdenkzeit
+          // hat keinen Versuch gekostet.
+          expect(find.text('Runde geschafft!'), findsOneWidget);
+          expect(find.byType(RundenEndeScreen), findsOneWidget);
+          final ergebnis = runde.ergebnis!;
+          expect(ergebnis.geoeffneteTruhen, truhen);
+          expect(
+            ergebnis.versuche,
+            truhen,
+            reason:
+                'Nur die richtigen Tipps zählen – je Truhe zwei '
+                'abgelaufene Zeitfenster nicht',
+          );
+          expect(ergebnis.sterne, 3, reason: 'AK6: 3 von 3 Sternen');
+          expect(ergebnis.xp, truhen + 2, reason: '1 je Truhe + 2 Bonus');
+          expect(
+            ergebnis.dauerSekunden,
+            greaterThan(planDauer),
+            reason:
+                'Die Runde dauerte länger als der Plan – das Kind hat '
+                'nachgedacht',
+          );
+          expect(find.text('+${truhen + 2} XP'), findsOneWidget);
+          expect(
+            sternBild(BilderbuchAssets.stern),
+            findsNWidgets(3),
+            reason: 'AK6: Drei volle Sterne im Rundenende',
+          );
+          expect(
+            sternBild(BilderbuchAssets.sternLeer),
+            findsNothing,
+            reason: 'AK6: Kein leerer Stern',
+          );
+          expect(
+            hinweisBadge,
+            findsNothing,
+            reason: 'Im Rundenende kein Hinweis',
+          );
+          expect(find.text(SchatzTexte.hinweis), findsNothing);
+          // Die Belohnung ist wie bei einer schnellen Runde.
+          expect(controller.xp, truhen + 2);
+          expect(controller.schatzSticker, 1);
+          expect(find.text('Neuer Sticker'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+
+      testWidgets(
+        'AK7 ($name dp): Nach dem Zeitablauf getippte falsche Antwort zählt '
+        'als Versuch und zeigt „Fast! Probier es nochmal.“ – ein Fehler '
+        'ergibt am Ende 2 Sterne',
+        (tester) async {
+          stelleGroesseEin(tester, groesse);
+          final runde = await pumpe(tester);
+          final truhen = runde.truhenZahl;
+          expect(
+            truhen,
+            6,
+            reason: 'Klasse 1: 6 Truhen → 6/7 ≈ 86 % → 2 Sterne',
+          );
+          final frage = runde.aufgabe!;
+          final falsch = frage.optionen.firstWhere((o) => o != frage.antwort);
+
+          // Erst nachdenken: Das Fenster läuft ab – kein Hinweis, kein Versuch.
+          await denkeNach(tester, runde, neustarts: 2);
+          expect(runde.versuche, 0);
+          expect(hinweisBadge, findsNothing);
+
+          // Dann tippt das Kind falsch: Der Versuch zählt, der Hinweis steht.
+          await tippe(tester, falsch);
+          expect(
+            runde.versuche,
+            1,
+            reason: 'AK7: Die falsche Antwort zählt als Versuch',
+          );
+          expect(
+            hinweisBadge,
+            findsOneWidget,
+            reason: 'AK7: Der Hinweis-Badge steht in der Badge-Zeile',
+          );
+          expect(find.text(SchatzTexte.hinweis), findsOneWidget);
+          expect(
+            find.text(SchatzTexte.zauberspruch),
+            findsNothing,
+            reason: 'Der Hinweis ersetzt die Badge „Zauberspruch“',
+          );
+          expect(runde.geoeffneteTruhen, 0, reason: 'Die Truhe bleibt zu');
+          expect(runde.phase, SchatzRundenPhase.frage);
+          expect(
+            runde.aufgabe!.zauberspruch,
+            frage.zauberspruch,
+            reason: 'Dieselbe Aufgabe bleibt gestellt',
+          );
+          expect(
+            controller.state.lernstand.fehlerInFolge,
+            1,
+            reason: 'Der Fehler geht an den Lernstand',
+          );
+
+          // Weiter nachdenken: Der Hinweis bleibt bis zum Erfolg, das
+          // Zeitfenster zählt nicht erneut.
+          await denkeNach(
+            tester,
+            runde,
+            neustarts: 1,
+            erwarteKeinenHinweis: false,
+          );
+          expect(
+            runde.versuche,
+            1,
+            reason: 'Zeitablauf nach dem Fehler zählt nicht',
+          );
+          expect(
+            hinweisBadge,
+            findsOneWidget,
+            reason: 'Der Hinweis bleibt bis zum Erfolg',
+          );
+
+          // Richtig: Die Truhe öffnet, der Hinweis verschwindet.
+          await tippe(tester, runde.aufgabe!.antwort);
+          expect(runde.geoeffneteTruhen, 1);
+          expect(runde.versuche, 2);
+          expect(
+            hinweisBadge,
+            findsNothing,
+            reason: 'Der Erfolg beendet den Hinweis',
+          );
+          expect(find.text(SchatzTexte.lob), findsOneWidget);
+          await laufeZurNaechstenTruhe(tester);
+
+          // Die übrigen Truhen löst das Kind nach weiterem Nachdenken.
+          for (var i = 1; i < truhen; i++) {
+            expect(runde.phase, SchatzRundenPhase.frage);
+            await denkeNach(tester, runde, neustarts: 1);
+            await tippe(tester, runde.aufgabe!.antwort);
+            expect(runde.geoeffneteTruhen, i + 1);
+            expect(hinweisBadge, findsNothing);
+            await laufeZurNaechstenTruhe(tester);
+          }
+          expect(runde.phase, SchatzRundenPhase.abgeschlossen);
+          await tester.pump(const Duration(milliseconds: 200));
+
+          expect(find.text('Runde geschafft!'), findsOneWidget);
+          final ergebnis = runde.ergebnis!;
+          expect(
+            ergebnis.versuche,
+            truhen + 1,
+            reason:
+                'Die falsche Antwort zählt weiter (AK7) – die '
+                'Zeitfenster nicht',
+          );
+          expect(ergebnis.sterne, 2, reason: '6/7 ≈ 86 % → 2 Sterne');
+          expect(
+            sternBild(BilderbuchAssets.stern),
+            findsNWidgets(2),
+            reason: 'Zwei volle Sterne',
+          );
+          expect(
+            sternBild(BilderbuchAssets.sternLeer),
+            findsOneWidget,
+            reason:
+                'Der dritte Stern ist leer – falsche Antworten zählen '
+                'weiter',
+          );
+          expect(
+            ergebnis.xp,
+            truhen + 2,
+            reason: 'XP bleiben 1 je Truhe + 2 Bonus, kein Abzug',
+          );
+          expect(controller.xp, truhen + 2);
+          expect(
+            hinweisBadge,
+            findsNothing,
+            reason: 'Im Rundenende kein Hinweis',
+          );
+          expect(find.text(SchatzTexte.hinweis), findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
   });
 }

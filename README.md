@@ -44,7 +44,10 @@ Zahlenraum 20 bis Klasse 4 Zahlenraum 1.000.000, Entscheidung A): Ein
 frischer Start beginnt wie bisher in Klasse 1, bei acht von zehn richtigen
 Antworten geht es eine Stufe hoch, nach drei Fehlern in Folge im selben Spiel
 eine Stufe zurück (nie unter die Einstiegsstufe); ein abgelaufenes
-Zeitfenster der Schatzsuche zählt nicht als Fehler. Dass Vorschulkinder von
+Zeitfenster der Schatzsuche zählt nicht als Fehler und seit Issue #2 auch
+nicht als Versuch für die Sterne – Nachdenken kostet keine Sterne, der
+Hinweis „Fast! Probier es nochmal.“ steht nur nach einer falschen Antwort.
+Dass Vorschulkinder von
 Anfang an in der Einstiegsstufe beginnen, wählen Eltern im Eltern-Bereich
 (langer Druck auf den Lautsprecher, seit Issue #85 hinter der
 Erwachsenen-Sperre – einer Rechenaufgabe für Erwachsene; Abschnitt
@@ -909,7 +912,12 @@ test/ui/                       Tests des Bilderbuch-Stils (AP1a/AP2b/AP3a/AP4): 
                                Rückrufe, Konfetti ohne Loop, Tokens), Schatzsuche 05
                                (schatzsuche_bilderbuch_test: Truhen-Plätze, Fackel-Pille,
                                Zauberspruch-Text, Aufbau in der echten App in den drei Größen,
-                               Entwurfsmaße, Touch-Ziele ≥ 72 dp), Antwort-Kristalle der
+                               Entwurfsmaße, Touch-Ziele ≥ 72 dp; seit Issue #2 AP2
+                               issue2_ap2_schatzsuche_bilderbuch_test: die echte App in beiden
+                               Zielgrößen mit Zeitablauf an jeder Truhe – Rundenende mit drei
+                               vollen Sternen, Hinweis nach einer falschen Antwort, zwei Sterne
+                               mit einem Fehler; schreibt die Bildschirmfotos
+                               `build/abnahme-bilder/issue2-ap2-*.png`), Antwort-Kristalle der
                                Schatzsuche (antwort_kristall_test: sechsstellige Zahlen in
                                beiden Zielgrößen einzeilig, gleich groß und innerhalb des
                                Kristalls; Zahlen der Klassen 1–3 unverändert;
@@ -1349,6 +1357,76 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP2 – Trotz Nachdenken alle drei Sterne holen** (29.12.2026, Issue #2
+  „Schatzsuche: verstecktes Zeitlimit, langsame Kinder sehen ‚Fast!‘ und
+  verlieren Sterne“): Zweiter Teil nach AP1 (Eintrag darunter) – eine Runde,
+  in der das Kind beliebig lange nachdenkt und nur richtig antwortet, endet
+  mit 3 von 3 Sternen; falsche Antworten zählen weiter als Versuch und zeigen
+  weiterhin den Hinweis „Fast! Probier es nochmal.“. An der Anwendung war
+  nichts mehr zu ändern: Seit AP1 zählt `SchatzRunde.tick` den Zeitablauf
+  nicht mehr als Versuch, das Rundenende leitet die Sterne unverändert aus
+  `ergebnis.versuche` ab (`sterneFuerQuote`), und der Screen zeigt den
+  Hinweis allein über `runde.versuche > _versucheBeiLetztemErfolg`. Neu sind
+  die Prüfungen auf dem Weg über die Oberfläche (AK6/AK7), die README-Stellen
+  (AK8: dieser Eintrag, Einleitung, N10-Eintrag, Projektstruktur `test/ui/`)
+  und die Bildschirmfotos für die Sichtprüfung (AK8). Tests:
+  `test/schatzsuche/schatzsuche_screen_test.dart` (+4 Widget-Tests in der
+  Gruppe „Issue #2 AP2: Trotz Nachdenken alle drei Sterne holen“, je
+  800×1280 und 600×960 dp, die Zeit vergeht Sekunde für Sekunde über den
+  Spiel-Loop der Welt: AK6 – an jeder Truhe laufen zwei Zeitfenster ab, nach
+  jeder Sekunde steht kein Hinweis, sondern die „Zauberspruch“-Badge,
+  `versuche` bleibt, dieselbe Aufgabe, das Glühen der Truhe springt beim
+  Neustart auf voll; dann tippt das Kind den richtigen Kristall → „Runde
+  geschafft!“, drei `stern`-Grafiken, kein `stern_leer`, `ergebnis.versuche`
+  == Truhen, XP 1 je Truhe + 2, Rundenzeit länger als der Plan, Sticker und
+  XP im Controller wie bei einer schnellen Runde; AK7 – nach dem Zeitablauf
+  getippte falsche Option → `versuche` 1, Hinweis-Badge `schatz-hinweis` und
+  Text „Fast! Probier es nochmal.“ statt „Zauberspruch“, ein Fehler im
+  Lernstand, Truhe zu, Aufgabe gleich; der Hinweis bleibt über einen weiteren
+  Zeitablauf stehen, ohne dass `versuche` wächst; die richtige Antwort öffnet
+  die Truhe und beendet den Hinweis; am Ende 6/7 → 2 Sterne, zwei volle und
+  ein leerer Stern, XP unverändert). Mutationsprobe: Mit zurückgesetztem
+  `_versuche++` im Zweig `_restZeit <= 0` von `tick` scheitern alle vier
+  Tests an „Sekunde 26 ohne Tipp: kein Versuch (Issue #2)“ (Erwartet 0,
+  Ist 1) – Probe zurückgenommen, `lib/` unverändert. Neu
+  `test/ui/issue2_ap2_schatzsuche_bilderbuch_test.dart` (4 Tests: die echte
+  App vom Home über die Karte „Schatzsuche“, beide Zielgrößen, Schriften
+  geladen; prüft vor dem Foto drei volle Sterne bzw. den Hinweis und zwei
+  Sterne und schreibt die Bildschirmfotos nach `build/abnahme-bilder/`:
+  `issue2-ap2-01-rundenende-drei-sterne-nach-nachdenken`,
+  `issue2-ap2-02-falsche-antwort-hinweis-nach-zeitablauf` und
+  `issue2-ap2-03-rundenende-zwei-sterne-nach-fehler`, je als `-800x1280.png`
+  und `-600x960.png`). Alle sechs Bilder angesehen: Im Rundenende nach dem
+  Nachdenken drei volle Sterne, „+8 XP“, „Neuer Sticker Funkel-Juwel“
+  (Hubschrauber der Fahrzeug-Welt); nach der falschen Antwort der weiße
+  Hinweis-Badge mit oranger Schrift über dem Spruch-Band, Truhe zu, Kristalle
+  bedienbar; mit einem Fehler zwei volle und ein leerer Stern – nichts läuft
+  über, Schriften lesbar. Kein Pixel-Golden betroffen: `ap5_schatzsuche_*`
+  zeigt den Normalzustand mit „Zauberspruch“-Badge (4 von 6 Truhen offen),
+  `ap9_rundenende_*` eine fehlerfreie Runde; die Vergleiche laufen ohnehin nur
+  mit `GOLDENS=1`. Keine neuen Pakete, keine Farben oder Maße. Abnahme
+  (Rolle Test) neu `test/abnahme/issue2_ap2_drei_sterne_abnahme_test.dart`
+  (4 Tests: AK6 und AK7 je 800×1280 und 600×960 dp, die echte App vom Home
+  über die Karte „Schatzsuche“, jede gepumpte Sekunde eine erlebte
+  Spielsekunde, den Zauberspruch vom Band selbst gerechnet und die Kristall-
+  Zahl vom Bildschirm gelesen; AK6 – an jeder Truhe laufen zwei Zeitfenster
+  ab, nach jeder Sekunde kein Hinweis, `versuche` unverändert, dann über den
+  Kristall richtig getippt → „Runde geschafft!“ mit drei vollen Sternen,
+  kein leerer Stern, XP 1 je Truhe + 2, „Neuer Sticker“,
+  `ergebnis.versuche` == Truhen, Rundenzeit länger als der Plan, „Fertig“ →
+  Home zeigt die Sterne und „1“ auf der Schatzsuche-Karte; AK7 – erst läuft
+  ein Zeitfenster ab (kein Hinweis), dann falsch getippt → „Fast! Probier es
+  nochmal.“ steht in der Badge-Zeile statt „Zauberspruch“, `versuche` 1,
+  Truhe zu, gleiche Aufgabe, Kristalle bedienbar; über einen weiteren
+  Zeitablauf bleiben Hinweis und `versuche` stehen; richtig getippt → Lob,
+  Hinweis weg; am Ende zwei volle und ein leerer Stern,
+  `ergebnis.versuche` == Truhen + 1, XP unverändert; Mutationsprobe wie
+  oben: Mit zurückgesetztem `_versuche++` scheitern alle vier Tests an
+  „Sekunde 26 ohne Tipp: kein Versuch (Issue #2)“ – Probe zurückgenommen,
+  `lib/` unverändert) – alle grün; der Abnahmetest schreibt dieselben drei
+  Bildschirmfotos unter denselben Namen nach `build/abnahme-bilder/`.
+  `flutter analyze` ohne Befunde, `flutter test` über die ganze Suite
+  1717/1717 grün (2 übersprungen).
 - **AP1 – Zeitablauf ohne Antwort kostet keinen Versuch** (28.12.2026, Issue
   #2 „Schatzsuche: verstecktes Zeitlimit, langsame Kinder sehen ‚Fast!‘ und
   verlieren Sterne“): Läuft das Zeitfenster einer Truhe ab, ohne dass das
@@ -1377,8 +1455,9 @@ Owner es umbenennt (bestehende Links leiten um).
   erkannt, kein Hinweis nach Ablauf, `versuche` 0) und
   `test/vorlesen/vorlesen_test.dart` (nach dem Vorlesen läuft das Fenster ab
   und startet neu, `versuche` 0) angepasst – alle grün. Keine Goldens
-  betroffen (`ap5_schatzsuche_*` zeigt den Hinweis-Zustand nach einer falschen
-  Antwort, `ap9_rundenende_*` eine fehlerfreie Runde). Abnahme (Rolle Test)
+  betroffen (`ap5_schatzsuche_*` zeigt den Normalzustand nach vier richtigen
+  Antworten mit „Zauberspruch“-Badge, `ap9_rundenende_*` eine fehlerfreie
+  Runde). Abnahme (Rolle Test)
   auf den neuen Weg gestellt – der Ablauf ist jetzt am Glühen der Truhe
   erkennbar, das beim Neustart des Fensters auf voll zurückspringt (Helfer
   `schatzGluehen`/`warteBisZeitfensterNeu` in
@@ -4238,7 +4317,8 @@ Laufzeitcode, nichts davon landet in der APK).
   freundlichem Hinweis – kein Punktabzug, kein rotes X (N10-2). Der Zeitdruck
   steigt im Rundenverlauf als schmelzende Fackel ohne Zahlen-Countdown
   (`max(10 s, 26 − 2·Truhe − 1,5·(Klasse−1))`, N10-3); läuft das Fenster ab,
-  kommt dieselbe Aufgabe mit neu brennender Fackel erneut. Die
+  kommt dieselbe Aufgabe mit neu brennender Fackel erneut (seit Issue #2
+  zählt der Ablauf nicht als Versuch – Nachdenken kostet keine Sterne). Die
   Plan-Rundendauer liegt für alle Klassen im Korridor 120–180 s (N10-1). Am
   Rundenende gibt es Sterne (1–3 nach Erfolgsquote), XP (1 je Truhe + 2
   Bonus) und das nächste von 4 Schatz-Sticker-Motiven (N10-4). Gemeinsamer
