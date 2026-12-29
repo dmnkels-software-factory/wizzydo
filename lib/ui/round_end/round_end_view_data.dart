@@ -8,7 +8,9 @@ import '../../games/markt/runde.dart' as markt;
 import '../../games/schatzsuche/runde.dart' as schatz;
 import '../../games/schatzsuche/schatz_sticker.dart';
 import '../../vorlesen/vorlese_texte.dart';
-import '../../welten/sticker_katalog.dart';
+import '../../welten/sticker_katalog.dart' as welten;
+import '../../welten/sticker_welt.dart';
+import '../sticker/sticker_katalog.dart';
 
 /// Texte des gemeinsamen Rundenendes (Entwurf 09_rundenende).
 class RundenEndeTexte {
@@ -184,6 +186,42 @@ class RundenEndeViewData {
     if (aufstieg != null) aufstieg!.urkundenText,
   ]);
 
+  /// Das Rundenende in der gewählten Sticker-Welt [welt] (Issue #4): Name und
+  /// Vorlesetext des neuen Stickers kommen aus dem Motiv, dessen Grafik
+  /// `StickerKatalog.stickerFuer(art, index, welt)` in dieser Welt liefert –
+  /// genau die Grafik, die `SpielStickerBild` zeigt (bei einem Sticker mit
+  /// [RundenEndeSticker.slot] die dieses Slots). Name, Vorlesetext und Bild
+  /// bezeichnen damit dasselbe Motiv („Froschkönig“ neben dem Frosch, nicht
+  /// „Funkel-Juwel“).
+  ///
+  /// Die Duell-Urkunden des Aufstiegs bleiben, wie sie sind (Issue #89 AP1).
+  /// Ohne Welt ([welt] `null`: noch nicht gewählt oder kein Scope) und ohne
+  /// Sticker-Karte bleibt alles beim bisherigen Spiel-Katalog-Namen.
+  RundenEndeViewData inWelt(StickerWelt? welt) {
+    final sticker = this.sticker;
+    if (welt == null || sticker == null) return this;
+    final motiv = welten.StickerKatalog.motivFuerSlot(
+      welt,
+      sticker.slot ?? StickerKatalog.slotFuer(sticker.art, sticker.index),
+    );
+    return RundenEndeViewData(
+      id: id,
+      titel: titel,
+      zeile: zeile,
+      sterne: sterne,
+      xp: xp,
+      muenzen: muenzen,
+      sticker: RundenEndeSticker(
+        art: sticker.art,
+        index: sticker.index,
+        name: motiv.name,
+        slot: sticker.slot,
+      ),
+      details: details,
+      aufstieg: aufstieg,
+    );
+  }
+
   // –– Keys der Abnahme (bestehende Namen, aus der Spiel-id abgeleitet) –
 
   Key get key => ValueKey<String>('$id-rundenende');
@@ -278,10 +316,11 @@ class RundenEndeViewData {
     final urkunde = UrkundenKatalog.fuerIndex(
       urkundenIndex.clamp(0, UrkundenKatalog.anzahl - 1),
     );
-    final urkundenSlot = StickerKatalog.freigeschalteterSlotFuerDuellUrkunde(
-      urkunde.id - 1,
-      freigeschaltetVor,
-    );
+    final urkundenSlot =
+        welten.StickerKatalog.freigeschalteterSlotFuerDuellUrkunde(
+          urkunde.id - 1,
+          freigeschaltetVor,
+        );
     return RundenEndeViewData(
       id: 'duell',
       titel: ergebnis.sieg

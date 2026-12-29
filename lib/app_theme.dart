@@ -1563,11 +1563,7 @@ class BilderbuchSchatten {
   /// Karte des Hinweis-Dialogs beim Start (Issue #87 AP2): weicher Schatten
   /// (Schwarz 18 %, 24 weich) ohne Unterrand.
   static const List<BoxShadow> hinweisKarte = [
-    BoxShadow(
-      color: Color(0x2E000000),
-      offset: Offset(0, 8),
-      blurRadius: 24,
-    ),
+    BoxShadow(color: Color(0x2E000000), offset: Offset(0, 8), blurRadius: 24),
   ];
 
   static const List<BoxShadow> navPanel = [
@@ -2237,7 +2233,7 @@ class BilderbuchSchrift {
   /// Rundenende (09_rundenende): Titel „Runde geschafft!“ in Lila-Dunkel
   /// (Fredoka 700/54), die Zeile darunter (Duell: „5 : 2 gegen den
   /// Drachen“) in Nunito 800/26 Tinte, „Neuer Sticker“ in Nunito 800/22
-  /// Tinte-2, der Sticker-Name in Fredoka 700/32 Tinte.
+  /// Tinte-2, der Sticker-Name in Fredoka 700/28 Tinte.
   static const TextStyle rundenEndeTitel = TextStyle(
     fontFamily: fredoka,
     fontWeight: FontWeight.w700,
@@ -2262,10 +2258,17 @@ class BilderbuchSchrift {
     height: _zeile,
     color: BilderbuchFarben.ink2,
   );
+
+  /// Name des neuen Stickers. Fredoka 700/28 (statt 32, Issue #4): Seit die
+  /// Motiv-Namen der Welten neben der Grafik stehen („Schmuckkästchen“,
+  /// „Feuerwehrauto“), muss der längste Name rechts neben dem 110 breiten
+  /// Bild in der 420 breiten Sticker-Karte einzeilig passen – 252 dp Raum
+  /// bei Fredoka 700/28: „Schmuckkästchen“ ist 225 breit, bei 32 wären es
+  /// 257 (Umbruch). Keine Ellipse, kein Umbruch (Entwurf Issue #4, Abschnitt 5).
   static const TextStyle rundenEndeStickerName = TextStyle(
     fontFamily: fredoka,
     fontWeight: FontWeight.w700,
-    fontSize: 32,
+    fontSize: 28,
     letterSpacing: 0,
     height: _zeile,
     color: BilderbuchFarben.ink,

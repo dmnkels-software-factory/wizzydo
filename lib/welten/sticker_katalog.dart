@@ -2,7 +2,11 @@ import 'sticker_welt.dart';
 
 /// Einzelnes Sticker-Motiv in einer Sammelwelt (Issue #38, Entwurf Abschnitt 2).
 class StickerMotiv {
-  const StickerMotiv({required this.schluessel, required this.assetPfad});
+  const StickerMotiv({
+    required this.schluessel,
+    required this.assetPfad,
+    required this.name,
+  });
 
   /// Eindeutiger Schlüssel des Motivs (z. B. `prinzessin`, `polizei`).
   final String schluessel;
@@ -10,19 +14,31 @@ class StickerMotiv {
   /// Asset-Pfad unter `assets/ui/` (z. B. `assets/ui/sticker_prinzessin.png`).
   final String assetPfad;
 
+  /// Anzeigename des Motivs für Kinder („Glasschuh“, „Feuerwehrauto“) – je
+  /// Welt seinem [schluessel] zugeordnet ([StickerKatalog.prinzessinnenNamen]
+  /// bzw. [StickerKatalog.fahrzeugeNamen], Issue #4). Das Rundenende zeigt
+  /// ihn neben der Grafik, damit Name, Vorlesetext und Bild dasselbe Motiv
+  /// bezeichnen.
+  final String name;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is StickerMotiv &&
           other.schluessel == schluessel &&
-          other.assetPfad == assetPfad;
+          other.assetPfad == assetPfad &&
+          other.name == name;
 
   @override
-  int get hashCode => Object.hash(schluessel, assetPfad);
+  int get hashCode => Object.hash(schluessel, assetPfad, name);
 
   @override
-  String toString() => 'StickerMotiv($schluessel, $assetPfad)';
+  String toString() => 'StickerMotiv($schluessel, $name, $assetPfad)';
 }
+
+/// Schlüssel und Grafik eines Sticker-Slots – die Rohliste einer Welt, aus
+/// der [StickerKatalog] die Motive mit ihren Namen baut.
+typedef _Slot = ({String schluessel, String assetPfad});
 
 /// Katalog der beiden Sticker-Welten mit je genau 15 Motiven in fester
 /// Slot-Reihenfolge 0–14 (Spezifikation Anforderungen 5–7, Entwurf Abschnitt 2).
@@ -36,133 +52,126 @@ class StickerKatalog {
   /// Feste Anzahl weltunabhängiger Sticker-Slots.
   static const int anzahlSlots = 15;
 
-  /// Die 15 Motive der Prinzessinnen-Welt in Slot-Reihenfolge (0–14).
-  static const List<StickerMotiv> prinzessinnenMotive = <StickerMotiv>[
-    StickerMotiv(
-      schluessel: 'prinzessin',
-      assetPfad: 'assets/ui/sticker_prinzessin.png',
-    ),
-    StickerMotiv(
-      schluessel: 'kutsche',
-      assetPfad: 'assets/ui/sticker_kutsche.png',
-    ),
-    StickerMotiv(
-      schluessel: 'schuh',
-      assetPfad: 'assets/ui/sticker_schuh.png',
-    ),
-    StickerMotiv(
-      schluessel: 'spiegel',
-      assetPfad: 'assets/ui/sticker_spiegel.png',
-    ),
-    StickerMotiv(
-      schluessel: 'fee',
-      assetPfad: 'assets/ui/sticker_fee.png',
-    ),
-    StickerMotiv(
-      schluessel: 'frosch',
-      assetPfad: 'assets/ui/sticker_frosch.png',
-    ),
-    StickerMotiv(
-      schluessel: 'diadem',
-      assetPfad: 'assets/ui/sticker_diadem.png',
-    ),
-    StickerMotiv(
+  /// Anzeigenamen der 15 Prinzessinnen-Motive, je [StickerMotiv.schluessel]
+  /// (Issue #4) – die Paarung läuft über den Schlüssel, nicht über die
+  /// Position in der Namensliste.
+  static const Map<String, String> prinzessinnenNamen = <String, String>{
+    'prinzessin': 'Prinzessin',
+    'kutsche': 'Kutsche',
+    'schuh': 'Glasschuh',
+    'spiegel': 'Zauberspiegel',
+    'fee': 'Fee',
+    'frosch': 'Froschkönig',
+    'diadem': 'Diadem',
+    'schmuckkasten': 'Schmuckkästchen',
+    'schwan': 'Schwan',
+    'teeparty': 'Teeparty',
+    'einhorn': 'Einhorn',
+    'krone': 'Krone',
+    'schloss': 'Schloss',
+    'zauberstab': 'Zauberstab',
+    'herz': 'Herz',
+  };
+
+  /// Anzeigenamen der 15 Fahrzeug-Motive, je [StickerMotiv.schluessel]
+  /// (Issue #4).
+  static const Map<String, String> fahrzeugeNamen = <String, String>{
+    'polizei': 'Polizeiauto',
+    'krankenwagen': 'Krankenwagen',
+    'traktor': 'Traktor',
+    'muellauto': 'Müllauto',
+    'flugzeug': 'Flugzeug',
+    'hubschrauber': 'Hubschrauber',
+    'schiff': 'Schiff',
+    'motorrad': 'Motorrad',
+    'kran': 'Kran',
+    'lastwagen': 'Lastwagen',
+    'bagger': 'Bagger',
+    'feuerwehr': 'Feuerwehrauto',
+    'rennauto': 'Rennauto',
+    'zug': 'Zug',
+    'rakete': 'Rakete',
+  };
+
+  /// Schlüssel und Grafik der 15 Prinzessinnen-Slots in Slot-Reihenfolge
+  /// (0–14).
+  static const List<_Slot> _prinzessinnenSlots = <_Slot>[
+    (schluessel: 'prinzessin', assetPfad: 'assets/ui/sticker_prinzessin.png'),
+    (schluessel: 'kutsche', assetPfad: 'assets/ui/sticker_kutsche.png'),
+    (schluessel: 'schuh', assetPfad: 'assets/ui/sticker_schuh.png'),
+    (schluessel: 'spiegel', assetPfad: 'assets/ui/sticker_spiegel.png'),
+    (schluessel: 'fee', assetPfad: 'assets/ui/sticker_fee.png'),
+    (schluessel: 'frosch', assetPfad: 'assets/ui/sticker_frosch.png'),
+    (schluessel: 'diadem', assetPfad: 'assets/ui/sticker_diadem.png'),
+    (
       schluessel: 'schmuckkasten',
       assetPfad: 'assets/ui/sticker_schmuckkasten.png',
     ),
-    StickerMotiv(
-      schluessel: 'schwan',
-      assetPfad: 'assets/ui/sticker_schwan.png',
-    ),
-    StickerMotiv(
-      schluessel: 'teeparty',
-      assetPfad: 'assets/ui/sticker_teeparty.png',
-    ),
-    StickerMotiv(
-      schluessel: 'einhorn',
-      assetPfad: 'assets/ui/sticker_einhorn.png',
-    ),
-    StickerMotiv(
-      schluessel: 'krone',
-      assetPfad: 'assets/ui/sticker_krone.png',
-    ),
-    StickerMotiv(
-      schluessel: 'schloss',
-      assetPfad: 'assets/ui/sticker_schloss.png',
-    ),
-    StickerMotiv(
-      schluessel: 'zauberstab',
-      assetPfad: 'assets/ui/sticker_zauberstab.png',
-    ),
-    StickerMotiv(
-      schluessel: 'herz',
-      assetPfad: 'assets/ui/sticker_herz.png',
-    ),
+    (schluessel: 'schwan', assetPfad: 'assets/ui/sticker_schwan.png'),
+    (schluessel: 'teeparty', assetPfad: 'assets/ui/sticker_teeparty.png'),
+    (schluessel: 'einhorn', assetPfad: 'assets/ui/sticker_einhorn.png'),
+    (schluessel: 'krone', assetPfad: 'assets/ui/sticker_krone.png'),
+    (schluessel: 'schloss', assetPfad: 'assets/ui/sticker_schloss.png'),
+    (schluessel: 'zauberstab', assetPfad: 'assets/ui/sticker_zauberstab.png'),
+    (schluessel: 'herz', assetPfad: 'assets/ui/sticker_herz.png'),
   ];
 
-  /// Die 15 Motive der Fahrzeug-Welt in Slot-Reihenfolge (0–14).
-  static const List<StickerMotiv> fahrzeugeMotive = <StickerMotiv>[
-    StickerMotiv(
-      schluessel: 'polizei',
-      assetPfad: 'assets/ui/sticker_polizei.png',
-    ),
-    StickerMotiv(
+  /// Schlüssel und Grafik der 15 Fahrzeug-Slots in Slot-Reihenfolge (0–14).
+  static const List<_Slot> _fahrzeugeSlots = <_Slot>[
+    (schluessel: 'polizei', assetPfad: 'assets/ui/sticker_polizei.png'),
+    (
       schluessel: 'krankenwagen',
       assetPfad: 'assets/ui/sticker_krankenwagen.png',
     ),
-    StickerMotiv(
-      schluessel: 'traktor',
-      assetPfad: 'assets/ui/sticker_traktor.png',
-    ),
-    StickerMotiv(
-      schluessel: 'muellauto',
-      assetPfad: 'assets/ui/sticker_muellauto.png',
-    ),
-    StickerMotiv(
-      schluessel: 'flugzeug',
-      assetPfad: 'assets/ui/sticker_flugzeug.png',
-    ),
-    StickerMotiv(
+    (schluessel: 'traktor', assetPfad: 'assets/ui/sticker_traktor.png'),
+    (schluessel: 'muellauto', assetPfad: 'assets/ui/sticker_muellauto.png'),
+    (schluessel: 'flugzeug', assetPfad: 'assets/ui/sticker_flugzeug.png'),
+    (
       schluessel: 'hubschrauber',
       assetPfad: 'assets/ui/sticker_hubschrauber.png',
     ),
-    StickerMotiv(
-      schluessel: 'schiff',
-      assetPfad: 'assets/ui/sticker_schiff.png',
-    ),
-    StickerMotiv(
-      schluessel: 'motorrad',
-      assetPfad: 'assets/ui/sticker_motorrad.png',
-    ),
-    StickerMotiv(
-      schluessel: 'kran',
-      assetPfad: 'assets/ui/sticker_kran.png',
-    ),
-    StickerMotiv(
-      schluessel: 'lastwagen',
-      assetPfad: 'assets/ui/sticker_lastwagen.png',
-    ),
-    StickerMotiv(
-      schluessel: 'bagger',
-      assetPfad: 'assets/ui/sticker_bagger.png',
-    ),
-    StickerMotiv(
-      schluessel: 'feuerwehr',
-      assetPfad: 'assets/ui/sticker_feuerwehr.png',
-    ),
-    StickerMotiv(
-      schluessel: 'rennauto',
-      assetPfad: 'assets/ui/sticker_rennauto.png',
-    ),
-    StickerMotiv(
-      schluessel: 'zug',
-      assetPfad: 'assets/ui/sticker_zug.png',
-    ),
-    StickerMotiv(
-      schluessel: 'rakete',
-      assetPfad: 'assets/ui/sticker_rakete.png',
-    ),
+    (schluessel: 'schiff', assetPfad: 'assets/ui/sticker_schiff.png'),
+    (schluessel: 'motorrad', assetPfad: 'assets/ui/sticker_motorrad.png'),
+    (schluessel: 'kran', assetPfad: 'assets/ui/sticker_kran.png'),
+    (schluessel: 'lastwagen', assetPfad: 'assets/ui/sticker_lastwagen.png'),
+    (schluessel: 'bagger', assetPfad: 'assets/ui/sticker_bagger.png'),
+    (schluessel: 'feuerwehr', assetPfad: 'assets/ui/sticker_feuerwehr.png'),
+    (schluessel: 'rennauto', assetPfad: 'assets/ui/sticker_rennauto.png'),
+    (schluessel: 'zug', assetPfad: 'assets/ui/sticker_zug.png'),
+    (schluessel: 'rakete', assetPfad: 'assets/ui/sticker_rakete.png'),
   ];
+
+  /// Die 15 Motive der Prinzessinnen-Welt in Slot-Reihenfolge (0–14):
+  /// Schlüssel und Grafik aus [_prinzessinnenSlots], der Name je Schlüssel
+  /// aus [prinzessinnenNamen].
+  static final List<StickerMotiv> prinzessinnenMotive = _benannt(
+    _prinzessinnenSlots,
+    prinzessinnenNamen,
+  );
+
+  /// Die 15 Motive der Fahrzeug-Welt in Slot-Reihenfolge (0–14): Schlüssel
+  /// und Grafik aus [_fahrzeugeSlots], der Name je Schlüssel aus
+  /// [fahrzeugeNamen].
+  static final List<StickerMotiv> fahrzeugeMotive = _benannt(
+    _fahrzeugeSlots,
+    fahrzeugeNamen,
+  );
+
+  /// Baut die Motive einer Welt: Schlüssel und Grafik aus [slots], der Name
+  /// aus [namen] je Schlüssel. Fehlt ein Name, steht der Schlüssel da – die
+  /// Abnahme (Issue #4, K2) verlangt alle 15 Paare, sodass es im App-Lauf
+  /// nicht dazu kommt; stürzen soll die App darüber nie.
+  static List<StickerMotiv> _benannt(
+    List<_Slot> slots,
+    Map<String, String> namen,
+  ) => List<StickerMotiv>.unmodifiable(<StickerMotiv>[
+    for (final slot in slots)
+      StickerMotiv(
+        schluessel: slot.schluessel,
+        assetPfad: slot.assetPfad,
+        name: namen[slot.schluessel] ?? slot.schluessel,
+      ),
+  ]);
 
   /// Liefert die 15 Motive der gewählten [welt] in Slot-Reihenfolge (0–14).
   static List<StickerMotiv> motiveFuer(StickerWelt welt) => switch (welt) {
@@ -178,7 +187,8 @@ class StickerKatalog {
 
   /// Vorschaubild für die Auswahl beim ersten Start und den Eltern-Bereich
   /// (Prinzessin für Mädchen, Polizeifahrzeug für Junge).
-  static String wahlBildFuer(StickerWelt welt) => motiveFuer(welt).first.assetPfad;
+  static String wahlBildFuer(StickerWelt welt) =>
+      motiveFuer(welt).first.assetPfad;
 
   /// Feste Slot-Zuordnung (0..14) für Puzzle-Sticker (Slots 0..4, 0-basierter
   /// Sticker-Index).

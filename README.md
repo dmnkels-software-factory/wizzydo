@@ -113,7 +113,11 @@ Aufstiegs-Karte. In Schatzsuche und Mathe-Markt erscheint die Karte
 „Neuer Sticker“ seit Issue #89 AP2 nur, wenn die Runde wirklich ein neues
 Motiv freigeschaltet hat (Runden 1–4); ab der 5. Runde bleiben alle vier
 Motive im Album und das Rundenende zeigt Sterne, XP und Münzen ohne
-Sticker-Karte. Seit AP2 werden alle Aufträge, Sprechblasen und Hinweise
+Sticker-Karte. Seit Issue #4 (AP1a) zeigt die Sticker-Karte in der gewählten
+Sammelwelt den Namen des Motivs, das sie auch zeigt – „Froschkönig“ neben dem
+Frosch, „Hubschrauber“ neben dem Hubschrauber –, und der Vorlesetext nennt
+diesen Namen; ohne gewählte Welt bleibt der Name des Spiel-Katalogs. Seit AP2
+werden alle Aufträge, Sprechblasen und Hinweise
 beim Anzeigen automatisch vorgelesen – über die Sprachausgabe des Geräts
 (deutsche Stimme, ohne Internet): Wizys Begrüßung und Sätze, die Aufgaben
 der drei Mathe-Spiele, Funkis Blase im Duell, die Hinweise nach einem Fehler,
@@ -1359,6 +1363,54 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP1a – Rundenende: Sticker-Name, Vorlesetext und Bild zeigen dasselbe
+  Motiv** (29.12.2026, Issue #4 „Rundenende: Sticker-Name passt nicht zum
+  Bild (‚Glücks-Apfel‘ zeigt einen Lastwagen)“): Am Rundenende von
+  Schatzsuche und Mathe-Markt kommt der Name des neuen Stickers nicht mehr aus
+  dem alten Spiel-Katalog, sondern aus dem Motiv der gewählten Sammelwelt, das
+  die Karte ohnehin zeigt. `StickerMotiv` (`lib/welten/sticker_katalog.dart`)
+  trägt dafür `final String name`; je Welt steht eine `const Map<String,
+  String>` von `schluessel` → Anzeigename (`StickerKatalog.prinzessinnenNamen`,
+  `fahrzeugeNamen`, 15 Einträge, Paarung über den Schlüssel, nicht über die
+  Listenposition – `schuh` → „Glasschuh“, `frosch` → „Froschkönig“,
+  `feuerwehr` → „Feuerwehrauto“ …), aus der die Motiv-Listen beim Aufbau
+  benannt werden. `RundenEndeViewData.inWelt(welt)` (`lib/ui/round_end/
+  round_end_view_data.dart`) liefert Name und Vorlesetext aus dem Motiv, dessen
+  Grafik `StickerKatalog.stickerFuer(art, index, welt)` liefert – dieselbe
+  Quelle wie das Bild (`SpielStickerBild`); `runden_ende_screen.dart` liest
+  die Welt dazu aus dem `StickerWeltScope`. Ohne gewählte Welt bleibt alles
+  beim Spiel-Katalog-Namen (K3); die Duell-Urkunden des Aufstiegs sind
+  unverändert (Issue #89 AP1). Einzige Maß-Änderung, über `lib/app_theme.dart`
+  wie vom Entwurf vorgesehen: `BilderbuchSchrift.rundenEndeStickerName` von
+  Fredoka 700/32 auf 700/28, weil „Schmuckkästchen“ bei 32 neben dem 110 breiten
+  Bild in der 420 breiten Sticker-Karte umbrach (257 px bei 252 dp Platz; bei
+  28 sind es 225 px – einzeilig auf 1280×800, 800×1280 und 600×960). Keine
+  neuen Pakete. Test zuerst, rot gegen den alten Stand (23 Fehler: 16×
+  Katalog-Name statt Motiv-Name, 6× Umbruch von „Schmuckkästchen“), nach der
+  Änderung grün: neu `test/abnahme/issue4_ap1_sticker_name_abnahme_test.dart`
+  (52 Tests: K2 – alle 15 Motive je Welt mit dem Namen ihres Schlüssels, Schatz-
+  und Markt-Sticker 1–4; K1 – beide Welten × Schatz/Markt × Sticker 1–4 in
+  Modell und Screen: angezeigter Name = `name` des Motivs der `stickerFuer`-
+  Grafik, Bild-Asset = der desselben Motivs, Vorlesetext enthält den Namen,
+  kein alter Katalog-Name, Weltwechsel im selben Baum; K3 – ohne Scope und mit
+  Scope ohne Welt Katalog-Name und -Text, `inWelt(null)` unverändert, Duell
+  mit Welt unverändert; Layout – die langen Namen einzeilig ohne Überlauf auf
+  1280×800 (1920×1200 @1,5), 800×1280 und 600×960; vier Bildschirmfotos nach
+  `build/abnahme-bilder/issue4-rundenende-{schatz,markt}-{prinzessinnen,
+  fahrzeuge}.png`, mit Fredoka/Nunito geladen, Sichtprüfung: „Schmuckkästchen“
+  einzeilig neben dem Schmuckkästchen, Karte sonst wie zuvor). `flutter
+  analyze` ohne Befunde. Gegen diesen Stand rot sind die Abnahmetests, die mit
+  gewählter Welt den alten Katalog-Namen erwarten (`ap11_sticker_welt_
+  abnahme_test.dart`, `ap89_ap2_neuer_sticker_abnahme_test.dart` – je Welt
+  „Bonbon-Blume“/„Zauberschlüssel“; `ap9_rundenende_abnahme_test.dart`,
+  `n10_schatzsuche_abnahme_test.dart`, `n11_markt_abnahme_test.dart` – unter
+  `flutter test` gilt die Welt Fahrzeuge, sie erwarten „Funkel-Juwel“/
+  „Sternen-Krone“/„Glücks-Apfel“): Kontrolllauf `ap89_ap2` + `ap11` + `n10` +
+  `n11` 14 grün, 9 rot, jeder Fehler ein Name-Mismatch (z. B. erwartet
+  „Funkel-Juwel“, angezeigt „Froschkönig“); die fünf Dateien sind der Factory
+  als überholt gemeldet. Die zwei ap9-Rundenende-Goldens
+  (`test/abnahme/goldens/ap9_rundenende_{600x960,800x1280}.png`) zeigen die
+  Namenszeile noch in 32 und weichen unter `GOLDENS=1` ab.
 - **AP1 – Zurück-Geste führt zur Startseite** (29.12.2026, Issue #3 „Puzzle:
   Zurück-Geste beendet die App“): Die Android-Zurück-Geste beendet die App nur
   noch auf der Startseite; im Puzzle und im Stickerbuch führt sie zur
