@@ -349,9 +349,12 @@ Icon inkl. Originalpfade, Rename `Wizzydo` / `de.wizzydo.prototype`,
 Sound-Dateien, Offline-Assets, Manifest-Verträge, Signaturzustand und Größenbudget)
 laufen im Bau-Schritt über die Factory-Prüfungen (`apk/minsdk`, `apk/icon`)
 sowie `dart run tool/verify_apk.dart`. Doppelte Pixel-Goldens desselben Screens
-sind zusammengelegt: Jeder Screen hat genau eine kanonische Golden-Suite unter
-`test/abnahme/goldens/`, dazu liegt in `test/golden/duell_golden_test.dart` der
-AP3-Verlustvergleich (`duell_rundenverlust`). Text-Prüfungen von `README.md`,
+sind zusammengelegt: Jeder Screen hat genau eine kanonische Golden-Suite –
+die meisten unter `test/abnahme/goldens/`, das Rundenende seit Issue #4 in
+`test/golden/runden_ende_golden_test.dart` (`goldens/rundenende_*`, beide
+Welten × Schatz/Markt × beide Größen); dazu liegt in
+`test/golden/duell_golden_test.dart` der AP3-Verlustvergleich
+(`duell_rundenverlust`). Text-Prüfungen von `README.md`,
 `pubspec.yaml` und `build.gradle.kts` sind auf echte Wachtests reduziert
 (Datenschutz-Wachtest in `test/fehlerberichte/datenschutz_wachtest_test.dart`,
 Testsuite-Wachtest in `test/testsuite_wachtest_test.dart`).
@@ -966,12 +969,14 @@ test/ui/                       Tests des Bilderbuch-Stils (AP1a/AP2b/AP3a/AP4): 
                                der Katalog-Name, längste Namen einzeilig in drei Größen; schreibt
                                die Bildschirmfotos `build/abnahme-bilder/issue4-rundenende-*.png`)
 test/golden/                   Gemeinsamer Golden-Helfer (`golden_helfer.dart`: Schriften laden,
-                               Bilder dekodieren, Konfetti zur Ruhe bringen) sowie seit AP10
-                               ausschließlich der eigenständige AP3-Verlustvergleich
+                               Bilder dekodieren, Konfetti zur Ruhe bringen), der AP3-Verlustvergleich
                                (`duell_golden_test.dart` / `goldens/duell_rundenverlust_*.png`:
-                               Time-out vs. falsche Antwort pixelgleich). Alle doppelten Screen-
-                               Goldens wurden entfernt; jeder Screen hat genau eine kanonische
-                               Golden-Suite unter `test/abnahme/goldens/`
+                               Time-out vs. falsche Antwort pixelgleich) und seit Issue #4 die
+                               kanonische Rundenende-Suite (`runden_ende_golden_test.dart` /
+                               `goldens/rundenende_<welt>_<spiel>_<größe>.png`: Motiv-Name neben
+                               genau seiner Grafik, 8 Bilder; Inhaltsprüfungen immer, Pixel-Vergleich
+                               nur mit GOLDENS=1). Alle doppelten Screen-Goldens wurden entfernt;
+                               jeder Screen hat genau eine kanonische Golden-Suite
 test/fehlerberichte/           Tests der Fehlerberichte (AP1/AP6): Entscheidungsfunktion
                                (`fehlerberichte_test.dart`, `fehlerberichte_konfiguration_test.dart`
                                inkl. Release-Trennung `test` vs. `produktion`), Optionskonfiguration
@@ -1142,9 +1147,10 @@ Die folgenden `--dart-define`s sind reine Entwicklungs-Schalter (optional):
 - `GENERATE_ASSETS` – Sticker-PNGs neu erzeugen; die Puzzle-Motive sind
   Owner-Bilder und werden nicht generiert (siehe unten)
 - `GOLDENS` – opt-in Pixel-Goldens (seit AP10 zusammengelegt: je genau eine
-  kanonische Golden-Suite je Screen unter `test/abnahme/goldens/` in beiden
-  Zielgrößen 600×960/800×1280 dp sowie `test/golden/duell_golden_test.dart`
-  für den AP3-Rundenverlust-Vergleich; lokal, plattformabhängig). Ohne Opt-in
+  kanonische Golden-Suite je Screen, meist unter `test/abnahme/goldens/`, in
+  beiden Zielgrößen 600×960/800×1280 dp; dazu `test/golden/duell_golden_test.dart`
+  für den AP3-Rundenverlust-Vergleich und `test/golden/runden_ende_golden_test.dart`
+  für das Rundenende in beiden Welten; lokal, plattformabhängig). Ohne Opt-in
   laufen nur die immer aktiven Struktur-, Layout- und Pixelgleichheits-Checks.
   Nach einer gewollten Bild-Änderung neu erzeugen:
   `flutter test --dart-define=GOLDENS=1 --update-goldens <testdatei>` – ohne
@@ -1409,20 +1415,32 @@ Owner es umbenennt (bestehende Links leiten um).
   Überlauf auf 1280×800 (1920×1200 @1,5), 800×1280 und 600×960; sechs
   Bildschirmfotos nach `build/abnahme-bilder/issue4-rundenende-*.png`, mit
   Fredoka/Nunito geladen – gesichtet: „Lastwagen“ neben dem Lastwagen,
-  „Schmuckkästchen“ einzeilig, Karte sonst wie zuvor). `flutter analyze` ohne
-  Befunde. `flutter test`: 1774 bestanden, 2 übersprungen, 17 fehlgeschlagen –
-  alle 17 in fünf Abnahmetest-Dateien, die mit gewählter Welt den alten
-  Spiel-Katalog-Namen erwarten und damit K1 widersprechen
+  „Schmuckkästchen“ einzeilig, Karte sonst wie zuvor). Kanonische Goldens des
+  Rundenendes seit Issue #4 in `test/golden/runden_ende_golden_test.dart`
+  (8 Tests, beide Welten × Schatz/Markt × 800×1280/600×960;
+  `goldens/rundenende_<welt>_<spiel>_<größe>.png`: Name, Asset und kein
+  Überlauf werden immer geprüft, der Pixel-Vergleich nur mit
+  `--dart-define=GOLDENS=1`; neu erzeugt und gesichtet – „Hubschrauber“ neben
+  dem Hubschrauber, „Teeparty“ neben der Teekanne, „Lastwagen“ neben dem
+  Lastwagen, Aufbau wie zuvor). Die zwei alten ap9-Goldens
+  (`test/abnahme/goldens/ap9_rundenende_*.png`, noch „Funkel-Juwel“ neben dem
+  Hubschrauber) und die Golden-Prüfung AP9-4 in
+  `ap9_rundenende_abnahme_test.dart` sind damit überholt und der Rolle Test zur
+  Entfernung gemeldet (das Testverzeichnis ändert nur die Rolle Test); bis
+  dahin melden AP10-24a und der Testsuite-Wachtest im vollständigen Baum die
+  Doppel-Suite mit ap9. `flutter analyze` ohne Befunde. `flutter test`
+  (vollständig, in zwei Teilen): alles grün außer 17 Tests in fünf
+  Abnahmetest-Dateien, die mit gewählter Welt den alten Spiel-Katalog-Namen
+  erwarten und damit K1 widersprechen
   (`ap11_sticker_welt_abnahme_test.dart` 3,
   `ap89_ap2_neuer_sticker_abnahme_test.dart` 4, `ap9_rundenende_abnahme_test.dart`
   8, `n10_schatzsuche_abnahme_test.dart` 1, `n11_markt_abnahme_test.dart` 1 –
   jeder Fehler ein Name-Mismatch, z. B. erwartet „Funkel-Juwel“, angezeigt
   „Hubschrauber“; unter `flutter test` gilt in der echten App die Welt
-  Fahrzeuge); sie sind der Rolle Test als überholt gemeldet, der Rest der
-  Suite läuft grün. Die zwei ap9-Rundenende-Goldens
-  (`test/abnahme/goldens/ap9_rundenende_{600x960,800x1280}.png`, nur mit
-  `--dart-define=GOLDENS=1` im Vergleich) liegen noch im alten Stand und
-  gehören zur Anpassung der ap9-Abnahme durch die Rolle Test.
+  Fahrzeuge) und den zwei Golden-Wachtests (Doppel-Suite mit ap9, s. o.). Ohne
+  diese fünf Dateien bleibt allein AP10-24a rot, weil es die zwei
+  ap9-Goldens als verwaist meldet – die Bilder gehören zum überholten AP9-4 und
+  sind ebenfalls der Rolle Test gemeldet; alles andere ist grün.
 - **AP1 – Zurück-Geste führt zur Startseite** (29.12.2026, Issue #3 „Puzzle:
   Zurück-Geste beendet die App“): Die Android-Zurück-Geste beendet die App nur
   noch auf der Startseite; im Puzzle und im Stickerbuch führt sie zur
