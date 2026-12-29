@@ -630,7 +630,9 @@ lib/ui/screens/duel/           Rechen-Duell 07_rechen_duell (AP7a): duell_keys.d
 lib/screens/home_shell.dart    App-Gerüst seit AP1b: IndexedStack mit Home (01_home), Puzzeln und
                                Stickerbuch (04_stickerbuch, seit AP3a) über dem Bilderbuch-Hintergrund;
                                Karten/Reiter wechseln den Bereich, Mathe-Spiele laufen als Routen;
-                               Feier bei vollem Buch (10_buch_voll, seit AP4) als Overlay
+                               Feier bei vollem Buch (10_buch_voll, seit AP4) als Overlay; seit
+                               Issue #3 AP1 PopScope: Zurück-Geste nur auf der Startseite = App Ende,
+                               in Puzzeln/Stickerbuch = Startseite
 lib/screens/puzzle/            Flame-Puzzle im Bilderbuch-Stil (seit AP2b): puzzle_screen.dart (Screen
                                02_puzzle mit Kopfleiste, Fortschritts-Karte, Navigation, Belohnungs-
                                kette), puzzle_game.dart (Layout Brett/Ablage nach BilderbuchMasse,
@@ -1357,6 +1359,46 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP1 – Zurück-Geste führt zur Startseite** (29.12.2026, Issue #3 „Puzzle:
+  Zurück-Geste beendet die App“): Die Android-Zurück-Geste beendet die App nur
+  noch auf der Startseite; im Puzzle und im Stickerbuch führt sie zur
+  Startseite – wie der Reiter „Spielen“. Umsetzung wie vom Owner vorgegeben:
+  `lib/screens/home_shell.dart` legt den in `build()` zurückgegebenen Baum in
+  `PopScope(canPop: _bereich == ShellBereich.home)`; `onPopInvokedWithResult`
+  ruft bei `!didPop` `_zeig(ShellBereich.home)`, darüber stoppt die laufende
+  Wiedergabe, das Flame-Game pausiert und der Home-Screen meldet seinen Text
+  wie bei jedem Bereichswechsel. Auf der Startseite gilt `canPop: true`, die
+  Geste beendet die App wie bisher. Nicht geändert: das Zurück-Verhalten
+  unterhalb der Shell (Mathe-Spiele, Liga-Übersicht, Sperren-Dialog,
+  Eltern-Sheet) – dort schließt die Geste weiterhin die oberste Route. Keine
+  visuelle Änderung (`PopScope` zeichnet nichts), keine Farben oder Maße, keine
+  neuen Pakete, kein Golden betroffen. Test zuerst, rot gegen den alten Stand
+  (ohne das PopScope scheitern A1 und A2, A3 besteht schon), nach der Änderung
+  grün: neu `test/abnahme/issue3_ap1_zurueck_geste_abnahme_test.dart`
+  (6 Tests: A1, A2 und A3 je auf 600×960 und 800×1280, jeder über die echte
+  App-Wurzel `LernolinoApp` mit `tester.binding.handlePopRoute()` als
+  System-Zurück-Geste und mit Fredoka/Nunito geladen; ein Mock auf
+  `SystemChannels.platform` (`VerlassenZaehler`) zählt die
+  `SystemNavigator.pop`-Anfragen, mit denen die App das System um das
+  Schließen bittet – im Widget-Test bleibt der Baum danach stehen, der Zähler
+  macht das Schließen sichtbar. Geprüft wird am Sichtbaren: A1 – Karte
+  „Puzzeln“, Geste → Home-Screen mit Begrüßung und vier antippbaren Karten,
+  Spielfläche und „Sticker 1 · Teil 0 von 3“ weg, kein Stickerbuch, keine
+  Schließen-Anfrage, kein Fehler, das Puzzle lässt sich erneut öffnen; A2 –
+  wie im Foto des Issues erst Puzzle, dann Reiter „Stickerbuch“, Geste →
+  Startseite sichtbar, Stickerbuch-Screen und Raster `buch-raster` weg, kein
+  Puzzle, keine Schließen-Anfrage, kein Fehler, der Reiter öffnet das Buch
+  erneut; A3 – auf der Startseite, Geste → Startseite bleibt, weder
+  Spielfläche noch Stickerbuch, genau eine Schließen-Anfrage, kein Fehler,
+  danach öffnen Puzzle und Stickerbuch weiter). Auf 800×1280 schreibt der
+  Test sechs Bildschirmfotos nach `build/abnahme-bilder/`:
+  `issue3-ap1-startseite`, `issue3-ap1-puzzle`,
+  `issue3-ap1-puzzle-zurueck-startseite`, `issue3-ap1-stickerbuch`,
+  `issue3-ap1-stickerbuch-zurueck-startseite` und
+  `issue3-ap1-startseite-zurueck-geste` (je `.png`). `flutter analyze` ohne
+  Befunde, `flutter test` über die ganze Suite 1723/1723 grün (2 übersprungen); die
+  Shell-Goldens (`ap1_home`, `ap2_puzzle`, `ap38_*_stickerbuch`,
+  `ap38_ap1_weltwahl`) vergleichen mit `GOLDENS=1` unverändert.
 - **AP2 – Trotz Nachdenken alle drei Sterne holen** (29.12.2026, Issue #2
   „Schatzsuche: verstecktes Zeitlimit, langsame Kinder sehen ‚Fast!‘ und
   verlieren Sterne“): Zweiter Teil nach AP1 (Eintrag darunter) – eine Runde,

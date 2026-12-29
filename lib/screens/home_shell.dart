@@ -366,117 +366,129 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       });
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final skala = BilderbuchSkala.fuer(
-          Size(constraints.maxWidth, constraints.maxHeight),
-        );
-        // Erst Start, dann Inhalt: Bis die Ablage der Sticker-Welt gelesen
-        // ist, steht nur die Wiese – so flackert der Home beim ersten Start
-        // nicht auf, bevor die Auswahl (12_sticker_welten) erscheint.
-        if (welt != null && !welt.geladen) {
+    // Issue #3 AP1: Die Android-Zurück-Geste beendet die App nur noch auf der
+    // Startseite. Im Puzzle und im Stickerbuch meldet das System den
+    // Zurück-Wunsch an die Shell (`didPop == false`), und sie zeigt den
+    // Home-Screen – wie der Reiter „Spielen“.
+    return PopScope(
+      canPop: _bereich == ShellBereich.home,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _zeig(ShellBereich.home);
+      },
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final skala = BilderbuchSkala.fuer(
+            Size(constraints.maxWidth, constraints.maxHeight),
+          );
+          // Erst Start, dann Inhalt: Bis die Ablage der Sticker-Welt gelesen
+          // ist, steht nur die Wiese – so flackert der Home beim ersten Start
+          // nicht auf, bevor die Auswahl (12_sticker_welten) erscheint.
+          if (welt != null && !welt.geladen) {
+            return BilderbuchSkala(
+              faktor: skala,
+              child: const BilderbuchHintergrund(
+                bild: BilderbuchAssets.bgWiese,
+                child: Scaffold(backgroundColor: BilderbuchFarben.durchsichtig),
+              ),
+            );
+          }
           return BilderbuchSkala(
             faktor: skala,
-            child: const BilderbuchHintergrund(
+            child: BilderbuchHintergrund(
               bild: BilderbuchAssets.bgWiese,
-              child: Scaffold(backgroundColor: BilderbuchFarben.durchsichtig),
-            ),
-          );
-        }
-        return BilderbuchSkala(
-          faktor: skala,
-          child: BilderbuchHintergrund(
-            bild: BilderbuchAssets.bgWiese,
-            child: Scaffold(
-              backgroundColor: Colors.transparent,
-              body: Stack(
-                children: [
-                  IndexedStack(
-                    index: _bereich.index,
-                    children: [
-                      // Home (01_home): trägt Kopfleiste und Navigation selbst.
-                      TickerMode(
-                        enabled:
-                            !bereicheVerdeckt && _bereich == ShellBereich.home,
-                        child: HomeScreen(
-                          onSpiel: _starteSpiel,
-                          onReiter: _onReiter,
-                          onTon: tonSchalten,
-                          onTonLang: tonEinstellungen,
-                          tonAn: tonAn,
-                          // „Tippen wiederholt die Ansage“: bis zur echten
-                          // Sprachausgabe ein kurzer, weicher Klang als Echo.
+              child: Scaffold(
+                backgroundColor: Colors.transparent,
+                body: Stack(
+                  children: [
+                    IndexedStack(
+                      index: _bereich.index,
+                      children: [
+                        // Home (01_home): trägt Kopfleiste und Navigation selbst.
+                        TickerMode(
+                          enabled:
+                              !bereicheVerdeckt &&
+                              _bereich == ShellBereich.home,
+                          child: HomeScreen(
+                            onSpiel: _starteSpiel,
+                            onReiter: _onReiter,
+                            onTon: tonSchalten,
+                            onTonLang: tonEinstellungen,
+                            tonAn: tonAn,
+                            // „Tippen wiederholt die Ansage“: bis zur echten
+                            // Sprachausgabe ein kurzer, weicher Klang als Echo.
+                            onSprechen: audio?.snap,
+                          ),
+                        ),
+                        // Puzzeln (02_puzzle): Kopfleiste, Fortschritts-Karte,
+                        // Brett und Navigation trägt der Screen selbst.
+                        TickerMode(
+                          enabled: !bereicheVerdeckt && puzzleAktiv,
+                          child: PuzzleScreen(
+                            active: puzzleAktiv,
+                            onCelebration: _startCelebration,
+                            repository: widget.puzzleRepository,
+                            onReiter: _onReiter,
+                            onTon: tonSchalten,
+                            onTonLang: tonEinstellungen,
+                            tonAn: tonAn,
+                          ),
+                        ),
+                        // Stickerbuch (04_stickerbuch): Kopfleiste, Reiter-
+                        // Leiste, Buch-Seite, Sprechblase und Navigation trägt
+                        // der Screen selbst. Die Feier löst nur noch das
+                        // letzte Puzzle aus ([PuzzleScreen.onCelebration]).
+                        TickerMode(
+                          enabled:
+                              !bereicheVerdeckt &&
+                              _bereich == ShellBereich.buch,
+                          child: StickerbuchScreen(
+                            onPlay: () => _zeig(ShellBereich.puzzle),
+                            onZurueck: () => _zeig(ShellBereich.home),
+                            onFeier: _startCelebration,
+                            onReiter: _onReiter,
+                            onTon: tonSchalten,
+                            onTonLang: tonEinstellungen,
+                            tonAn: tonAn,
+                            onSprechen: audio?.snap,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_showCelebration)
+                      Positioned.fill(
+                        child: CelebrationScreen(
+                          welt: welt?.wert,
+                          // Die Welt-Feier (Issue #38, Entwurf Abschnitt 4) läuft
+                          // ca. 6 s und kehrt dann selbst zum Buch zurück; die
+                          // Knöpfe überspringen sie vorher.
+                          autoSchliessen: welt?.wert != null,
+                          onViewBook: () {
+                            _closeCelebration();
+                            _zeig(ShellBereich.buch);
+                          },
+                          onRestart: _nochmalVonVorn,
+                        ),
+                      ),
+                    // Erster Start oder bestehender Spielstand ohne gespeicherte
+                    // Wahl (Issue #38 AP1): Weltwahl ohne Lesetext liegt über
+                    // allem; das Antippen speichert sofort in SQLite, bestätigt
+                    // per Sprachausgabe und blendet innerhalb von ≤ 1,2 s zum
+                    // Home über.
+                    if (auswahlOffen)
+                      Positioned.fill(
+                        child: WeltwahlScreen(
+                          onWahl: welt.waehle,
+                          onFertig: _schliesseWeltwahl,
                           onSprechen: audio?.snap,
                         ),
                       ),
-                      // Puzzeln (02_puzzle): Kopfleiste, Fortschritts-Karte,
-                      // Brett und Navigation trägt der Screen selbst.
-                      TickerMode(
-                        enabled: !bereicheVerdeckt && puzzleAktiv,
-                        child: PuzzleScreen(
-                          active: puzzleAktiv,
-                          onCelebration: _startCelebration,
-                          repository: widget.puzzleRepository,
-                          onReiter: _onReiter,
-                          onTon: tonSchalten,
-                          onTonLang: tonEinstellungen,
-                          tonAn: tonAn,
-                        ),
-                      ),
-                      // Stickerbuch (04_stickerbuch): Kopfleiste, Reiter-
-                      // Leiste, Buch-Seite, Sprechblase und Navigation trägt
-                      // der Screen selbst. Die Feier löst nur noch das
-                      // letzte Puzzle aus ([PuzzleScreen.onCelebration]).
-                      TickerMode(
-                        enabled:
-                            !bereicheVerdeckt && _bereich == ShellBereich.buch,
-                        child: StickerbuchScreen(
-                          onPlay: () => _zeig(ShellBereich.puzzle),
-                          onZurueck: () => _zeig(ShellBereich.home),
-                          onFeier: _startCelebration,
-                          onReiter: _onReiter,
-                          onTon: tonSchalten,
-                          onTonLang: tonEinstellungen,
-                          tonAn: tonAn,
-                          onSprechen: audio?.snap,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (_showCelebration)
-                    Positioned.fill(
-                      child: CelebrationScreen(
-                        welt: welt?.wert,
-                        // Die Welt-Feier (Issue #38, Entwurf Abschnitt 4) läuft
-                        // ca. 6 s und kehrt dann selbst zum Buch zurück; die
-                        // Knöpfe überspringen sie vorher.
-                        autoSchliessen: welt?.wert != null,
-                        onViewBook: () {
-                          _closeCelebration();
-                          _zeig(ShellBereich.buch);
-                        },
-                        onRestart: _nochmalVonVorn,
-                      ),
-                    ),
-                  // Erster Start oder bestehender Spielstand ohne gespeicherte
-                  // Wahl (Issue #38 AP1): Weltwahl ohne Lesetext liegt über
-                  // allem; das Antippen speichert sofort in SQLite, bestätigt
-                  // per Sprachausgabe und blendet innerhalb von ≤ 1,2 s zum
-                  // Home über.
-                  if (auswahlOffen)
-                    Positioned.fill(
-                      child: WeltwahlScreen(
-                        onWahl: welt.waehle,
-                        onFertig: _schliesseWeltwahl,
-                        onSprechen: audio?.snap,
-                      ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
