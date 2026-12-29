@@ -422,14 +422,29 @@ void main() {
               find.byKey(const ValueKey<String>('schatz-sticker-name')),
             )
             .data,
-        'Sternen-Krone',
+        // Issue #4: Schatz-Sticker 2 = Slot 6 „Schiff“ in der Welt Fahrzeuge
+        // (unter flutter test die gewählte Welt) – nicht mehr der
+        // Spiel-Katalog-Name „Sternen-Krone“.
+        'Schiff',
         reason:
             'Die zweite Runde muss das NÄCHSTE Motiv freischalten. Zeigt die '
-            'App wieder „Funkel-Juwel“, schreibt der Spiel-Screen seine '
+            'App wieder „Hubschrauber“, schreibt der Spiel-Screen seine '
             'Belohnung nicht in den gemeinsamen Fortschritt: Der über den '
             'Navigator aufgepushte Screen hängt nicht unter dem ProgressScope '
             'der App-Wurzel und fällt auf einen eigenen, leeren Controller '
             'zurück (lib/progress bleibt außen vor).',
+      );
+      expect(
+        find.text('Hubschrauber'),
+        findsNothing,
+        reason:
+            'Das Motiv der ersten Runde steht am zweiten Rundenende nicht '
+            'mehr',
+      );
+      expect(
+        find.text('Sternen-Krone'),
+        findsNothing,
+        reason: 'Der alte Spiel-Katalog-Name steht nicht mehr am Rundenende',
       );
 
       // „Fertig“ beendet das Spiel und führt zurück zum Home-Screen.
