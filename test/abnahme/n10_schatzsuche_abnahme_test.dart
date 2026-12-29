@@ -375,13 +375,22 @@ void main() {
               find.byKey(const ValueKey<String>('schatz-sticker-name')),
             )
             .data,
-        'Funkel-Juwel',
+        // Issue #4: Am Rundenende steht der Name des Motivs der gewählten
+        // Welt (unter flutter test: Fahrzeuge, `main.dart`) – Schatz-Sticker 1
+        // = Slot 5 „Hubschrauber“ – nicht mehr der Spiel-Katalog-Name
+        // „Funkel-Juwel“.
+        'Hubschrauber',
         reason: 'Die erste Runde schaltet das erste Motiv frei',
       );
       expect(
-        find.text('Neuer Schatz-Sticker: Funkel-Juwel'),
+        find.text('Neuer Schatz-Sticker: Hubschrauber'),
         findsNothing,
         reason: 'Die alte Textform ist der Sticker-Karte gewichen (AP9)',
+      );
+      expect(
+        find.text('Funkel-Juwel'),
+        findsNothing,
+        reason: 'Der alte Spiel-Katalog-Name steht nicht mehr am Rundenende',
       );
 
       // „Nochmal“: zweite Runde, nächstes Motiv über dasselbe System.

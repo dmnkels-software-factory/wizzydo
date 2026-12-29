@@ -38,7 +38,9 @@ import 'spiel_ablauf_helfer.dart';
 /// noch einen Motiv-Namen noch ein Sticker-Bild – und das Buch bleibt
 /// unverändert. Der Gegenbeweis „genau dann“: Startet das Kind mit drei
 /// Runden, zeigt das Rundenende der 4. Runde den Hinweis mit dem vierten
-/// Motiv („Bonbon-Blume“/„Zauberschlüssel“), und nach „Nochmal“ die 5. Runde
+/// Motiv der Welt (seit Issue #4 dessen Motiv-Name, z. B. „Schloss“/„Kran“
+/// in Prinzessinnen/Fahrzeuge – vorher der Spiel-Katalog-Name
+/// „Bonbon-Blume“/„Zauberschlüssel“), und nach „Nochmal“ die 5. Runde
 /// keinen mehr – derselbe Spielsitz, derselbe Weg.
 ///
 /// Fehlerfall vorher: Ab der 5. Runde schalten Markt und Schatzsuche nichts
@@ -73,11 +75,11 @@ void main() {
       'assets/ui/sticker_frosch.png', // 5 – Schatz-Sticker 1
       'assets/ui/sticker_diadem.png', // 6 – Schatz-Sticker 2
       'assets/ui/sticker_schmuckkasten.png', // 7 – Schatz-Sticker 3
-      'assets/ui/sticker_schwan.png', // 8 – Schatz-Sticker 4 „Zauberschlüssel“
+      'assets/ui/sticker_schwan.png', // 8 – Schatz-Sticker 4 „Schwan“
       'assets/ui/sticker_teeparty.png', // 9 – Markt-Sticker 1
       'assets/ui/sticker_einhorn.png', // 10 – Markt-Sticker 2
       'assets/ui/sticker_krone.png', // 11 – Markt-Sticker 3
-      'assets/ui/sticker_schloss.png', // 12 – Markt-Sticker 4 „Bonbon-Blume“
+      'assets/ui/sticker_schloss.png', // 12 – Markt-Sticker 4 „Schloss“
       'assets/ui/sticker_zauberstab.png', // 13
       'assets/ui/sticker_herz.png', // 14
     ],
@@ -90,18 +92,19 @@ void main() {
       'assets/ui/sticker_hubschrauber.png', // 5 – Schatz-Sticker 1
       'assets/ui/sticker_schiff.png', // 6 – Schatz-Sticker 2
       'assets/ui/sticker_motorrad.png', // 7 – Schatz-Sticker 3
-      'assets/ui/sticker_kran.png', // 8 – Schatz-Sticker 4 „Zauberschlüssel“
+      'assets/ui/sticker_kran.png', // 8 – Schatz-Sticker 4 „Kran“
       'assets/ui/sticker_lastwagen.png', // 9 – Markt-Sticker 1
       'assets/ui/sticker_bagger.png', // 10 – Markt-Sticker 2
       'assets/ui/sticker_feuerwehr.png', // 11 – Markt-Sticker 3
-      'assets/ui/sticker_rennauto.png', // 12 – Markt-Sticker 4 „Bonbon-Blume“
+      'assets/ui/sticker_rennauto.png', // 12 – Markt-Sticker 4 „Rennauto“
       'assets/ui/sticker_zug.png', // 13
       'assets/ui/sticker_rakete.png', // 14
     ],
   };
 
-  /// Die vier Motiv-Namen je Spiel (Katalog N10-4/N11-4) – keiner davon darf
-  /// am Rundenende ab der 5. Runde noch auftauchen.
+  /// Die vier Namen des alten Spiel-Katalogs je Spiel (Katalog N10-4/N11-4)
+  /// – vor Issue #4 standen sie am Rundenende; keiner darf dort ab der 5.
+  /// Runde noch auftauchen.
   const marktNamen = <String>[
     'Glücks-Apfel',
     'Karotten-Bund',
@@ -114,6 +117,53 @@ void main() {
     'Schatzkarte',
     'Zauberschlüssel',
   ];
+
+  /// Die vier Motiv-Namen je Spiel und Welt (Issue #4: Schatz-Sticker 1–4 =
+  /// Slot 5–8, Markt-Sticker 1–4 = Slot 9–12 der Welt) – seit Issue #4 stehen
+  /// sie am Rundenende der 4. Runde, und ab der 5. Runde darf keiner davon
+  /// mehr auftauchen.
+  const motivNamen = <StickerWelt, Map<RundenEndeStickerArt, List<String>>>{
+    StickerWelt.prinzessinnen: <RundenEndeStickerArt, List<String>>{
+      RundenEndeStickerArt.schatz: <String>[
+        'Froschkönig',
+        'Diadem',
+        'Schmuckkästchen',
+        'Schwan',
+      ],
+      RundenEndeStickerArt.markt: <String>[
+        'Teeparty',
+        'Einhorn',
+        'Krone',
+        'Schloss',
+      ],
+    },
+    StickerWelt.fahrzeuge: <RundenEndeStickerArt, List<String>>{
+      RundenEndeStickerArt.schatz: <String>[
+        'Hubschrauber',
+        'Schiff',
+        'Motorrad',
+        'Kran',
+      ],
+      RundenEndeStickerArt.markt: <String>[
+        'Lastwagen',
+        'Bagger',
+        'Feuerwehrauto',
+        'Rennauto',
+      ],
+    },
+  };
+
+  /// Alle Namen, die am Rundenende des Spiels [art] in [welt] je stehen
+  /// könnten – die alten Katalog-Namen und die Motiv-Namen der Welt.
+  List<String> alleNamen(StickerWelt welt, RundenEndeStickerArt art) =>
+      <String>[
+        ...switch (art) {
+          RundenEndeStickerArt.schatz => schatzNamen,
+          RundenEndeStickerArt.markt => marktNamen,
+          RundenEndeStickerArt.urkunde => const <String>[],
+        },
+        ...motivNamen[welt]![art]!,
+      ];
 
   String motivName(String asset) =>
       asset.split('/').last.replaceFirst(RegExp(r'^sticker_|\.png$'), '');
@@ -595,7 +645,7 @@ void main() {
             groesse: groesse,
             id: 'markt',
             wo: '${welt.titel} $name – Rundenende der 5. Markt-Runde',
-            namen: marktNamen,
+            namen: alleNamen(welt, RundenEndeStickerArt.markt),
             mitMuenzen: true,
           );
           expect(
@@ -625,7 +675,7 @@ void main() {
             groesse: groesse,
             id: 'markt',
             wo: '${welt.titel} $name – Rundenende der 6. Markt-Runde',
-            namen: marktNamen,
+            namen: alleNamen(welt, RundenEndeStickerArt.markt),
             mitMuenzen: true,
           );
           expect(badgeZahl(tester, 'markt-xp'), xp6);
@@ -670,7 +720,7 @@ void main() {
 
     testWidgets(
       'A2.1 ${welt.titel} $gross: Kind mit 3/4 Markt-Stickern spielt die 4. '
-      'Runde → Rundenende MIT „Neuer Sticker“ „Bonbon-Blume“ → „Nochmal“ → '
+      'Runde → Rundenende MIT „Neuer Sticker“ „${motivNamen[welt]![RundenEndeStickerArt.markt]![3]}“ → „Nochmal“ → '
       '5. Runde OHNE Hinweis → „Fertig“ → Home 4/4 → Stickerbuch 5 von 15 '
       'mit Slot 12 neu (echte App)',
       (tester) async {
@@ -705,7 +755,9 @@ void main() {
           groesse: grossSize,
           id: 'markt',
           wo: '${welt.titel} – Rundenende der 4. Markt-Runde',
-          name: 'Bonbon-Blume',
+          // Issue #4: der Name des vierten Markt-Motivs der Welt (Slot 12),
+          // nicht mehr der alte Spiel-Katalog-Name „Bonbon-Blume“.
+          name: motivNamen[welt]![RundenEndeStickerArt.markt]![3],
           asset: assets[12],
           mitMuenzen: true,
         );
@@ -725,7 +777,7 @@ void main() {
           groesse: grossSize,
           id: 'markt',
           wo: '${welt.titel} – Rundenende der 5. Markt-Runde nach „Nochmal“',
-          namen: marktNamen,
+          namen: alleNamen(welt, RundenEndeStickerArt.markt),
           mitMuenzen: true,
         );
 
@@ -817,7 +869,7 @@ void main() {
             groesse: groesse,
             id: 'schatz',
             wo: '${welt.titel} $name – Rundenende der 5. Schatz-Runde',
-            namen: schatzNamen,
+            namen: alleNamen(welt, RundenEndeStickerArt.schatz),
             mitMuenzen: false,
           );
           expect(
@@ -842,7 +894,7 @@ void main() {
             groesse: groesse,
             id: 'schatz',
             wo: '${welt.titel} $name – Rundenende der 6. Schatz-Runde',
-            namen: schatzNamen,
+            namen: alleNamen(welt, RundenEndeStickerArt.schatz),
             mitMuenzen: false,
           );
           expect(badgeZahl(tester, 'schatz-xp'), xp6);
@@ -885,7 +937,7 @@ void main() {
 
     testWidgets(
       'A2.2 ${welt.titel} $gross: Kind mit 3/4 Schatz-Stickern spielt die 4. '
-      'Runde → Rundenende MIT „Neuer Sticker“ „Zauberschlüssel“ → „Nochmal“ → '
+      'Runde → Rundenende MIT „Neuer Sticker“ „${motivNamen[welt]![RundenEndeStickerArt.schatz]![3]}“ → „Nochmal“ → '
       '5. Runde OHNE Hinweis → „Fertig“ → Home 4/4 → Stickerbuch 5 von 15 '
       'mit Slot 8 neu (echte App)',
       (tester) async {
@@ -920,7 +972,9 @@ void main() {
           groesse: grossSize,
           id: 'schatz',
           wo: '${welt.titel} – Rundenende der 4. Schatz-Runde',
-          name: 'Zauberschlüssel',
+          // Issue #4: der Name des vierten Schatz-Motivs der Welt (Slot 8),
+          // nicht mehr der alte Spiel-Katalog-Name „Zauberschlüssel“.
+          name: motivNamen[welt]![RundenEndeStickerArt.schatz]![3],
           asset: assets[8],
           mitMuenzen: false,
         );
@@ -940,7 +994,7 @@ void main() {
           groesse: grossSize,
           id: 'schatz',
           wo: '${welt.titel} – Rundenende der 5. Schatz-Runde nach „Nochmal“',
-          namen: schatzNamen,
+          namen: alleNamen(welt, RundenEndeStickerArt.schatz),
           mitMuenzen: false,
         );
 
