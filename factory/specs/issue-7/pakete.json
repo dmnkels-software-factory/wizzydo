@@ -1,0 +1,15 @@
+[
+  {
+    "id": "AP1",
+    "name": "Vergleich: erst Stapel wählen, dann die Zahl",
+    "ziel": "Der Vergleichs-Auftrag läuft zweistufig – erst Stapelwahl mit Fehlerklang bei falschem Stapel, dann die bisherige Zahlenwahl – und zählt in der Runde genau einmal.",
+    "kriterien": [
+      "[AK1] Öffnet das Kind einen Vergleichs-Auftrag, sieht es den Text „Welcher Stapel hat mehr Äpfel?“, zwei Stapel und keine Antwortblasen; beide Stapel lassen sich antippen, jede Tap-Fläche ist mindestens 72×72 dp groß. [test]",
+      "[AK2] Ein Tipp auf den kleineren Stapel spielt den Fehlerklang; der Bildschirm bleibt in Schritt 1 (Text unverändert, weiterhin keine Antwortblasen); der Lernstand verzeichnet keinen Fehlversuch. [test]",
+      "[AK3] Ein Tipp auf den größeren Stapel wechselt den Text zu „Wie viele mehr?“ und zeigt die Antwortblasen; die Zahl-Auswahl funktioniert wie bisher (richtige Zahl schließt den Auftrag ab, falsche Zahl spielt den Fehlerklang). [test]",
+      "[AK4] Durchläuft das Kind beide Schritte – auch nach einem oder mehreren falschen Stapeln –, zählt die Runde den Auftrag genau einmal. [test]",
+      "[AK5] `flutter analyze`, `flutter test` und `flutter test test/abnahme` laufen grün; die Abnahmetests spielen beide Schritte durch, und die betroffenen Goldens sind auf den neuen Stand gebracht. [schritt:flutter analyze, schritt:flutter test, schritt:flutter test test/abnahme]"
+    ],
+    "braucht": []
+  }
+]
