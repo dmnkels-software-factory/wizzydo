@@ -1410,41 +1410,60 @@ Owner es umbenennt (bestehende Links leiten um).
   Schritt und nimmt die Stapel-Tipps über `_StapelRegal`
   (`lib/games/markt/stand_screen.dart`, Keys `markt-stapel-a/-b` auf der
   Tap-Fläche, `touch-stapel-markt-a/-b` am GestureDetector). Keine neuen
-  Pakete. Tests: neu `test/markt/vergleich_zweistufig_test.dart` (16
-  Unit-Tests zu Schrittfolge, folgenlosem falschem Stapel und Zählung genau
-  einmal) und die Gruppe „Issue #7“ in `test/markt/stand_screen_test.dart`
-  (4 Widget-Tests AK1–AK4: beide Schritte, Blasen nicht im Baum, Tap-Flächen
-  ≥ 72 dp ohne Überlappung in beiden Zielgrößen, Fehlerklang über ein
-  aufzeichnendes Backend, Lernstand unverändert, Runde 5/5 mit drei Sternen);
-  angepasst `test/markt/runde_test.dart`, `test/markt/klasse4_markt_test.dart`,
-  `test/vorlesen/vorlesen_test.dart`. `flutter analyze` ohne Befund. `flutter
-  test` ist aktuell rot: 1810 Tests grün, 50 Tests in 15 Abnahmetest-Dateien
-  unter `test/abnahme/` rot, weil sie den alten Ein-Schritt-Ablauf
-  festschreiben (Doppelsatz „Welcher Stapel hat mehr Äpfel? Wie viele mehr?“
-  bzw. Blasen sofort sichtbar – Helfer `loeseMarktAuftragBisLob` in
-  `test/abnahme/spiel_ablauf_helfer.dart` und eigene Kopien):
-  `ap6_mathe_markt_abnahme_test.dart`, `ap9_rundenende_abnahme_test.dart`,
-  `n11_markt_abnahme_test.dart`, `puzzle_fortschrittserhalt_abnahme_test.dart`,
+  Pakete. Tests der Entwicklung: neu
+  `test/markt/vergleich_zweistufig_test.dart`
+  (16 Unit-Tests zu Schrittfolge, folgenlosem falschem Stapel und Zählung
+  genau einmal) und die Gruppe „Issue #7“ in
+  `test/markt/stand_screen_test.dart`
+  (4 Widget-Tests AK1–AK4 auf dem Markt-Screen: beide Schritte, Blasen in
+  Schritt 1 nicht im Baum, Tap-Flächen ≥ 72 dp ohne Überlappung in beiden
+  Zielgrößen, Fehlerklang über ein aufzeichnendes Backend, Lernstand
+  unverändert, Runde 5/5 mit drei Sternen); angepasst
+  `test/markt/runde_test.dart`, `test/markt/klasse4_markt_test.dart`,
+  `test/vorlesen/vorlesen_test.dart`. Die Abnahmetests der Rolle Test stehen
+  auf dem zweistufigen Ablauf (angepasst, nicht abgeschwächt, teils
+  strenger): `test/abnahme/spiel_ablauf_helfer.dart` (`vergleichSatz` jetzt
+  „Wie viele mehr?“, neu `vergleichStapelwahlSatz` und `istVergleichsSatz`;
+  `loeseMarktAuftragBisLob`/`loeseMarktAuftrag` wählen über den neuen
+  Helfer `waehleGroesserenMarktStapel` erst den größeren Stapel – beide
+  Preisschilder lesen, Karte des größeren Stapels tippen, danach „Wie viele
+  mehr?“ und Blasen prüfen –, dadurch spielen auch
   `progress_uebergaenge_abnahme_test.dart`,
   `issue4_ap1_rundenende_motiv_abnahme_test.dart`,
   `markt_mehrfach_tipps_test.dart`, `ap88_ap5_ticker_stopp_abnahme_test.dart`,
   `ap89_ap2_neuer_sticker_abnahme_test.dart`,
   `ap38_ap2_prinzessinnen_welt_abnahme_test.dart`,
-  `ap38_ap3_fahrzeug_welt_abnahme_test.dart`,
-  `ap37_ap1_fortschritt_persistenz_abnahme_test.dart`,
-  `ap37_ap2_vorlesen_abnahme_test.dart`,
-  `ap37_ap4_klasse4_antworten_abnahme_test.dart`,
-  `ap37_ap9_markt_klasse4_abnahme_test.dart`; sie stehen in
-  `abnahme_veraltet` für die Rolle Test. Dort steht zusätzlich
-  `ap37_ap10_testsuite_abnahme_test.dart`: Dessen Wachtest AP10-24a ist mit
-  allen Dateien grün (Golden-Abdeckung aller kanonischen Screens, keine
-  verwaisten Golden-PNGs), scheitert aber, solange die 15 überholten Dateien
-  ausgeklammert sind – das Markt-Golden (`ap6_mathe_markt_<größe>.png`) sowie
-  die Stickerbuch- und Buch-voll-Goldens der Welt-Tests (`ap38_ap2_*`,
-  `ap38_ap3_*`) liegen genau dort. Kein Golden im Repo zeigt den
-  Vergleichs-Auftrag (das Markt-Golden zeigt den ersten Kunden-Auftrag), es
-  musste nichts neu erzeugt werden; Schritt 1 und Schritt 2 wurden in beiden
-  Zielgrößen als Bildschirmfotos angesehen (temporärer Test, nicht im Repo).
+  `ap38_ap3_fahrzeug_welt_abnahme_test.dart` und
+  `ap37_ap1_fortschritt_persistenz_abnahme_test.dart` den Vergleich
+  zweistufig, ohne eigene Änderung);
+  `test/abnahme/ap6_mathe_markt_abnahme_test.dart` (AP6-1b/3b/4 durch die
+  echte App in beiden Zielgrößen: der dritte Auftrag startet in Schritt 1 –
+  nur die Stapel-Frage, keine Antwort-Blasen, keine Kasse, beide
+  Stapel-Karten –, `waehleGroesserenStapel` wählt den größeren Stapel, die
+  Stapelwahl allein löst den Auftrag nicht, danach falsche Blase bleibt und
+  richtige Blase löst; AP6-4 prüft in Schritt 1 die Tap-Flächen
+  `touch-stapel-markt-a/-b` und `markt-stapel-a/-b` auf ≥ 72 dp und in
+  Schritt 2 die Blasen); `ap9_rundenende_abnahme_test.dart`,
+  `n11_markt_abnahme_test.dart` (`zielBetragVon` kennt Schritt 1) und
+  `puzzle_fortschrittserhalt_abnahme_test.dart` (eigene
+  `loeseMarktAuftrag`-Kopie) mit Schritt-1/2-Regexen und lokalen Helfern;
+  `ap37_ap2_vorlesen_abnahme_test.dart` (nach dem Verkäufer-Auftrag wird der
+  Schritt-1-Satz vorgelesen, keine Blasen);
+  `ap37_ap4_klasse4_antworten_abnahme_test.dart` (`spieleMarkt` wählt erst
+  den Stapel, liest dann die Blasen-Aufgabe);
+  `ap37_ap9_markt_klasse4_abnahme_test.dart` (`liesAuftragVomBildschirm` kennt
+  Schritt 1, neuer `tippeMarktBlasenAuftrag`, Vergleich zählt 2 Tipps ≤ 6).
+  Goldens: Kein Golden im Repo zeigt den Vergleichs-Auftrag (das Markt-Golden
+  `ap6_mathe_markt_<größe>.png` zeigt den ersten Kunden-Auftrag), es musste
+  nichts neu erzeugt werden. Für die Sichtprüfung schreibt
+  `ap6_mathe_markt_abnahme_test.dart` jetzt vier Bilder des
+  Vergleichs-Auftrags nach `build/abnahme-bilder/`:
+  `ap6-markt-vergleich-schritt1-<größe>.png` (Schritt 1: „Welcher Stapel hat
+  mehr Äpfel?“, Stapel 10 und 3, keine Blasen) und
+  `ap6-markt-vergleich-<größe>.png` (Schritt 2: „Wie viele mehr?“, Blasen
+  7/6/8), je 600x960 und 800x1280 – angesehen, nichts läuft über.
+  `flutter analyze` ohne Befund, `flutter test` über die ganze Suite
+  1860/1860 grün (2 übersprungen).
 
 - **AP1 – Stern-Zähler nach Puzzle erhöhen und Punkte-Badge entfernen**
   (30.12.2026, Issue #5 „Puzzle-Belohnung verspricht ‚+1 Stern, +10 Punkte’,
