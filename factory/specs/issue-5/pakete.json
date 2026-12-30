@@ -1,0 +1,15 @@
+[
+  {
+    "id": "AP1",
+    "name": "Stern-Zähler nach Puzzle erhöhen und Punkte-Badge entfernen",
+    "ziel": "Nach dem Lösen eines Puzzles steigt der Stern-Zähler oben sichtbar um 1 und bleibt erhalten, und das Belohnungsfenster zeigt nur noch „+1“ mit Stern.",
+    "kriterien": [
+      "Löscht ein Kind ein Puzzle, ist der Stern-Zähler oben danach genau um 1 höher als vorher. [test]",
+      "Nach Neuladen der App zeigt der Stern-Zähler weiterhin den erhöhten Stand. [test]",
+      "Das Belohnungsfenster zeigt nur „+1“ mit Stern; „+10 Punkte“ kommt nirgends mehr vor. [test]",
+      "Statische Analyse ohne Befunde und Testsuite inklusive Abnahmetests und Goldens grün. [schritt:flutter analyze, schritt:flutter test]",
+      "Das Belohnungsfenster wirkt nach dem Entfernen des Badges sauber: „+1“ mit Stern ordentlich platziert, keine Lücke, nichts verschoben. [manuell]"
+    ],
+    "braucht": []
+  }
+]
