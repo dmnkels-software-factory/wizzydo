@@ -1088,6 +1088,8 @@ test/progress/                 Fortschritt ohne Verlust (AP1/AP2 „Puzzle lösc
                                „nur copyWith“, Controller-Pfad, Lernstand.copyWith),
                                puzzle_screen_fortschritt_test.dart (echter PuzzleScreen mit neun
                                Touch-Drags: Zustand und Kopfleisten-Zähler behalten die Werte),
+                               issue5_stern_zaehler_test.dart (Issue 5: Puzzle gibt genau +1 Stern
+                               und der Stern überlebt Speichern und Neuladen aus der SQLite-Datei),
                                rechen_start_test.dart (AP5b: Rechen-Start „Vorschule“/
                                „Grundschule“ auf Lernstand-, State-, Controller- und SQLite-Ebene)
 test/tool/                     Opt-in-Werkzeuge: `generate_assets_test.dart` erzeugt nur noch die
@@ -1396,10 +1398,15 @@ Owner es umbenennt (bestehende Links leiten um).
   `test/progress/progress_state_uebergaenge_test.dart`,
   `test/progress_state_test.dart` (zusätzlich „1 Stern je Lösung“),
   `test/ui/puzzle_bilderbuch_test.dart`, `test/ui/home_screen_test.dart`.
-  Die beiden Belohnungs-Goldens `test/abnahme/goldens/ap2_puzzle_geschafft_*.png`
-  zeigen noch das alte Badge (24 statt 25 Sterne) und werden mit
-  `flutter test --dart-define=GOLDENS=1 --update-goldens test/abnahme/ap2_puzzle_abnahme_test.dart`
-  neu erzeugt (die Goldens `ap2_puzzle_*` bleiben dabei identisch).
+  Neu `test/progress/issue5_stern_zaehler_test.dart` (zuerst gegen den alten
+  Stand rot): `registerSolvedPuzzle()` gibt genau +1 Stern (0 → 1, mit
+  gesammelten Sternen 24 → 25, bei vollem Buch unverändert), und der Stern
+  überlebt das Neuladen – nach `ProgressController.onPuzzleSolved()` mit
+  `DriftProgressStore.datei(...)` zeigt ein frischer Store und Controller auf
+  derselben Datei weiter 1 bzw. 25, alle übrigen Felder (Münzen, Liga, Klasse)
+  ebenfalls. Die Abnahmetests unter `test/abnahme/` und ihre Goldens
+  (`ap2_puzzle_geschafft_*.png`) gehören der Rolle Test und stehen noch auf
+  dem alten Stand (Badge „+10 Punkte“, Stern-Pille ohne den Stern des Puzzles).
 
 - **AP1 – Rundenende: Sticker-Name, Vorlesetext und Bild zeigen dasselbe
   Motiv** (29.12.2026, Issue #4 „Rundenende: Sticker-Name passt nicht zum
