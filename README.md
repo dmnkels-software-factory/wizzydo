@@ -1088,6 +1088,8 @@ test/progress/                 Fortschritt ohne Verlust (AP1/AP2 „Puzzle lösc
                                „nur copyWith“, Controller-Pfad, Lernstand.copyWith),
                                puzzle_screen_fortschritt_test.dart (echter PuzzleScreen mit neun
                                Touch-Drags: Zustand und Kopfleisten-Zähler behalten die Werte),
+                               issue5_stern_zaehler_test.dart (Issue 5: Puzzle gibt genau +1 Stern
+                               und der Stern überlebt Speichern und Neuladen aus der SQLite-Datei),
                                rechen_start_test.dart (AP5b: Rechen-Start „Vorschule“/
                                „Grundschule“ auf Lernstand-, State-, Controller- und SQLite-Ebene)
 test/tool/                     Opt-in-Werkzeuge: `generate_assets_test.dart` erzeugt nur noch die
@@ -1377,6 +1379,73 @@ Owner es umbenennt (bestehende Links leiten um).
 ## Stand – umgesetzte Arbeitspakete
 
 Änderungen (neueste oben):
+
+- **AP1 – Stern-Zähler nach Puzzle erhöhen und Punkte-Badge entfernen**
+  (30.12.2026, Issue #5 „Puzzle-Belohnung verspricht ‚+1 Stern, +10 Punkte’,
+  die Zähler bleiben gleich“): Was die Belohnung nennt, erscheint jetzt im
+  Zähler oben. `ProgressState.registerSolvedPuzzle()`
+  (`lib/progress/progress_state.dart`) ergänzt im `copyWith` `xp: xp + 1` –
+  `xp` ist der Stern-Zähler der Kopfleiste; bei vollem Buch bleibt alles
+  unverändert, alle übrigen Felder ändern sich nicht. Das Badge „+10 Punkte“
+  ist aus `PuzzleBelohnung`
+  (`lib/ui/screens/puzzle_done/puzzle_belohnung.dart`) vollständig entfernt
+  (mit seiner Row und dem Lücken-Abstand); „+1“ mit Stern steht allein und
+  mittig, alles andere am Fenster ist unverändert. Keine neuen Pakete, keine
+  Änderung an `lib/app_theme.dart` (die Konstante `belohnungBadgeGap` ist
+  dadurch ungenutzt). Tests auf das neue Verhalten umgestellt:
+  `test/progress/progress_state_fortschritt_test.dart`,
+  `test/progress/puzzle_screen_fortschritt_test.dart`,
+  `test/progress/progress_state_uebergaenge_test.dart`,
+  `test/progress_state_test.dart` (zusätzlich „1 Stern je Lösung“),
+  `test/ui/puzzle_bilderbuch_test.dart`, `test/ui/home_screen_test.dart`.
+  Neu `test/progress/issue5_stern_zaehler_test.dart` (zuerst gegen den alten
+  Stand rot): `registerSolvedPuzzle()` gibt genau +1 Stern (0 → 1, mit
+  gesammelten Sternen 24 → 25, bei vollem Buch unverändert), und der Stern
+  überlebt das Neuladen – nach `ProgressController.onPuzzleSolved()` mit
+  `DriftProgressStore.datei(...)` zeigt ein frischer Store und Controller auf
+  derselben Datei weiter 1 bzw. 25, alle übrigen Felder (Münzen, Liga, Klasse)
+  ebenfalls. Die Abnahmetests der Rolle Test stehen auf dem neuen Verhalten
+  (angepasst, nicht abgeschwächt):
+  `test/abnahme/ap2_puzzle_abnahme_test.dart` („+10 Punkte“ → `findsNothing`,
+  dafür genau ein `BilderbuchBadge` „+1“ mit Stern und die Stern-Pille mit dem
+  neuen Stand in der Belohnung – 0 → 1 im frischen Start, 24 → 25 im
+  Entwurfs-Stand –, nach „Weiter“ bleibt der Stern),
+  `test/abnahme/puzzle_fortschrittserhalt_abnahme_test.dart` (XP je Puzzle
+  genau +1: 22 → 23, 37 → 38, übrige Felder unverändert),
+  `test/abnahme/progress_uebergaenge_abnahme_test.dart` (XP-Summe um den
+  Stern des Puzzles ergänzt),
+  `test/abnahme/ap87_ap1_k4_beschaedigte_datei_abnahme_test.dart` (Stern-Pille
+  nach Neustart 1 statt 0),
+  `test/abnahme/ap87_ap3_k5_zweite_sicherung_abnahme_test.dart` (nach drei
+  Puzzles Stern-Pille 3 statt 0) und
+  `test/abnahme/ap37_ap1_fortschritt_persistenz_abnahme_test.dart` (je 1 Stern
+  pro Puzzle, gespeicherter `xp` 10 nach Neustart und Taskkill). Neu von der
+  Rolle Test `test/abnahme/issue5_ap1_stern_zaehler_abnahme_test.dart` (6
+  Tests auf der echten App-Wurzel, Start wie auf dem Gerät aus der
+  SQLite-Datei): A1 – Puzzle per Touch gelöst → Stern-Pille 0 → 1 schon im
+  Erfolgsmoment, in der Belohnung und nach „Weiter“, zweites Puzzle → 2, am
+  Home 2, Münzen unverändert, roh aus der Datei 2 (600x960 und 800x1280); A2 –
+  zwei Puzzles → App schließen und mit frischem Store neu laden → 2, drittes
+  Puzzle → 3, Taskkill und Neuladen → 3; A3 – genau ein `BilderbuchBadge` „+1“
+  mit Stern, kein „+10“/„Punkte“ im Fenster, auf dem Bildschirm und im
+  Vorlese-Satz, Badge mittig mit den Abständen `belohnungBadgeOben`/`Unten`
+  aus `app_theme` (beide Größen, auch bei „Sticker komplett!“), dazu ein
+  Wachtest, dass in keiner Dart-Datei unter `lib/` „10 Punkte“ steht; das
+  ruhende Belohnungsfenster beider Größen schreibt es als
+  `build/abnahme-bilder/ap1-00a-puzzle-geschafft-<größe>.png`. Die beiden
+  Goldens `test/abnahme/goldens/ap2_puzzle_geschafft_600x960.png` und
+  `…_800x1280.png` neu erzeugt und angesehen (nur „+1“ mittig, Stern-Pille 25,
+  keine Lücke), `ap2_puzzle_*.png` byte-identisch. Für die Sichtprüfung (A5)
+  schreibt `ap2_puzzle_abnahme_test.dart` (AP2-2a, echte App, frischer Start)
+  das ruhende Belohnungsfenster nach `build/abnahme-bilder/
+  ap1-00-puzzle-geschafft-600x960.png` und `…-800x1280.png` – angesehen:
+  „+1“ mit Stern steht allein und mittig zwischen Zeile und „Weiter“, keine
+  Lücke, nichts verschoben, Stern-Pille 0 → 1. Die Schritt-Nummer 00 stellt
+  die Bilder vor die `ap1-0*`-Bilder der früheren Pakete, weil die
+  Sichtprüfung nur die alphabetisch ersten `ap1-*`-Bilder zeigt (die bisherige
+  Aufnahme `ap2-belohnung-*` kam dort aus diesem Grund nie an).
+  `flutter analyze` ohne Befund, `flutter test` über die ganze Suite
+  1840/1840 grün (2 übersprungen).
 
 - **AP1 – Rundenende: Sticker-Name, Vorlesetext und Bild zeigen dasselbe
   Motiv** (29.12.2026, Issue #4 „Rundenende: Sticker-Name passt nicht zum
@@ -4204,7 +4273,8 @@ Owner es umbenennt (bestehende Links leiten um).
   Ablage-Reihen (Teile ≥ 72 dp) hineinpassen. Nach dem Erfolgsmoment erscheint
   `PuzzleBelohnung` (Entwurf `03_puzzle_geschafft`): „Super gemacht!“, großer
   Sticker auf Lichtschein, drei Teile-Balken, „Sticker komplett!“ bzw. „Noch N
-  Puzzles bis zum Sticker!“, Badges „+1“/„+10 Punkte“, Mint-Knopf „Weiter →“; die
+  Puzzles bis zum Sticker!“, Badge „+1“ mit Stern (das Badge „+10 Punkte“ des
+  Entwurfs ist seit Issue 5 weg), Mint-Knopf „Weiter →“; die
   Fortschritts-Karte zeigt während der Belohnung das neue Teil, die untere
   Navigation bleibt bedienbar. Texte damit: „Sticker 1 · Teil 0 von 3“ statt
   „Sticker 1: 0/3 Teile“, „Super gemacht!“ statt „Geschafft!“ – eigene Tests

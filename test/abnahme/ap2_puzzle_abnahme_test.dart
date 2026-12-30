@@ -19,6 +19,7 @@ import 'package:lernolino/screens/puzzle/puzzle_repository.dart';
 import 'package:lernolino/ui/screens/puzzle/puzzle_fortschritts_karte.dart';
 import 'package:lernolino/ui/screens/puzzle_done/puzzle_belohnung.dart';
 import 'package:lernolino/ui/sticker/sticker_welt.dart';
+import 'package:lernolino/ui/widgets/badge.dart';
 import 'package:lernolino/ui/widgets/bonbon_knopf.dart';
 import 'package:lernolino/ui/widgets/fortschritts_balken.dart';
 import 'package:lernolino/ui/widgets/hintergrund.dart';
@@ -58,11 +59,16 @@ import 'abnahme_helfer.dart';
 ///   um das Brett sichtbar bleibt (kein schwarzes Spielfeld).
 /// - 03_puzzle_geschafft: dasselbe oben („Sticker N · Teil 3 von 3“, Balken
 ///   voll), Konfetti, weiße Karte „Super gemacht!“, großer Sticker, drei
-///   Teile-Balken, „Sticker komplett!“, Badges „+1“ (Stern) und „+10 Punkte“,
-///   Mint-Knopf „Weiter“; die Wiese steht um die Karte – Brett, Teile und
-///   Ablage des Spiels sind während der Belohnung nicht zu sehen (Review
-///   zu PR #27: kein Brett-Teil im Spalt zwischen Fortschritts-Karte und
+///   Teile-Balken, „Sticker komplett!“, Badge „+1“ (Stern), Mint-Knopf
+///   „Weiter“; die Wiese steht um die Karte – Brett, Teile und Ablage des
+///   Spiels sind während der Belohnung nicht zu sehen (Review zu PR #27:
+///   kein Brett-Teil im Spalt zwischen Fortschritts-Karte und
 ///   Belohnungs-Karte).
+///
+/// Seit Issue 5 (PR #22) gilt im Entwurf 03 eine Abweichung: Das Badge
+/// „+10 Punkte“ ist entfallen (es gibt keine Punkte-Anzeige), und das „+1“
+/// mit Stern ist wörtlich zu nehmen – die Stern-Pille der Kopfleiste zählt
+/// mit dem gelösten Puzzle um 1 hoch (im Entwurfs-Stand 24 → 25).
 ///
 /// Sichtbarkeit wird am gerenderten Bild geprüft (Farbe am Bildschirmpunkt
 /// aus der Wurzel-Ebene, Muster `captureImage`), nicht nur an Widget-
@@ -563,13 +569,17 @@ void main() {
 
   /// Wartet den 600-ms-Erfolgsmoment ab und prüft die sichtbare Belohnung
   /// gegen den Entwurf 03_puzzle_geschafft: „Super gemacht!“, großer Sticker,
-  /// Teile-Balken, „Sticker komplett!“ (bei Teil 3), Badges „+1“ und
-  /// „+10 Punkte“, Mint-Knopf „Weiter“; darüber die Fortschritts-Karte mit
-  /// dem neuen Teil („Sticker N · Teil T von 3“, Balken T/3).
+  /// Teile-Balken, „Sticker komplett!“ (bei Teil 3), Badge „+1“ (Stern),
+  /// Mint-Knopf „Weiter“; darüber die Fortschritts-Karte mit dem neuen Teil
+  /// („Sticker N · Teil T von 3“, Balken T/3) und die Stern-Pille mit dem
+  /// Stand [sterneNach] – seit Issue 5 zählt das gelöste Puzzle den Stern-
+  /// Zähler um genau 1 hoch, wie „+1“ verspricht; „+10 Punkte“ gibt es nicht
+  /// (es keine Punkte-Anzeige).
   Future<void> pruefeBelohnung(
     WidgetTester tester, {
     required int sticker,
     required int teil,
+    required int sterneNach,
   }) async {
     await tester.pump(const Duration(milliseconds: 700));
     expect(
@@ -623,12 +633,47 @@ void main() {
       reason: 'Drei Balken wie im Entwurf',
     );
 
-    // Badges „+1“ (mit Stern) und „+10 Punkte“.
+    // Nur das Badge „+1“ mit Stern – genau ein BilderbuchBadge in der
+    // Belohnung, mit dem Stern aus assets/ui/; „+10 Punkte“ (Issue 5) und
+    // jeder andere Punkte-Text kommen in der Belohnung nicht vor.
+    final belohnung = find.byType(PuzzleBelohnung);
+    expect(belohnung, findsOneWidget, reason: 'Belohnungs-Fenster');
+    final badges = find.descendant(
+      of: belohnung,
+      matching: find.byType(BilderbuchBadge),
+    );
+    expect(badges, findsOneWidget, reason: 'Genau ein Badge in der Belohnung');
+    final badge = tester.widget<BilderbuchBadge>(badges);
+    expect(badge.text, '+1', reason: 'Das Badge der Belohnung heißt „+1“');
+    expect(
+      badge.bild,
+      BilderbuchAssets.stern,
+      reason: 'Das Badge „+1“ zeigt den Stern',
+    );
     expect(find.text('+1'), findsOneWidget, reason: 'Badge „+1“ fehlt');
     expect(
       find.text('+10 Punkte'),
+      findsNothing,
+      reason: 'Badge „+10 Punkte“ ist entfallen (Issue 5: keine Punkte-Anzeige)',
+    );
+    expect(
+      find.descendant(
+        of: belohnung,
+        matching: find.textContaining('Punkte'),
+      ),
+      findsNothing,
+      reason: 'Die Belohnung verspricht keine Punkte',
+    );
+
+    // Was die Belohnung nennt, steht im Zähler: Stern-Pille der Kopfleiste.
+    expect(
+      find.descendant(
+        of: find.byType(Kopfleiste),
+        matching: find.text('$sterneNach'),
+      ),
       findsOneWidget,
-      reason: 'Badge „+10 Punkte“ fehlt',
+      reason: 'Stern-Pille zeigt $sterneNach Sterne – das „+1“ der Belohnung '
+          'ist im Zähler oben angekommen (Issue 5)',
     );
 
     // Mint-Knopf „Weiter →“: Hauptaktion in Mint (Konvention), Pfeil hinter
@@ -1025,18 +1070,29 @@ void main() {
         expect(game.phase.value, RoundPhase.celebrating);
         await tester.pump(const Duration(milliseconds: 700));
         await ladeBilder(tester);
-        // Bildschirmfoto für den Owner (kein Kriterium) – vor den Prüfungen,
-        // damit das Bild auch bei einem abweichenden Stand entsteht.
+        // Bildschirmfoto für den Owner (kein Kriterium; Sichtprüfung A5 zu
+        // Issue 5 – das ruhende Belohnungsfenster, Schritt-Nummer 00, damit
+        // es in der Auswahl der ap1-*-Bilder vorne steht) – vor den
+        // Prüfungen, damit das Bild auch bei einem abweichenden Stand entsteht.
         await bildschirmfoto(
           tester,
           find.byType(LernolinoApp),
-          'ap2-belohnung-$name',
+          'ap1-00-puzzle-geschafft-$name',
         );
-        await pruefeBelohnung(tester, sticker: 1, teil: 1);
+        await pruefeBelohnung(tester, sticker: 1, teil: 1, sterneNach: 1);
 
-        // „Weiter“ lädt das nächste Motiv – Belohnung weg, Runde läuft.
+        // „Weiter“ lädt das nächste Motiv – Belohnung weg, Runde läuft; der
+        // Stern aus der Belohnung bleibt im Zähler.
         await tippeWeiter(tester);
         pruefeNaechstesPuzzle(tester, sticker: 1, teil: 1);
+        expect(
+          find.descendant(
+            of: find.byType(Kopfleiste),
+            matching: find.text('1'),
+          ),
+          findsOneWidget,
+          reason: 'Nach „Weiter“ zeigt die Stern-Pille weiter den Stern',
+        );
       },
     );
   }
@@ -1046,7 +1102,7 @@ void main() {
       'AP2-2b: Drittes Teil eines Stickers gelöst → Belohnung „Sticker '
       'komplett!“ wie im Entwurf 03 ($name dp, echte App)',
       (tester) async {
-        // Entwurfs-Stand: Sticker 2 hat schon zwei Teile.
+        // Entwurfs-Stand: Sticker 2 hat schon zwei Teile, 24 Sterne.
         final controller = controllerMit(standDerEntwurfs);
         await starteApp(tester, groesse, controller: controller);
         await oeffnePuzzle(tester);
@@ -1054,7 +1110,7 @@ void main() {
         expect(find.text(fortschrittsText(2, 2)), findsOneWidget);
 
         await lostPuzzleDurchTouch(tester, game);
-        await pruefeBelohnung(tester, sticker: 2, teil: 3);
+        await pruefeBelohnung(tester, sticker: 2, teil: 3, sterneNach: 25);
         await ladeBilder(tester);
 
         // Nach „Weiter“ beginnt Sticker 3.
@@ -1147,7 +1203,8 @@ void main() {
   for (final (name, groesse) in geraete) {
     testWidgets(
       'AP2-3b: Golden 03_puzzle_geschafft $name dp (Entwurfs-Stand: Sticker 2 '
-      '· Teil 3 von 3, „Sticker komplett!“) – grün, kein Überlauf',
+      '· Teil 3 von 3, „Sticker komplett!“, Stern-Pille 25, nur Badge „+1“) – '
+      'grün, kein Überlauf',
       (tester) async {
         final controller = controllerMit(standDerEntwurfs);
         await starteAppFuerGolden(tester, groesse, controller: controller);
@@ -1164,7 +1221,7 @@ void main() {
           find.byType(HomeShell),
           'ap2-puzzle-geschafft-entwurf-$name',
         );
-        await pruefeBelohnung(tester, sticker: 2, teil: 3);
+        await pruefeBelohnung(tester, sticker: 2, teil: 3, sterneNach: 25);
 
         // Konfetti des Erfolgsmoments, Brett-Hüpfer und Einflug-Animationen
         // auslaufen lassen – erst der ruhende Zustand ist pixel-stabil.

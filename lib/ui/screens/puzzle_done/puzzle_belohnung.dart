@@ -38,8 +38,13 @@ class PuzzleBelohnungTexte {
 /// weiße Karte (Radius 48, 80 dp von den Seiten, 250 dp von oben) mit
 /// „Super gemacht!“, dem großen Sticker (300 dp) auf einem Lichtschein, drei
 /// Teile-Balken, der Zeile darunter („Sticker komplett!“ bzw. „Noch N Puzzles
-/// bis zum Sticker!“), den Badges „+1“ (Stern) und „+10 Punkte“ und dem
-/// Mint-Knopf „Weiter →“ (Pfeil hinter dem Text).
+/// bis zum Sticker!“), dem Badge „+1“ (Stern) und dem Mint-Knopf „Weiter →“
+/// (Pfeil hinter dem Text).
+///
+/// Das Badge „+10 Punkte“ des Entwurfs entfällt (Issue 5): Es gibt keine
+/// Punkte-Anzeige, und die Belohnung verspricht nur, was es gibt – „+1“ ist
+/// der Stern, den `registerSolvedPuzzle()` tatsächlich auf den Stern-Zähler
+/// oben (`xp`) addiert.
 ///
 /// Das Widget füllt den ganzen Screen: Es hält die Eingaben vom Spiel dahinter
 /// fern und lässt Kopfleiste und Fortschritts-Karte sichtbar (Entwurf).
@@ -201,20 +206,12 @@ class PuzzleBelohnung extends StatelessWidget {
             style: skaliertext(context, BilderbuchSchrift.belohnungText),
           ),
           SizedBox(height: BilderbuchMasse.belohnungBadgeOben * skala),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const BilderbuchBadge(
-                text: '+1',
-                bild: BilderbuchAssets.stern,
-                farbe: BadgeFarbe.gelb,
-              ),
-              SizedBox(width: BilderbuchMasse.belohnungBadgeGap * skala),
-              const BilderbuchBadge(
-                text: '+10 Punkte',
-                farbe: BadgeFarbe.lilaHell,
-              ),
-            ],
+          // Nur „+1“ mit Stern – genau das, was der Zähler oben bekommt. Ein
+          // „+10 Punkte“-Badge gab es nicht zur Anzeige (Issue 5).
+          const BilderbuchBadge(
+            text: '+1',
+            bild: BilderbuchAssets.stern,
+            farbe: BadgeFarbe.gelb,
           ),
           SizedBox(height: BilderbuchMasse.belohnungBadgeUnten * skala),
           Padding(

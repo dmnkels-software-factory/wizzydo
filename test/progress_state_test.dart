@@ -132,13 +132,29 @@ void main() {
     });
 
     test('Zustände mit gleicher Lösungszahl sind gleich', () {
-      expect(solve(4), equals(const ProgressState(solvedPuzzles: 4)));
+      // Issue 5: Je gelöstem Puzzle 1 Stern (xp) – 4 Lösungen: 4 Sterne.
+      expect(solve(4), equals(const ProgressState(solvedPuzzles: 4, xp: 4)));
       expect(
         solve(4).hashCode,
-        equals(const ProgressState(solvedPuzzles: 4).hashCode),
+        equals(const ProgressState(solvedPuzzles: 4, xp: 4).hashCode),
       );
       expect(solve(4), isNot(equals(solve(5))));
     });
+
+    test(
+      'Jede Lösung gibt genau 1 Stern (xp), wie die Belohnung „+1“ sagt',
+      () {
+        expect(solve(1).xp, 1);
+        expect(solve(3).xp, 3);
+        expect(solve(15).xp, 15);
+        expect(solve(16).xp, 15, reason: 'Bei vollem Buch gibt es nichts mehr');
+        expect(
+          const ProgressState(xp: 9).registerSolvedPuzzle().xp,
+          10,
+          reason: 'Bereits gesammelte Sterne bleiben und zählen +1',
+        );
+      },
+    );
   });
 
   group('ProgressState – Blitz-Rechen-Duell (N12-3)', () {

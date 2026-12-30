@@ -148,17 +148,21 @@ void main() {
     );
     expect(find.text('2 / 15'), findsOneWidget);
     expect(find.text('1 / 4'), findsNWidgets(2), reason: 'Schatzsuche und Markt');
-    expect(find.text('9'), findsOneWidget, reason: 'XP 4 + 5');
+    // XP: 2 × 1 Stern für die Puzzles (Issue 5) + 4 + 5.
+    expect(find.text('11'), findsOneWidget, reason: 'XP 2 + 4 + 5');
     expect(find.text('23'), findsOneWidget, reason: 'Münzen 20 + 3');
     expect(find.text('Stufe 1'), findsOneWidget,
         reason: 'Frischer Start: Klasse 1 (bisherige Startstufe)');
     expect(find.text('Zählen bis 10'), findsNothing);
 
-    // Änderung im Controller erscheint ohne Neuaufbau des Screens.
+    // Änderung im Controller erscheint ohne Neuaufbau des Screens – das
+    // dritte Puzzle zählt die Stern-Pille auf 12.
     controller.onPuzzleSolved();
     await tester.pump();
     expect(find.text('3 / 15'), findsOneWidget);
     expect(find.text('2 / 15'), findsNothing);
+    expect(find.text('12'), findsOneWidget, reason: 'Stern-Pille: +1 je Puzzle');
+    expect(find.text('11'), findsNothing);
   });
 
   testWidgets(

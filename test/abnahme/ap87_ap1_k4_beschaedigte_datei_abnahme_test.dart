@@ -150,7 +150,8 @@ void main() {
       await erwarteGanzenFortschritt(
         tester,
         wo: 'Nach dem Neustart',
-        erwartet: leereAnzeige.kopie(puzzle: 1),
+        // Issue 5: Das gelöste Puzzle hat den Stern-Zähler auf 1 gebracht.
+        erwartet: leereAnzeige.kopie(puzzle: 1, sterne: 1),
       );
       await oeffnePuzzle(tester);
       expect(

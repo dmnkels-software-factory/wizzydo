@@ -11,12 +11,13 @@ import 'fortschritt_helfer.dart';
 
 /// AP1 auf dem Weg durch die echte Oberfläche: Mit gesammelten Mathe-
 /// Belohnungen (Liga, Sticker, Klasse) im Controller wird ein Puzzle per
-/// echter Touch-Drags gelöst – der Controller-Zustand, die Zähler der
-/// Kopfleiste und die Belohnung zeigen danach unverändert den gesammelten
-/// Fortschritt; nur der Puzzle-Fortschritt rückt weiter.
+/// echter Touch-Drags gelöst – der Controller-Zustand und die Zähler der
+/// Kopfleiste zeigen danach unverändert den gesammelten Fortschritt; nur der
+/// Puzzle-Fortschritt rückt weiter und die Stern-Pille zählt genau 1 weiter
+/// (Issue 5: „+1“ mit Stern der Belohnung ist der Stern-Zähler oben).
 void main() {
   testWidgets(
-    'Puzzle per Touch gelöst: Mathe-Belohnungen bleiben in Zustand und Kopfleiste',
+    'Puzzle per Touch gelöst: Mathe-Belohnungen bleiben in Zustand und Kopfleiste, die Stern-Pille zählt +1',
     (tester) async {
       final gesammelt = sammleMatheBelohnungen();
       final controller = ProgressController(initialState: gesammelt);
@@ -76,15 +77,32 @@ void main() {
       expect(game.placedCount, 9);
       expect(game.phase.value, RoundPhase.celebrating);
       expect(controller.state.solvedPuzzles, 1);
-      expectErhalten(gesammelt, controller.state, geaendert: {'solvedPuzzles'});
+      expect(controller.xp, gesammelt.xp + 1, reason: 'Genau 1 Stern dazu');
+      expectErhalten(
+        gesammelt,
+        controller.state,
+        geaendert: {'solvedPuzzles', 'xp'},
+      );
 
-      // Belohnung nach dem 600-ms-Erfolgsmoment; die Zähler stehen weiter.
+      // Belohnung nach dem 600-ms-Erfolgsmoment; die Stern-Pille zählt +1,
+      // alle übrigen Zähler stehen weiter.
       await tester.pump(const Duration(milliseconds: 700));
       expect(find.text('Super gemacht!'), findsOneWidget);
       expect(find.text('Sticker 1 · Teil 1 von 3'), findsOneWidget);
-      expect(pille('${gesammelt.xp}'), findsOneWidget);
+      expect(find.text('+1'), findsOneWidget);
+      expect(find.text('+10 Punkte'), findsNothing);
+      expect(
+        pille('${gesammelt.xp + 1}'),
+        findsOneWidget,
+        reason: 'Stern-Pille zeigt den Stern der Belohnung (+1)',
+      );
+      expect(pille('${gesammelt.xp}'), findsNothing);
       expect(pille('${gesammelt.muenzen}'), findsOneWidget);
-      expectErhalten(gesammelt, controller.state, geaendert: {'solvedPuzzles'});
+      expectErhalten(
+        gesammelt,
+        controller.state,
+        geaendert: {'solvedPuzzles', 'xp'},
+      );
       expect(controller.duellLigaWert, gesammelt.duellLigaWert);
       expect(controller.duellUrkunden, gesammelt.duellUrkunden);
       expect(controller.schatzSticker, gesammelt.schatzSticker);

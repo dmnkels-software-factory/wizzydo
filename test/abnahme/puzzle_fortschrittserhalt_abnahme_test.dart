@@ -52,6 +52,12 @@ import 'abnahme_helfer.dart';
 /// Belohnung des Puzzles) und am gespeicherten Fortschritt (Controller der
 /// App, Feld für Feld über `expectErhalten`).
 ///
+/// Seit Issue 5 (PR #22) gilt für die XP eine Präzisierung: Ein gelöstes
+/// Puzzle gibt genau 1 Stern – so wie die Belohnung „+1“ mit Stern es sagt –
+/// und der Stern-Zähler oben (`xp`) zählt damit um 1 hoch. „XP unverändert“
+/// der alten Spezifikation heißt seitdem: XP steigen um genau 1, nichts
+/// anderes an ihnen; alle übrigen Felder bleiben wie zuvor unverändert.
+///
 /// Kriterium 1 nutzt zusätzlich einen voll vorbelegten Stand (jedes Feld auf
 /// einem Nicht-Default-Wert, auch `duellSiege`), damit ein Verlust jedes
 /// einzelnen Feldes auffällt – der Sammel-Ablauf aus Kriterium 2 endet z. B.
@@ -899,7 +905,8 @@ void main() {
   /// Öffnet das Puzzle über die Karte „Puzzeln“, prüft die Kopfleiste und
   /// die Fortschritts-Karte, löst alle neun Teile per Touch und wartet die
   /// Belohnung ab; danach stehen Kopfleiste und Fortschritts-Karte mit dem
-  /// neuen Teil – und der Rest des Fortschritts unverändert.
+  /// neuen Teil – der Stern-Zähler ist um genau 1 höher (Issue 5: „+1“), die
+  /// Münzen und der Rest des Fortschritts stehen unverändert.
   Future<void> loesePuzzle(
     WidgetTester tester, {
     required String wo,
@@ -928,7 +935,8 @@ void main() {
     expect(game.placedCount, 9, reason: 'Alle neun Teile sind eingelegt');
     await erwarteBelohnungsOverlay(tester, erwartetesTeil: teilVorher + 1);
 
-    // Sichtbar: nur der Puzzle-Fortschritt ist weiter, die Zähler stehen.
+    // Sichtbar: der Puzzle-Fortschritt ist weiter und der Stern-Zähler hat
+    // genau den einen Stern der Belohnung dazu; die Münzen stehen.
     expect(
       find.text('Sticker $sticker · Teil ${teilVorher + 1} von 3'),
       findsOneWidget,
@@ -937,7 +945,7 @@ void main() {
     erwarteKopfleiste(
       tester,
       wo: '$wo (Puzzle gelöst, Belohnung)',
-      sterne: sterne,
+      sterne: sterne + 1,
       muenzen: muenzen,
     );
   }
@@ -1119,7 +1127,14 @@ void main() {
     );
     final nachPuzzle = controller.state;
     expect(nachPuzzle.solvedPuzzles, 1, reason: 'Das Puzzle ist gelöst');
-    expectErhalten(gesammelt, nachPuzzle, geaendert: {'solvedPuzzles'});
+    // Issue 5: Das gelöste Puzzle gibt genau 1 Stern („+1“ der Belohnung);
+    // sonst ändert sich nichts.
+    expectErhalten(
+      gesammelt,
+      nachPuzzle,
+      geaendert: {'solvedPuzzles', 'xp'},
+    );
+    expect(nachPuzzle.xp, gesammelt.xp + 1, reason: 'Genau 1 Stern dazu');
     await ladeBilder(tester);
     await bildschirmfoto(tester, 'ap1-fortschritt-puzzle-geloest-800x1280');
 
@@ -1134,10 +1149,14 @@ void main() {
     erwarteKopfleiste(
       tester,
       wo: 'Puzzle nach „Weiter“',
-      sterne: 22,
+      sterne: 23,
       muenzen: 27,
     );
-    expectErhalten(gesammelt, controller.state, geaendert: {'solvedPuzzles'});
+    expectErhalten(
+      gesammelt,
+      controller.state,
+      geaendert: {'solvedPuzzles', 'xp'},
+    );
 
     // --- Alles Unpuzzle-Fortschrittliche steht noch da --------------------
     await zurueckZumHome(tester);
@@ -1145,7 +1164,7 @@ void main() {
       tester,
       wo: 'Home nach dem Puzzle',
       stufe: '3',
-      sterne: 22,
+      sterne: 23,
       muenzen: 27,
     );
     erwarteHomeKarten(
@@ -1174,7 +1193,11 @@ void main() {
       'Bronze-Liga',
       reason: 'Liga-Band des Duells nach dem Puzzle',
     );
-    expectErhalten(gesammelt, controller.state, geaendert: {'solvedPuzzles'});
+    expectErhalten(
+      gesammelt,
+      controller.state,
+      geaendert: {'solvedPuzzles', 'xp'},
+    );
     expect(tester.takeException(), isNull, reason: 'Kein Überlauf');
   }, timeout: const Timeout(Duration(minutes: 12)));
 
@@ -1185,7 +1208,8 @@ void main() {
       'AP1-1 ($name dp): Mit vollem Fortschritt (37 Sterne, 41 Münzen, '
       'Silber-Liga mit einem Sieg, zwei Urkunden, zwei Schatz- und drei '
       'Markt-Stickern, Klasse 3) ein Puzzle lösen → alles bleibt, nur das '
-      'Puzzle rückt vom ersten zum zweiten Teil',
+      'Puzzle rückt vom ersten zum zweiten Teil und der Stern-Zähler zählt '
+      'um genau 1 hoch (38)',
       (tester) async {
         final controller = ProgressController(initialState: vollerStand);
         addTearDown(controller.dispose);
@@ -1238,9 +1262,10 @@ void main() {
         await bildschirmfoto(tester, 'ap1-fortschritt-voll-belohnung-$name');
 
         // Gespeicherter Fortschritt: alle neun Felder wie zuvor – nur das
-        // Puzzle und der daraus abgeleitete Sticker-Fortschritt rücken.
+        // Puzzle und der daraus abgeleitete Sticker-Fortschritt rücken, und
+        // die XP steigen um genau 1 (Issue 5: der Stern der Belohnung).
         final nach = controller.state;
-        expectErhalten(stand, nach, geaendert: {'solvedPuzzles'});
+        expectErhalten(stand, nach, geaendert: {'solvedPuzzles', 'xp'});
         expect(nach.solvedPuzzles, 5);
         expect(nach.partsOfCurrent, 2, reason: 'Sticker 2: zweites Teil');
         expect(nach.currentStickerIndex, stand.currentStickerIndex);
@@ -1248,7 +1273,7 @@ void main() {
         expect(nach.bookComplete, isFalse);
         // Explizit jedes Feld (auch das im Sammel-Ablauf unsichtbare
         // `duellSiege`).
-        expect(nach.xp, 37);
+        expect(nach.xp, 38, reason: '37 Sterne + genau 1 Stern fürs Puzzle');
         expect(nach.muenzen, 41);
         expect(nach.duellLigaWert, DuellLiga.silber);
         expect(nach.duellSiege, 1);
@@ -1259,13 +1284,13 @@ void main() {
         expect(nach.lernstand, equals(stand.lernstand));
 
         // „Weiter“ → nächstes Puzzle → Home: alles Unpuzzle-Fortschrittliche
-        // steht unverändert da.
+        // steht unverändert da, der Stern-Zähler bleibt beim neuen Stand.
         await tippeWeiter(tester);
         expect(find.text('Sticker 2 · Teil 2 von 3'), findsOneWidget);
         erwarteKopfleiste(
           tester,
           wo: 'Puzzle nach „Weiter“',
-          sterne: 37,
+          sterne: 38,
           muenzen: 41,
         );
         await zurueckZumHome(tester);
@@ -1273,7 +1298,7 @@ void main() {
           tester,
           wo: 'Home nach dem Puzzle',
           stufe: '3',
-          sterne: 37,
+          sterne: 38,
           muenzen: 41,
         );
         erwarteHomeKarten(
@@ -1298,7 +1323,11 @@ void main() {
           'Silber-Liga',
           reason: 'Liga-Band nach dem Puzzle',
         );
-        expectErhalten(stand, controller.state, geaendert: {'solvedPuzzles'});
+        expectErhalten(
+          stand,
+          controller.state,
+          geaendert: {'solvedPuzzles', 'xp'},
+        );
         expect(tester.takeException(), isNull, reason: 'Kein Überlauf');
       },
       timeout: const Timeout(Duration(minutes: 8)),
