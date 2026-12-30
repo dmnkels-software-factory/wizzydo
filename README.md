@@ -1415,27 +1415,34 @@ Owner es umbenennt (bestehende Links leiten um).
   seiner Zeile), ≥ 72 dp hoch, nirgends „Zurück“ als Text oder Key, kein
   Überlauf. `test/markt/klasse4_markt_test.dart` prüft zusätzlich im
   Echtapp-Durchlauf (Klasse 4, 600 × 960 und 800 × 1280) vor jedem Bezahlen
-  den Knopf-Text je Auftrag. Die Abnahme-Datei zu diesem Issue gehört der
-  Rolle Test (`test/abnahme/`); Entwicklung ändert dort nichts. Zur
-  Sichtprüfung (Schritt 4 des Issues) hat Entwicklung den Marktstand mit
-  Kunden- und Verkäufer-Auftrag in beiden Zielgrößen nach
+  den Knopf-Text je Auftrag. Abnahme (Rolle Test): neu
+  `test/abnahme/markt_knopftexte_test.dart` (vier Tests: Key
+  `markt-zuruecklegen` weiter `ValueKey<String>` mit unverändertem Wert;
+  Knopf-Text je Auftragsart über die echte App in 600 × 960 und 800 × 1280 dp
+  – Klasse 3: Kunde und Vielfach-Kauf „Bezahlen“, Verkäufer „Fertig“,
+  Vergleich und Teilen ohne Kasse; Einstiegsstufe: Kunde „Bezahlen“, Zählen
+  ohne Kasse –, nirgends „Zurück“ als Text oder Key, der grüne Knopf allein
+  mittig ≥ 72 dp); `test/abnahme/ap6_mathe_markt_abnahme_test.dart`
+  (14 Tests) ist auf den neuen Stand umgestellt („Zurück“-Pinnung →
+  `findsNothing`, Kasse und Touch-Ziele nur noch mit dem grünen Knopf
+  (96 × Skala, mittig, Text „Bezahlen“/„Fertig“ je Auftrag), Rest dazulegen
+  statt „Zurück“). Zur Sichtprüfung (Schritt 4 des Issues) hat Entwicklung
+  den Marktstand mit Kunden- und Verkäufer-Auftrag in beiden Zielgrößen nach
   `build/abnahme-bilder/issue6-ap1-markt-{kunde,verkaeufer}-{600x960,800x1280}.png`
   gerendert und angesehen (grüner Knopf allein mittig, „Bezahlen“ beim
   Kunden, „Fertig“ beim Wechselgeld, kein „Zurück“, kein Überlauf; nicht
   Teil der Suite, `build/` liegt nicht im Repo). Die Goldens
   `test/abnahme/goldens/ap6_mathe_markt_600x960.png` und `…_800x1280.png`
-  im Repo zeigen noch das alte Zwei-Knopf-Layout; sie werden mit der
-  Umstellung von `ap6_mathe_markt_abnahme_test.dart` durch die Rolle Test
-  neu erzeugt. `flutter analyze` ohne Befund. `flutter test` über die ganze
-  Suite bis auf die acht Abnahme-Dateien, die noch den „Zurück“-Knopf
-  festschreiben und an die Rolle Test übergeben sind (`ap6_mathe_markt`,
-  `n11_markt`, `muenzen`, `markt_mehrfach_tipps`, `ap37_ap2_vorlesen`,
-  `ap37_ap5_lernstand`, `ap37_ap9_markt_klasse4` sowie der Struktur-Wachtest
-  `ap37_ap10_testsuite`, dessen AP10-24a nur ohne die ap6-Datei rot ist):
-  1751 grün, 2 übersprungen. Fällt `ap6_mathe_markt_abnahme_test.dart` ganz
-  aus der Suite, meldet AP10-24a den Markt-Golden als unabgedeckt – die
-  Datei trägt die einzige Golden-Referenz des Markts (AP6-3) und muss
-  deshalb von Test in place umgestellt werden, nicht entfernt. Mit dem
+  im Repo zeigen noch das alte Zwei-Knopf-Layout; ihr Pixel-Vergleich läuft
+  nur mit `--dart-define=GOLDENS=1`, die Bilder gehören der Rolle Test.
+  `flutter analyze` ohne Befund. `flutter test` (30.12., ganzer Ordner
+  `test/`): 1829 grün, 2 übersprungen, 17 rot – alle 17 in sechs
+  Abnahme-Dateien der Rolle Test, die den „Zurück“-Knopf (Key
+  `markt-zuruecklegen`) suchen und damit überholt sind: `n11_markt`,
+  `muenzen`, `markt_mehrfach_tipps`, `ap37_ap2_vorlesen`,
+  `ap37_ap5_lernstand`, `ap37_ap9_markt_klasse4`. Der Struktur-Wachtest
+  `ap37_ap10_testsuite` (AP10-24a) ist grün, weil `ap6_mathe_markt` als
+  einzige Golden-Referenz des Markts (AP6-3) in der Suite bleibt. Mit dem
   Wegfall von „Zurück“ gibt es im Markt keine Möglichkeit mehr, gelegtes Geld
   zurückzunehmen (Issue #6, vom Owner so festgelegt); falsche Beträge unter
   dem Ziel korrigiert das Kind durch Weiterlegen.
