@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lernolino/app_theme.dart';
 import 'package:lernolino/games/markt/runde.dart';
 import 'package:lernolino/games/markt/stand_screen.dart';
+import 'package:lernolino/games/markt/szenarien.dart';
 import 'package:lernolino/games/duell/liga.dart';
 import 'package:lernolino/games/duell/runde.dart' as duell;
 import 'package:lernolino/games/schatzsuche/runde.dart' as schatz;
@@ -939,9 +940,14 @@ void main() {
         var auftraege = 0;
         var ansagenNachLob = 0;
         while (runde.phase != MarktRundenPhase.abgeschlossen && auftraege < 8) {
+          // Issue #7: Der Stapel-Vergleich startet mit der Frage nach dem
+          // Stapel (Schritt 1) – die Zahl-Frage liest Wizzy erst nach der Wahl.
+          final auftrag = runde.auftrag!;
           expect(
             vorleser.gesprochen.last,
-            MarktSatz.fuer(runde.auftrag!).text,
+            auftrag.art == MarktAuftragArt.vergleich
+                ? auftrag.frageStapelwahl
+                : MarktSatz.fuer(auftrag).text,
             reason: 'Auftrag ${auftraege + 1} wird beim Anzeigen vorgelesen',
           );
           runde.debugLoeseAuftrag();

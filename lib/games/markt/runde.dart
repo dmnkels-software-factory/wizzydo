@@ -32,6 +32,20 @@ enum MarktRundenPhase {
 /// dem Tisch. Der Screen zeigt dafür nur das Hinweis-Banner.
 enum MarktAntwortErgebnis { richtig, falsch, wiederholt, leererTisch }
 
+/// Ergebnis eines Tippes auf einen Stapel im Stapel-Vergleich (Issue #7,
+/// Schritt 1 – [MarktRunde.stapelWaehlen]).
+enum MarktStapelErgebnis {
+  /// Der größere Stapel: Übergang zu Schritt 2 („Wie viele mehr?“). Kein
+  /// Versuch, keine Meldung – der Auftrag zählt erst mit der Zahl.
+  richtig,
+
+  /// Der kleinere Stapel (oder ein Tipp außerhalb von Schritt 1): Es bleibt
+  /// bei Schritt 1, Anzeige unverändert – kein Versuch, keine Meldung an den
+  /// Lernstand, beliebig oft wiederholbar. Der Screen spielt nur den
+  /// bestehenden Fehlerklang.
+  falsch,
+}
+
 /// Ergebnis einer abgeschlossenen Mathe-Markt-Runde (N11, Entwurf Abschnitt 3).
 ///
 /// XP: 1 je gelöstem Kundenauftrag (Entwurf Abschnitt 3: „Markt 1 je
@@ -119,6 +133,12 @@ class MarktErgebnis {
 /// Aufstiegsheuristik des gemeinsamen Lernstands in `lib/progress` gelernt
 /// (Entscheid A): Antworten werden über [antwortMelder] gemeldet, die
 /// **nächste** Runde wird schwerer, sobald der Stand steigt.
+///
+/// Issue #7: Der Stapel-Vergleich ist zweistufig ([VergleichsSchritt]). In
+/// Schritt 1 wählt das Kind über [stapelWaehlen] den größeren Stapel – ein
+/// falscher Stapel ändert weder Schritt noch Zähler und meldet nichts; erst
+/// in Schritt 2 gibt es die Zahl-Antwort ([antworten], unverändert). Der
+/// Auftrag zählt genau einmal, mit der richtigen Zahl.
 class MarktRunde extends ChangeNotifier {
   MarktRunde({
     required int klasse,
@@ -189,6 +209,20 @@ class MarktRunde extends ChangeNotifier {
   MarktRundenPhase get phase => _phase;
   MarktRundenPhase _phase = MarktRundenPhase.einkauf;
 
+  /// Schritt des Stapel-Vergleichs (Issue #7): `stapelwahl`, bis das Kind
+  /// den größeren Stapel antippt, danach `zahlenwahl`. Mit jedem neuen
+  /// Auftrag zurück auf `stapelwahl`; für alle anderen Auftragsarten ohne
+  /// Bedeutung (siehe [stapelwahlOffen]).
+  VergleichsSchritt get vergleichsSchritt => _vergleichsSchritt;
+  VergleichsSchritt _vergleichsSchritt = VergleichsSchritt.stapelwahl;
+
+  /// Ob der Stapel-Vergleich noch in Schritt 1 steht: Der Screen zeigt dann
+  /// nur die beiden antippbaren Stapel und keine Antwort-Blasen, und eine
+  /// Zahl-Antwort ([antworten]) zählt nicht.
+  bool get stapelwahlOffen =>
+      auftrag?.art == MarktAuftragArt.vergleich &&
+      _vergleichsSchritt == VergleichsSchritt.stapelwahl;
+
   /// Restzeit des laufenden Lobs (kein Zeitdruck – reines Feiern).
   double get lobRest => _lobRest;
   double _lobRest = 0;
@@ -256,14 +290,40 @@ class MarktRunde extends ChangeNotifier {
     return MarktAntwortErgebnis.falsch;
   }
 
+  /// Wählt im Stapel-Vergleich (Issue #7, Schritt 1) den Stapel [stapel]
+  /// (0 = A, 1 = B): Der größere Stapel wechselt in Schritt 2
+  /// ([MarktStapelErgebnis.richtig]); der kleinere lässt alles, wie es ist
+  /// ([MarktStapelErgebnis.falsch]) – kein Versuch, keine Meldung an den
+  /// Lernstand, kein Zähler, beliebig oft. Außerhalb von Schritt 1 (Schritt 2,
+  /// Lob, andere Auftragsarten) passiert ebenfalls nichts.
+  MarktStapelErgebnis stapelWaehlen(int stapel) {
+    final aktueller = auftrag;
+    if (_phase != MarktRundenPhase.einkauf ||
+        aktueller == null ||
+        !stapelwahlOffen) {
+      return MarktStapelErgebnis.falsch;
+    }
+    if (!aktueller.istGroessererStapel(stapel)) {
+      return MarktStapelErgebnis.falsch;
+    }
+    _vergleichsSchritt = VergleichsSchritt.zahlenwahl;
+    notifyListeners();
+    return MarktStapelErgebnis.richtig;
+  }
+
   /// Beantwortet einen getippten Auftrag (Stapel-Vergleich, Teilen oder
   /// Zählen) mit einer Antwort-Blase – dieselbe Zählregel wie [bezahlen],
   /// Schlüssel der Merkliste ist die getippte Option.
+  ///
+  /// Issue #7: Im Schritt 1 des Stapel-Vergleichs gibt es keine Antwort-
+  /// Blasen; eine Zahl-Antwort zählt dort nicht (der Screen baut sie in
+  /// diesem Schritt nicht).
   MarktAntwortErgebnis antworten(int wahl) {
     final aktueller = auftrag;
     if (_phase != MarktRundenPhase.einkauf ||
         aktueller == null ||
-        aktueller.istKassenAuftrag) {
+        aktueller.istKassenAuftrag ||
+        stapelwahlOffen) {
       return MarktAntwortErgebnis.falsch;
     }
     if (wahl == aktueller.aufgabe.antwort) {
@@ -328,13 +388,18 @@ class MarktRunde extends ChangeNotifier {
     // Neue Aufgabe → leere Merkliste: Jede falsche Antwort zählt pro Auftrag
     // höchstens einmal (Issue 86, Anforderung 7).
     _fehlerzaehler = RundenFehlerzaehler(antwortMelder: antwortMelder);
+    // Issue #7: Ein neuer Auftrag startet im Schritt 1 des Stapel-Vergleichs
+    // (für alle anderen Auftragsarten ohne Bedeutung).
+    _vergleichsSchritt = VergleichsSchritt.stapelwahl;
     kasse.raeumeAb();
     _phase = MarktRundenPhase.einkauf;
     notifyListeners();
   }
 
   /// Nur für Tests: löst den aktuellen Auftrag über den echten Pfad
-  /// (`bezahlen`/`antworten`, gleiches Muster wie `debugLoeseTruhe`).
+  /// (`bezahlen`/`antworten`, gleiches Muster wie `debugLoeseTruhe`); beim
+  /// Stapel-Vergleich über beide Schritte (Issue #7: erst der größere Stapel,
+  /// dann die Zahl).
   @visibleForTesting
   void debugLoeseAuftrag() {
     final aktueller = auftrag;
@@ -353,6 +418,9 @@ class MarktRunde extends ChangeNotifier {
       }
       bezahlen();
     } else {
+      if (stapelwahlOffen) {
+        stapelWaehlen(aktueller.istGroessererStapel(0) ? 0 : 1);
+      }
       antworten(aktueller.aufgabe.antwort);
     }
   }

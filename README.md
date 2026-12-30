@@ -1380,6 +1380,53 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP1a – Vergleich: erst Stapel wählen, dann die Zahl (Teil a:
+  Rundenlogik, Fragetexte, Screen)** (30.12.2026, Issue #7 „Mathe-Markt
+  Vergleich: zwei Fragen, aber nur Antworten für eine“): Der
+  Vergleichs-Auftrag des Mathe-Markts ist zweistufig. Schritt 1 zeigt in
+  Wizzys Blase nur „Welcher Stapel hat mehr Äpfel?“ und die beiden
+  Apfel-Stapel – jede Stapel-Karte liegt in einer Tap-Fläche von mindestens
+  72 × 72 dp (`BilderbuchMasse.marktStapelTrefferflaecheMin` in
+  `lib/app_theme.dart`), die auch zwischen den Äpfeln trifft. Ein falscher
+  Stapel spielt nur den bestehenden Fehlerklang, bleibt in Schritt 1 und
+  erzeugt weder Versuch noch Lernstand-Eintrag (beliebig oft); der größere
+  Stapel wechselt zu Schritt 2 („Wie viele mehr?“), erst jetzt stehen die
+  Antwort-Blasen – ab hier wie bisher (falsche Zahl: Fehlerklang und Versuch
+  wie zuvor, richtige Zahl: Lob). Der Auftrag zählt genau einmal, mit der
+  richtigen Zahl. Umsetzung: `enum VergleichsSchritt` und die Texte bei
+  `MarktAuftrag` in `lib/games/markt/szenarien.dart`;
+  `MarktRunde.stapelWaehlen`, `vergleichsSchritt`, `stapelwahlOffen` in
+  `lib/games/markt/runde.dart` (`antworten` zählt in Schritt 1 nicht,
+  `debugLoeseAuftrag` geht beide Schritte); der Screen baut die Blasen in
+  Schritt 1 nicht und nimmt die Stapel-Tipps über `_StapelRegal`
+  (`lib/games/markt/stand_screen.dart`, Keys `markt-stapel-a/-b` auf der
+  Tap-Fläche, `touch-stapel-markt-a/-b` am GestureDetector). Keine neuen
+  Pakete. Tests: neu `test/markt/vergleich_zweistufig_test.dart` (16
+  Unit-Tests) und die Gruppe „Issue #7“ in `test/markt/stand_screen_test.dart`
+  (beide Schritte, Tap-Flächen ≥ 72 dp in beiden Zielgrößen, Fehlerklang über
+  ein aufzeichnendes Backend, Zählung genau einmal); angepasst
+  `test/markt/runde_test.dart`, `test/markt/klasse4_markt_test.dart`,
+  `test/vorlesen/vorlesen_test.dart`. `flutter analyze` ist grün. `flutter
+  test` ist derzeit nur deshalb rot, weil Abnahmetests den alten
+  Ein-Schritt-Ablauf fest schreiben (Doppelsatz „Welcher Stapel hat mehr
+  Äpfel? Wie viele mehr?“ bzw. Blasen sofort sichtbar – Helfer
+  `loeseMarktAuftragBisLob` in `test/abnahme/spiel_ablauf_helfer.dart`):
+  `ap6_mathe_markt_abnahme_test.dart`, `ap9_rundenende_abnahme_test.dart`,
+  `n11_markt_abnahme_test.dart`, `puzzle_fortschrittserhalt_abnahme_test.dart`,
+  `progress_uebergaenge_abnahme_test.dart`,
+  `issue4_ap1_rundenende_motiv_abnahme_test.dart`,
+  `markt_mehrfach_tipps_test.dart`, `ap88_ap5_ticker_stopp_abnahme_test.dart`,
+  `ap89_ap2_neuer_sticker_abnahme_test.dart`,
+  `ap38_ap2_prinzessinnen_welt_abnahme_test.dart`,
+  `ap38_ap3_fahrzeug_welt_abnahme_test.dart`,
+  `ap37_ap1_fortschritt_persistenz_abnahme_test.dart`,
+  `ap37_ap2_vorlesen_abnahme_test.dart`,
+  `ap37_ap4_klasse4_antworten_abnahme_test.dart`,
+  `ap37_ap9_markt_klasse4_abnahme_test.dart` (alle unter
+  `test/abnahme/`); sie sind von der Rolle Test auf den zweistufigen Ablauf
+  umzustellen. Kein Golden zeigt den Vergleichs-Auftrag (das Markt-Golden
+  zeigt den ersten Kunden-Auftrag), nichts musste neu erzeugt werden.
+
 - **AP1 – Stern-Zähler nach Puzzle erhöhen und Punkte-Badge entfernen**
   (30.12.2026, Issue #5 „Puzzle-Belohnung verspricht ‚+1 Stern, +10 Punkte’,
   die Zähler bleiben gleich“): Was die Belohnung nennt, erscheint jetzt im

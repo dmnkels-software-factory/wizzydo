@@ -67,6 +67,16 @@ import 'szenarien.dart';
 /// kurz – kein Ton, keine orange Tisch-Karte. Das Feedback beim ersten Tipp
 /// auf eine falsche Summe bleibt wie bisher.
 ///
+/// Issue #7: Der Stapel-Vergleich ist zweistufig (`MarktRunde.stapelWaehlen`).
+/// Schritt 1 zeigt „Welcher Stapel hat mehr Äpfel?“ und nur die beiden
+/// Stapel – jede Stapel-Karte sitzt in einer Tap-Fläche von mindestens
+/// 72 × 72 dp ([BilderbuchMasse.marktStapelTrefferflaecheMin], Key
+/// `touch-stapel-markt-a`/`-b`). Ein falscher Stapel spielt nur den
+/// bestehenden Fehlerklang (kein Versuch, keine Meldung, der Schritt bleibt,
+/// beliebig oft); der größere Stapel wechselt zu Schritt 2: „Wie viele
+/// mehr?“ und die Antwort-Blasen erscheinen – ab hier wie bisher. Der
+/// Auftrag zählt genau einmal, mit der richtigen Zahl.
+///
 /// Die Runde endet nach fünf Kundenaufträgen mit der Belohnung: Sterne
 /// (1–3 nach Erfolgsquote), XP (1 je Auftrag), Münz-Bonus und das nächste
 /// Markt-Sticker-Motiv – geschrieben in den [ProgressController]
@@ -406,6 +416,19 @@ class _MarktScreenState extends State<MarktScreen>
     }
   }
 
+  /// Tipp auf den Stapel [stapel] (0 = A, 1 = B) in Schritt 1 des
+  /// Stapel-Vergleichs (Issue #7): Der größere Stapel wechselt die Runde in
+  /// Schritt 2 (Rebuild über den Runden-Listener); der kleinere spielt nur
+  /// den bestehenden Fehlerklang – Anzeige und Schritt bleiben, kein Versuch,
+  /// keine Meldung an den Lernstand.
+  void _stapelWaehlen(int stapel) {
+    final runde = _runde;
+    if (runde == null || runde.phase != MarktRundenPhase.einkauf) return;
+    if (runde.stapelWaehlen(stapel) == MarktStapelErgebnis.falsch) {
+      _audio?.wrong();
+    }
+  }
+
   /// Neuer Fehler (Issue 86): die bestehende Fehlerreaktion bleibt unverändert
   /// – weicher Klang, die Tisch-Karte wackelt orange mit ihrem Hinweis, kein
   /// Abzug.
@@ -502,13 +525,43 @@ class _MarktScreenState extends State<MarktScreen>
     return baum;
   }
 
+  /// Wizzys Satz zum Auftrag – je Schritt beim Stapel-Vergleich (Issue #7):
+  /// Schritt 1 „Welcher Stapel hat mehr Äpfel?“, Schritt 2 „Wie viele mehr?“
+  /// (Texte bei `MarktAuftrag` in `szenarien.dart`); alle anderen Aufträge
+  /// über [MarktSatz.fuer].
+  MarktSatz _satzFuer(MarktAuftrag auftrag, MarktRunde runde) {
+    if (auftrag.art == MarktAuftragArt.vergleich) {
+      return MarktSatz(
+        runde.stapelwahlOffen
+            ? auftrag.frageStapelwahl
+            : auftrag.frageZahlenwahl,
+      );
+    }
+    return MarktSatz.fuer(auftrag);
+  }
+
+  /// Waren-Reihe des Auftrags: beim Stapel-Vergleich die antippbaren Stapel
+  /// ([_StapelRegal], Issue #7) – in Schritt 1 meldet jeder Tipp die Wahl der
+  /// Runde, danach (und im Lob) reagiert kein Stapel; sonst das Regal wie
+  /// bisher.
+  Widget _regalFuer(MarktAuftrag auftrag, MarktRunde runde, double bildHoehe) {
+    if (auftrag.art != MarktAuftragArt.vergleich) {
+      return WarenRegal(auftrag: auftrag, bildHoehe: bildHoehe);
+    }
+    return _StapelRegal(
+      auftrag: auftrag,
+      bildHoehe: bildHoehe,
+      onStapel: runde.stapelwahlOffen ? _stapelWaehlen : null,
+    );
+  }
+
   Widget _inhalt(BuildContext context, MarktRunde runde, MarktLayout layout) {
     final skala = layout.skala;
     final audio = _audio;
     final auftrag = runde.auftrag;
     final mitKasse = auftrag?.istKassenAuftrag ?? false;
     final lob = runde.phase == MarktRundenPhase.lob;
-    final satz = auftrag == null ? null : MarktSatz.fuer(auftrag);
+    final satz = auftrag == null ? null : _satzFuer(auftrag, runde);
     final blaseStil = skaliertext(context, BilderbuchSchrift.blase);
     // Das Rundenende liegt als Vollbild-Abdeckung über dem ganzen Screen.
     // Unter ihr ist die Runde nicht zu sehen – der TickerMode ist aus, sobald
@@ -543,7 +596,7 @@ class _MarktScreenState extends State<MarktScreen>
                 fit: BoxFit.fill,
               ),
               if (auftrag != null)
-                WarenRegal(auftrag: auftrag, bildHoehe: layout.wareBildHoehe),
+                _regalFuer(auftrag, runde, layout.wareBildHoehe),
               SizedBox(height: BilderbuchMasse.marktBalkenOben * skala),
               // Holzbalken unter der Waren-Reihe.
               Padding(
@@ -602,7 +655,10 @@ class _MarktScreenState extends State<MarktScreen>
                   onBezahlen: _bezahlen,
                   wobble: _knopfWobble,
                 ),
-              ] else if (auftrag != null)
+              ] else if (auftrag != null && !runde.stapelwahlOffen)
+                // Issue #7: In Schritt 1 des Stapel-Vergleichs gibt es die
+                // Blasen nicht im Baum – erst nach der Wahl des größeren
+                // Stapels (Schritt 2) erscheinen sie.
                 _AntwortBlasen(
                   skala: skala,
                   optionen: auftrag.aufgabe.optionen,
@@ -811,6 +867,126 @@ class _AntwortBlasen extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Waren-Reihe des Stapel-Vergleichs (Issue #7): die beiden Stapel-Karten
+/// ([StapelKarte]) in demselben Aufbau wie [WarenRegal] – 40 oben, 60
+/// außen, jede Stelle halb so breit wie die Reihe, die Karte höchstens so
+/// breit wie das Bild bei voller Höhe (Verhältnis
+/// [BilderbuchMasse.marktStapelVerhaeltnis]) – aber jede Karte in einer
+/// eigenen Tap-Fläche ([_StapelTouch]), damit das Kind den Stapel wählen
+/// kann. Die Keys [MarktKeys.stapelA]/[MarktKeys.stapelB] liegen auf der
+/// Tap-Fläche (sie umschließt die Karte, Preisschild und Äpfel bleiben ihre
+/// Nachfahren): So ist der Stapel auch zwischen den Äpfeln antreffbar und
+/// `find.byKey(...).hitTestable()` findet ihn. Über [onStapel] bekommt die
+/// Runde den Tipp (0 = A, 1 = B); ohne Callback (Schritt 2, Lob,
+/// Rundenende) reagiert kein Stapel. Das sichtbare Layout ist das der
+/// anderen Waren-Reihen.
+class _StapelRegal extends StatelessWidget {
+  const _StapelRegal({
+    required this.auftrag,
+    required this.bildHoehe,
+    this.onStapel,
+  });
+
+  final MarktAuftrag auftrag;
+  final double bildHoehe;
+
+  /// Meldet den Tipp auf einen Stapel (0 = A, 1 = B); `null` = inert.
+  final void Function(int stapel)? onStapel;
+
+  @override
+  Widget build(BuildContext context) {
+    final skala = BilderbuchSkala.of(context);
+    return Padding(
+      padding: EdgeInsets.only(
+        top: BilderbuchMasse.warenOben * skala,
+        left: BilderbuchMasse.warenAussen * skala,
+        right: BilderbuchMasse.warenAussen * skala,
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Wie WarenRegal: Jede Stelle gleich breit (Platz der Reihe
+          // geteilt durch die zwei Stapel), die Karte höchstens so breit wie
+          // das Bild bei voller Höhe.
+          final platz = constraints.maxWidth / 2;
+          final breite = math.min(
+            bildHoehe * BilderbuchMasse.marktStapelVerhaeltnis,
+            platz,
+          );
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (var i = 0; i < 2; i++)
+                Expanded(
+                  child: Center(
+                    child: _StapelTouch(
+                      key: i == 0 ? MarktKeys.stapelA : MarktKeys.stapelB,
+                      seite: i == 0 ? 'a' : 'b',
+                      antippbar: onStapel != null,
+                      onTap: onStapel == null ? null : () => onStapel!(i),
+                      child: StapelKarte(
+                        zahl: i == 0 ? auftrag.stapelA : auftrag.stapelB,
+                        aepfel: i == 0 ? auftrag.stapelA : auftrag.stapelB,
+                        breite: breite,
+                        bildHoehe: bildHoehe,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Tap-Fläche um eine Stapel-Karte (Issue #7): der Key der Karte
+/// ([MarktKeys.stapelA]/[MarktKeys.stapelB]) liegt auf dieser Fläche, der
+/// `touch`-Key der Konvention (`touch-stapel-markt-<seite>`) auf dem
+/// [GestureDetector] darin. Mindestens
+/// [BilderbuchMasse.marktStapelTrefferflaecheMin] breit und hoch – eine
+/// unsichtbare Polsterfläche um die Karte, die nichts verschiebt, weil die
+/// Karte in den Zielgrößen ohnehin größer ist. Die Fläche trifft überall
+/// (`HitTestBehavior.opaque`), auch zwischen den Äpfeln, wo die Karte allein
+/// nichts träfe; in Schritt 1 ein Knopf in der Semantik, ohne [onTap]
+/// (Schritt 2) inert. Die beiden Flächen überlappen nie: Jede füllt ihre
+/// Hälfte der Reihe.
+class _StapelTouch extends StatelessWidget {
+  const _StapelTouch({
+    super.key,
+    required this.seite,
+    required this.antippbar,
+    required this.onTap,
+    required this.child,
+  });
+
+  /// Key-Endung (`a` oder `b`).
+  final String seite;
+
+  /// Ob der Stapel gerade wählbar ist (Schritt 1).
+  final bool antippbar;
+
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final min = BilderbuchMasse.marktStapelTrefferflaecheMin;
+    return Semantics(
+      button: antippbar,
+      child: GestureDetector(
+        key: touchKey('stapel-markt-$seite'),
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: min, minHeight: min),
+          child: child,
+        ),
+      ),
     );
   }
 }

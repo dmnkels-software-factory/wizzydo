@@ -325,6 +325,16 @@ void main() {
         runde.tick(MarktRunde.lobDauer);
         expect(runde.auftrag!.art, MarktAuftragArt.vergleich);
 
+        // Issue #7: erst den größeren Stapel wählen (Schritt 1), dann die
+        // Zahl (Schritt 2) – die Blasen zählen erst ab Schritt 2.
+        expect(runde.stapelwahlOffen, isTrue);
+        expect(
+          runde.stapelWaehlen(0),
+          MarktStapelErgebnis.richtig,
+          reason: 'Der erste Stapel ist der größere (a − b)',
+        );
+        expect(runde.stapelwahlOffen, isFalse);
+
         final frage = runde.auftrag!.aufgabe;
         final falsch = frage.optionen.firstWhere((o) => o != frage.antwort);
         expect(runde.antworten(falsch), MarktAntwortErgebnis.falsch);
@@ -544,6 +554,10 @@ void main() {
       runde.debugLoeseAuftrag();
       runde.tick(MarktRunde.lobDauer);
       expect(runde.auftrag!.art, MarktAuftragArt.vergleich);
+      // Issue #7: erst den größeren Stapel wählen (Schritt 1), dann zählen
+      // die Blasen (Schritt 2) – die Stapelwahl selbst meldet nichts.
+      expect(runde.stapelWaehlen(0), MarktStapelErgebnis.richtig);
+      expect(antworten, <bool>[true, true]);
 
       final frage = runde.auftrag!.aufgabe;
       final falsch = frage.optionen.where((o) => o != frage.antwort).toList();
@@ -652,7 +666,14 @@ void main() {
           for (var auftrag = 0; auftrag < 5; auftrag++) {
             final aktueller = runde.auftrag!;
             if (!aktueller.istKassenAuftrag) {
-              // Stapel-Vergleich: Antwort-Blase statt Kasse.
+              // Stapel-Vergleich/Teilen: Antwort-Blase statt Kasse – beim
+              // Vergleich erst den größeren Stapel (Issue #7, Schritt 1).
+              if (runde.stapelwahlOffen) {
+                expect(
+                  runde.stapelWaehlen(aktueller.istGroessererStapel(0) ? 0 : 1),
+                  MarktStapelErgebnis.richtig,
+                );
+              }
               expect(
                 runde.antworten(aktueller.aufgabe.antwort),
                 MarktAntwortErgebnis.richtig,

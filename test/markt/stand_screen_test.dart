@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lernolino/app_theme.dart';
+import 'package:lernolino/audio/audio_scope.dart';
+import 'package:lernolino/audio/audio_service.dart';
 import 'package:lernolino/games/markt/runde.dart';
 import 'package:lernolino/games/markt/stand_screen.dart';
 import 'package:lernolino/games/markt/szenarien.dart';
@@ -11,10 +13,14 @@ import 'package:lernolino/progress/progress_scope.dart';
 import 'package:lernolino/progress/progress_state.dart';
 import 'package:lernolino/screens/home_shell.dart';
 import 'package:lernolino/ui/round_end/runden_ende_screen.dart';
+import 'package:lernolino/ui/screens/market/antwort_blase.dart';
 import 'package:lernolino/ui/screens/market/markt_keys.dart';
+import 'package:lernolino/ui/screens/market/waren_regal.dart';
+import 'package:lernolino/ui/widgets/skala.dart';
 import 'package:lernolino/widgets/hinweis_banner.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../audio_test_doubles.dart';
 import '../golden/golden_helfer.dart';
 
 /// Widget-Tests des Mathe-Markts (N11, seit AP6b im Bilderbuch-Stil nach
@@ -96,12 +102,31 @@ void main() {
     await tester.pump(const Duration(milliseconds: 120));
   }
 
+  /// Tap-Fläche eines Stapels (0 = A, 1 = B) des Stapel-Vergleichs – der
+  /// `GestureDetector` um die Stapel-Karte (Issue #7).
+  Finder stapelFlaeche(int stapel) =>
+      find.byKey(touchKey('stapel-markt-${stapel == 0 ? 'a' : 'b'}'));
+
+  /// Wählt wie ein Kind den größeren Stapel (Issue #7, Schritt 1): ein Tipp
+  /// auf die Stapel-Karte – wie die Abnahme über `hitTestable()`, also auch
+  /// dort, wo unter der Karten-Mitte kein Apfel liegt –, der Rebuild zeigt
+  /// Schritt 2.
+  Future<void> waehleGroesserenStapel(WidgetTester tester, MarktRunde runde) async {
+    final auftrag = runde.auftrag!;
+    final groesser = auftrag.istGroessererStapel(0) ? 0 : 1;
+    final karte = find.byKey(groesser == 0 ? MarktKeys.stapelA : MarktKeys.stapelB);
+    expect(karte.hitTestable(), findsOneWidget, reason: 'Der Stapel ist antreffbar');
+    await tester.tap(karte.hitTestable());
+    await tester.pump(const Duration(milliseconds: 120));
+  }
+
   /// Löst den aktuellen Auftrag (Kasse oder Blase) und lässt das Lob
-  /// verstreichen.
+  /// verstreichen; beim Stapel-Vergleich erst den größeren Stapel wählen.
   Future<void> loeseAuftrag(WidgetTester tester, MarktRunde runde) async {
     if (runde.auftrag!.istKassenAuftrag) {
       await bezahleRichtig(tester, runde);
     } else {
+      if (runde.stapelwahlOffen) await waehleGroesserenStapel(tester, runde);
       await tippeRichtigeBlase(tester, runde);
     }
     await tester.pump(const Duration(seconds: 2));
@@ -111,6 +136,7 @@ void main() {
     WidgetTester tester, {
     MarktRunde? runde,
     int klasse = 1,
+    AudioService? audio,
   }) async {
     setzeGroesse(tester, zielGroesse);
     final eigene =
@@ -120,17 +146,14 @@ void main() {
           rng: math.Random(42),
           antwortMelder: controller.erfasseMatheAntwort,
         );
-    await tester.pumpWidget(
-      ProgressScope(
-        controller: controller,
-        child: MaterialApp(
-          // Das Theme der App-Wurzel (Bilderbuch-Stil): Texte ohne eigenen
-          // Stil erben hieraus ihre Zeilenhöhe.
-          theme: AppTheme.bilderbuch,
-          home: MarktScreen(runde: eigene),
-        ),
-      ),
+    Widget home = MaterialApp(
+      // Das Theme der App-Wurzel (Bilderbuch-Stil): Texte ohne eigenen
+      // Stil erben hieraus ihre Zeilenhöhe.
+      theme: AppTheme.bilderbuch,
+      home: MarktScreen(runde: eigene),
     );
+    if (audio != null) home = AudioScope(service: audio, child: home);
+    await tester.pumpWidget(ProgressScope(controller: controller, child: home));
     await tester.pump(const Duration(milliseconds: 300));
     return eigene;
   }
@@ -312,9 +335,30 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text(MarktSatz.fuer(runde.auftrag!).text),
+        find.text(runde.auftrag!.frageStapelwahl),
         findsOneWidget,
-        reason: 'Wizzy stellt die Frage des Vergleichs',
+        reason: 'Wizzy stellt in Schritt 1 nur die Frage nach dem Stapel '
+            '(Issue #7)',
+      );
+      expect(
+        find.text(runde.auftrag!.frageZahlenwahl),
+        findsNothing,
+        reason: 'Die Zahl-Frage kommt erst nach der Stapelwahl',
+      );
+      for (var i = 0; i < runde.auftrag!.aufgabe.optionen.length; i++) {
+        expect(
+          find.byKey(ValueKey<String>('markt-antwort-$i')),
+          findsNothing,
+          reason: 'In Schritt 1 gibt es keine Antwort-Blase $i',
+        );
+      }
+
+      // Größerer Stapel: Schritt 2 mit der Zahl-Frage und den Blasen.
+      await waehleGroesserenStapel(tester, runde);
+      expect(
+        find.text(runde.auftrag!.frageZahlenwahl),
+        findsOneWidget,
+        reason: 'Schritt 2 fragt nach der Zahl',
       );
       for (var i = 0; i < runde.auftrag!.aufgabe.optionen.length; i++) {
         expect(
@@ -878,6 +922,8 @@ void main() {
       await loeseAuftrag(tester, runde);
       await loeseAuftrag(tester, runde);
       expect(runde.auftrag!.art, MarktAuftragArt.vergleich);
+      // Issue #7: Erst den größeren Stapel wählen, dann stehen die Blasen.
+      await waehleGroesserenStapel(tester, runde);
 
       final frage = runde.auftrag!.aufgabe;
       final falsch = frage.optionen.firstWhere((o) => o != frage.antwort);
@@ -998,16 +1044,17 @@ void main() {
 
     testWidgets(
       'UI-Standard ${groesse.width}×${groesse.height} dp im Stapel-Vergleich: '
-      'Antwort-Blasen ≥ 72 dp, keine Überlappung',
+      'Stapel-Tap-Flächen und Antwort-Blasen ≥ 72 dp, keine Überlappung',
       (tester) async {
         setzeGroesse(tester, groesse);
 
         final runde = await pumpe(tester);
         // Auftrag 1 (Kunde) und 2 (Verkäufer) lösen → Auftrag 3 ist der
-        // Stapel-Vergleich mit Antwort-Blasen.
+        // Stapel-Vergleich: Schritt 1 mit den antippbaren Stapeln.
         await loeseAuftrag(tester, runde);
         await loeseAuftrag(tester, runde);
         expect(runde.auftrag!.art, MarktAuftragArt.vergleich);
+        expect(runde.stapelwahlOffen, isTrue);
         expect(tester.takeException(), isNull);
 
         final blase = tester.getRect(find.byKey(MarktKeys.spruch));
@@ -1019,6 +1066,22 @@ void main() {
           reason: 'Die Stapel überlappen sich nicht',
         );
         expect(stapelA.overlaps(blase), isFalse);
+        // Issue #7: Die Tap-Flächen um die Karten sind mindestens 72 × 72 dp
+        // und überlappen einander nicht.
+        final flaecheA = tester.getRect(stapelFlaeche(0));
+        final flaecheB = tester.getRect(stapelFlaeche(1));
+        for (final (name, flaeche) in [('A', flaecheA), ('B', flaecheB)]) {
+          expect(flaeche.width, greaterThanOrEqualTo(72), reason: 'Stapel $name Breite');
+          expect(flaeche.height, greaterThanOrEqualTo(72), reason: 'Stapel $name Höhe');
+        }
+        expect(flaecheA.contains(stapelA.center), isTrue, reason: 'Fläche A umschließt Stapel A');
+        expect(flaecheB.contains(stapelB.center), isTrue, reason: 'Fläche B umschließt Stapel B');
+        expect(flaecheA.overlaps(flaecheB), isFalse,
+            reason: 'Die Tap-Flächen der Stapel überlappen nicht');
+
+        // Schritt 2: Blasen erscheinen.
+        await waehleGroesserenStapel(tester, runde);
+        expect(runde.stapelwahlOffen, isFalse);
         for (var i = 0; i < 3; i++) {
           final antwort = tester.getRect(
             find.byKey(ValueKey<String>('markt-antwort-$i')),
@@ -1101,4 +1164,266 @@ void main() {
       },
     );
   }
+
+  // Issue #7 „Mathe-Markt Vergleich: zwei Fragen, aber nur Antworten für
+  // eine“: Der Vergleichs-Auftrag läuft zweistufig – erst Stapelwahl mit
+  // Fehlerklang beim falschen Stapel, dann die bisherige Zahlenwahl – und
+  // zählt in der Runde genau einmal. Der Audio-Dienst zeichnet über ein
+  // aufzeichnendes Backend auf, sodass die Klänge ohne Ton prüfbar sind.
+  group('Issue #7: Stapel-Vergleich – erst Stapel wählen, dann die Zahl', () {
+    final banner = find.byType(HinweisBanner);
+
+    /// Bringt den Screen im Zielmaß [groesse] in den Vergleichs-Auftrag
+    /// (Auftrag 3) und liefert die Runde samt Backend – das Protokoll ist
+    /// ab hier leer, nur die Klänge des Vergleichs stehen darin.
+    Future<(MarktRunde, RecordingSoundBackend)> vergleichsScreen(
+      WidgetTester tester, [
+      Size groesse = zielGroesse,
+    ]) async {
+      setzeGroesse(tester, groesse);
+      final backend = RecordingSoundBackend();
+      final audio = AudioService(backend: backend);
+      addTearDown(audio.dispose);
+      final runde = await pumpe(tester, audio: audio);
+      await loeseAuftrag(tester, runde);
+      await loeseAuftrag(tester, runde);
+      expect(runde.auftrag!.art, MarktAuftragArt.vergleich);
+      expect(runde.stapelwahlOffen, isTrue);
+      backend.calls.clear();
+      return (runde, backend);
+    }
+
+    /// Assets der seit dem letzten Aufruf gespielten Effekte.
+    List<String> gespielt(RecordingSoundBackend backend) =>
+        backend.plays.map((call) => call.asset!).toList();
+
+    /// Key des kleineren bzw. größeren Stapels (Karte, nicht Tap-Fläche).
+    Key stapelKarte(MarktRunde runde, {required bool groesserer}) {
+      final a = runde.auftrag!.istGroessererStapel(0);
+      return (groesserer == a) ? MarktKeys.stapelA : MarktKeys.stapelB;
+    }
+
+    testWidgets(
+      'AK1: Schritt 1 zeigt „Welcher Stapel hat mehr Äpfel?“, zwei Stapel '
+      'und keine Antwort-Blasen; beide Stapel sind antippbar, jede Tap-Fläche '
+      'mindestens 72 × 72 dp',
+      (tester) async {
+        for (final groesse in <Size>[
+          const Size(600, 960),
+          const Size(800, 1280),
+        ]) {
+          final (runde, _) = await vergleichsScreen(tester, groesse);
+          final auftrag = runde.auftrag!;
+          expect(tester.takeException(), isNull, reason: 'Kein Überlauf');
+
+          expect(find.text('Welcher Stapel hat mehr Äpfel?'), findsOneWidget);
+          expect(find.text('Wie viele mehr?'), findsNothing);
+          expect(find.text('Welcher Stapel hat mehr Äpfel? Wie viele mehr?'), findsNothing);
+          for (var i = 0; i < auftrag.aufgabe.optionen.length; i++) {
+            expect(
+              find.byKey(MarktKeys.antwort(i)),
+              findsNothing,
+              reason: 'Keine Antwort-Blase $i in Schritt 1',
+            );
+          }
+          expect(find.byType(AntwortBlase), findsNothing);
+          expect(find.byKey(MarktKeys.bezahlen), findsNothing);
+          expect(find.byKey(MarktKeys.stapelA), findsOneWidget);
+          expect(find.byKey(MarktKeys.stapelB), findsOneWidget);
+          expect(
+            textUnter(MarktKeys.stapelA, '${auftrag.stapelA}'),
+            findsOneWidget,
+          );
+          expect(
+            textUnter(MarktKeys.stapelB, '${auftrag.stapelB}'),
+            findsOneWidget,
+          );
+
+          // Die Tap-Fläche ist ein Vorfahre der Karte (ein Tipp auf die Karte
+          // trifft sie) und mindestens 72 × 72 dp; beide überlappen nicht.
+          final flaecheA = tester.getRect(stapelFlaeche(0));
+          final flaecheB = tester.getRect(stapelFlaeche(1));
+          for (final (name, flaeche) in [('A', flaecheA), ('B', flaecheB)]) {
+            expect(
+              flaeche.width,
+              greaterThanOrEqualTo(72),
+              reason: 'Tap-Fläche Stapel $name Breite bei $groesse',
+            );
+            expect(
+              flaeche.height,
+              greaterThanOrEqualTo(72),
+              reason: 'Tap-Fläche Stapel $name Höhe bei $groesse',
+            );
+          }
+          expect(
+            flaecheA.overlaps(flaecheB),
+            isFalse,
+            reason: 'Die Tap-Flächen überlappen nicht',
+          );
+          for (final (karte, flaeche) in [
+            (MarktKeys.stapelA, stapelFlaeche(0)),
+            (MarktKeys.stapelB, stapelFlaeche(1)),
+          ]) {
+            // Der Karten-Key liegt auf der Tap-Fläche: Sie umschließt den
+            // GestureDetector mit dem touch-Key und trifft überall, auch
+            // zwischen den Äpfeln (die Karte allein träfe dort nichts).
+            expect(
+              find.descendant(of: find.byKey(karte), matching: flaeche),
+              findsOneWidget,
+              reason: 'Der touch-Key liegt unter dem Karten-Key',
+            );
+            expect(
+              find.descendant(
+                of: find.byKey(karte),
+                matching: find.byType(GestureDetector),
+              ),
+              findsWidgets,
+              reason: 'Ein Tipp auf die Karte trifft ihren GestureDetector',
+            );
+            expect(
+              find.byKey(karte).hitTestable(),
+              findsOneWidget,
+              reason: 'Der Stapel ist an der Karten-Mitte antreffbar',
+            );
+            expect(
+              find.descendant(
+                of: find.byKey(karte),
+                matching: find.byType(PreisSchild),
+              ),
+              findsOneWidget,
+              reason: 'Preisschild (Anzahl) bleibt unter dem Karten-Key',
+            );
+          }
+          expect(flaecheA.contains(tester.getRect(find.byKey(MarktKeys.stapelA)).center), isTrue);
+          expect(flaecheB.contains(tester.getRect(find.byKey(MarktKeys.stapelB)).center), isTrue);
+
+          await tester.pumpWidget(const SizedBox());
+        }
+      },
+    );
+
+    testWidgets(
+      'AK2: Falscher Stapel spielt den Fehlerklang, bleibt in Schritt 1 '
+      '(Text und Blasen unverändert) und verzeichnet keinen Fehlversuch',
+      (tester) async {
+        final (runde, backend) = await vergleichsScreen(tester);
+        final fehlerVor = controller.state.lernstand.fehlerInFolge;
+        final kleiner = stapelKarte(runde, groesserer: false);
+
+        for (var i = 1; i <= 2; i++) {
+          await tester.tap(find.byKey(kleiner));
+          await tester.pump(const Duration(milliseconds: 100));
+
+          expect(
+            gespielt(backend),
+            everyElement(AudioService.wrongAsset),
+            reason: 'Tipp $i: nur der bestehende Fehlerklang',
+          );
+          expect(gespielt(backend), hasLength(i));
+          expect(runde.stapelwahlOffen, isTrue, reason: 'Tipp $i: Schritt 1 bleibt');
+          expect(find.text('Welcher Stapel hat mehr Äpfel?'), findsOneWidget);
+          expect(find.text('Wie viele mehr?'), findsNothing);
+          expect(find.byType(AntwortBlase), findsNothing);
+          expect(banner, findsNothing, reason: 'kein Hinweis-Banner');
+          expect(runde.versuche, 2, reason: 'Tipp $i: kein Versuch');
+          expect(runde.erledigteAuftraege, 2);
+          expect(
+            controller.state.lernstand.fehlerInFolge,
+            fehlerVor,
+            reason: 'Tipp $i: kein Fehlversuch im Lernstand',
+          );
+        }
+      },
+    );
+
+    testWidgets(
+      'AK3: Größerer Stapel wechselt zu „Wie viele mehr?“ und zeigt die '
+      'Blasen; falsche Zahl spielt den Fehlerklang, richtige Zahl löst wie '
+      'bisher',
+      (tester) async {
+        final (runde, backend) = await vergleichsScreen(tester);
+        final auftrag = runde.auftrag!;
+        final groesser = stapelKarte(runde, groesserer: true);
+        final kleiner = stapelKarte(runde, groesserer: false);
+
+        await tester.tap(find.byKey(groesser));
+        await tester.pump(const Duration(milliseconds: 120));
+
+        expect(find.text('Wie viele mehr?'), findsOneWidget);
+        expect(find.text('Welcher Stapel hat mehr Äpfel?'), findsNothing);
+        expect(runde.stapelwahlOffen, isFalse);
+        for (var i = 0; i < auftrag.aufgabe.optionen.length; i++) {
+          expect(find.byKey(MarktKeys.antwort(i)), findsOneWidget);
+        }
+        expect(gespielt(backend), isEmpty, reason: 'kein Klang beim richtigen Stapel');
+        expect(runde.versuche, 2, reason: 'Die Stapelwahl zählt nicht');
+        expect(runde.erledigteAuftraege, 2, reason: 'der Auftrag ist noch offen');
+
+        // Ab Schritt 2 reagieren die Stapel nicht mehr.
+        await tester.tap(find.byKey(kleiner));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(gespielt(backend), isEmpty);
+        expect(find.text('Wie viele mehr?'), findsOneWidget);
+        expect(runde.stapelwahlOffen, isFalse);
+
+        // Falsche Zahl: Fehlerklang wie bisher, ein Versuch.
+        final frage = auftrag.aufgabe;
+        final falsch = frage.optionen.firstWhere((o) => o != frage.antwort);
+        final falscherIndex = frage.optionen.indexOf(falsch);
+        await tester.tap(find.byKey(ValueKey<String>('markt-antwort-$falscherIndex')));
+        await tester.pump(const Duration(milliseconds: 120));
+        expect(gespielt(backend), [AudioService.wrongAsset]);
+        expect(runde.versuche, 3);
+        expect(runde.erledigteAuftraege, 2);
+        expect(find.text('Wie viele mehr?'), findsOneWidget);
+
+        // Richtige Zahl: Lob wie bisher.
+        await tippeRichtigeBlase(tester, runde);
+        expect(runde.erledigteAuftraege, 3);
+        expect(runde.phase, MarktRundenPhase.lob);
+        expect(find.text(MarktTexte.lob), findsOneWidget);
+        expect(gespielt(backend).last, AudioService.solvedAsset);
+      },
+    );
+
+    testWidgets(
+      'AK4: Nach mehreren falschen Stapeln zählt die Runde den Auftrag genau '
+      'einmal – die ganze Runde endet 5/5 mit drei Sternen',
+      (tester) async {
+        final (runde, backend) = await vergleichsScreen(tester);
+        final fehlerVor = controller.state.lernstand.fehlerInFolge;
+        final groesser = stapelKarte(runde, groesserer: true);
+        final kleiner = stapelKarte(runde, groesserer: false);
+
+        for (var i = 0; i < 3; i++) {
+          await tester.tap(find.byKey(kleiner));
+          await tester.pump(const Duration(milliseconds: 60));
+        }
+        await tester.tap(find.byKey(groesser));
+        await tester.pump(const Duration(milliseconds: 120));
+        await tippeRichtigeBlase(tester, runde);
+
+        expect(gespielt(backend), [
+          AudioService.wrongAsset,
+          AudioService.wrongAsset,
+          AudioService.wrongAsset,
+          AudioService.solvedAsset,
+        ]);
+        expect(runde.erledigteAuftraege, 3, reason: 'der Auftrag zählt einmal');
+        expect(runde.versuche, 3, reason: 'nur die richtige Zahl ist ein Versuch');
+        expect(controller.state.lernstand.fehlerInFolge, fehlerVor);
+
+        // Runde zu Ende: 5 von 5, drei Sterne, fünf Meldungen „richtig“.
+        await tester.pump(const Duration(seconds: 2));
+        await loeseAuftrag(tester, runde);
+        await loeseAuftrag(tester, runde);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(runde.phase, MarktRundenPhase.abgeschlossen);
+        expect(runde.ergebnis!.erledigteAuftraege, 5);
+        expect(runde.ergebnis!.versuche, 5);
+        expect(runde.ergebnis!.sterne, 3);
+        expect(find.text('+5 XP'), findsOneWidget);
+      },
+    );
+  });
 }
