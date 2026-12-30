@@ -571,7 +571,9 @@ lib/games/schatzsuche/         Spiel 1 „Zahlen-Schatzsuche“ (N10): runde.dar
 lib/games/markt/               Spiel 2 „Mathe-Markt“ (N11): runde.dart (reine Rundenlogik, nur
                                Lob-Phase, kein Zeitdruck), szenarien.dart (Kunden-/Verkäufer-/
                                Vergleichs-/Vielfach-/Teilen-Aufträge um den gemeinsamen Generator,
-                               Warenkatalog Apfel/Ball/Buch, beim Kunden drei Waren im Regal),
+                               Warenkatalog Apfel/Ball/Buch, beim Kunden drei Waren im Regal; seit
+                               Issue #7 `VergleichsSchritt` und die Schritt-Fragen
+                               `frageStapelwahl`/`frageZahlenwahl` am Vergleichs-Auftrag),
                                kasse.dart (Geldschlitten bis 500 €, Summen, Ziel-Prüfung,
                                `gierigeTipps`), stand_screen.dart
                                (Marktstand mit Preisschildern, Tisch, Kasse, Rundenende; seit
@@ -587,10 +589,14 @@ lib/games/markt/               Spiel 2 „Mathe-Markt“ (N11): runde.dart (rein
                                Issue #89 AP2 „Neuer Sticker“ im Rundenende nur, wenn die
                                Belohnung den Markt-Sticker-Zähler wirklich wachsen ließ
                                (`_marktStickerVor` vor dem Schreiben; ab der 5. Runde keine
-                               Sticker-Karte)),
+                               Sticker-Karte); seit Issue #7 zweistufiger Stapel-Vergleich: in
+                               Schritt 1 nur die Frage nach dem Stapel und die antippbaren Stapel
+                               (`_StapelRegal`, Tap-Fläche ≥ `marktStapelTrefferflaecheMin`), ohne
+                               Antwort-Blasen; falscher Stapel nur Fehlerklang),
                                runde.dart seit Issue #86 mit
                                `MarktAntwortErgebnis.wiederholt/leererTisch` und dem
-                               `RundenFehlerzaehler` je Auftrag,
+                               `RundenFehlerzaehler` je Auftrag, seit Issue #7 `stapelWaehlen`
+                               (`MarktStapelErgebnis`), `vergleichsSchritt` und `stapelwahlOffen`,
                                markt_sticker.dart (4 Waren-Motive + Malerei + Markt-Farben)
 lib/games/duell/               Spiel 3 „Blitz-Rechen-Duell“ (N12): runde.dart (reine Duell-Logik,
                                Drachen-Timer/Treffer-/Streak-Formeln, tick-getrieben; seit AP3
@@ -893,7 +899,10 @@ test/                          Unit- und Widget-Tests (u. a. icon_assets, assets
                                gleiche Rundung, nah und fern, kein Rückschluss durch Raten nach Wert,
                                Klassen 1–3 per Prüfsumme unverändert); test/markt/stand_screen_test.dart
                                prüft seit AP6b den Bilderbuch-Markt (Ablauf, Keys, Layout in beiden
-                               Zielgrößen, Touch-Ziele ≥ 72 dp); test/home_shell_test.dart prüft die
+                               Zielgrößen, Touch-Ziele ≥ 72 dp; seit Issue #7 die Gruppe „Issue #7“:
+                               zweistufiger Stapel-Vergleich AK1–AK4); test/markt/vergleich_zweistufig_test.dart
+                               prüft seit Issue #7 die Rundenlogik und Fragetexte des zweistufigen
+                               Vergleichs; test/home_shell_test.dart prüft die
                                Shell (Bereiche, Feier nur vom letzten Puzzle, wirkungsloses Halten im
                                Stickerbuch); stickerbuch_halte_zugang_vertrag_test.dart hält als
                                Quell-Vertrag fest, dass `StickerbuchScreen` keinen Halte-Timer,
@@ -1380,37 +1389,40 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
-- **AP1a – Vergleich: erst Stapel wählen, dann die Zahl (Teil a:
-  Rundenlogik, Fragetexte, Screen)** (30.12.2026, Issue #7 „Mathe-Markt
-  Vergleich: zwei Fragen, aber nur Antworten für eine“): Der
+- **AP1 – Vergleich: erst Stapel wählen, dann die Zahl** (30.12.2026, Issue #7
+  „Mathe-Markt Vergleich: zwei Fragen, aber nur Antworten für eine“): Der
   Vergleichs-Auftrag des Mathe-Markts ist zweistufig. Schritt 1 zeigt in
   Wizzys Blase nur „Welcher Stapel hat mehr Äpfel?“ und die beiden
-  Apfel-Stapel – jede Stapel-Karte liegt in einer Tap-Fläche von mindestens
-  72 × 72 dp (`BilderbuchMasse.marktStapelTrefferflaecheMin` in
-  `lib/app_theme.dart`), die auch zwischen den Äpfeln trifft. Ein falscher
-  Stapel spielt nur den bestehenden Fehlerklang, bleibt in Schritt 1 und
-  erzeugt weder Versuch noch Lernstand-Eintrag (beliebig oft); der größere
-  Stapel wechselt zu Schritt 2 („Wie viele mehr?“), erst jetzt stehen die
-  Antwort-Blasen – ab hier wie bisher (falsche Zahl: Fehlerklang und Versuch
-  wie zuvor, richtige Zahl: Lob). Der Auftrag zählt genau einmal, mit der
-  richtigen Zahl. Umsetzung: `enum VergleichsSchritt` und die Texte bei
-  `MarktAuftrag` in `lib/games/markt/szenarien.dart`;
+  Apfel-Stapel – die Antwort-Blasen werden in diesem Schritt nicht gebaut;
+  jede Stapel-Karte liegt in einer Tap-Fläche von mindestens 72 × 72 dp
+  (`BilderbuchMasse.marktStapelTrefferflaecheMin` in `lib/app_theme.dart`),
+  die auch zwischen den Äpfeln trifft und die andere Fläche nie überlappt.
+  Ein falscher Stapel spielt nur den bestehenden Fehlerklang, bleibt in
+  Schritt 1 und erzeugt weder Versuch noch Lernstand-Eintrag (beliebig oft);
+  der größere Stapel wechselt zu Schritt 2 („Wie viele mehr?“), erst jetzt
+  stehen die Antwort-Blasen – ab hier wie bisher (falsche Zahl: Fehlerklang
+  und Versuch wie zuvor, richtige Zahl: Lob). Der Auftrag zählt genau einmal,
+  mit der richtigen Zahl. Umsetzung: `enum VergleichsSchritt` und die Texte
+  bei `MarktAuftrag` in `lib/games/markt/szenarien.dart`;
   `MarktRunde.stapelWaehlen`, `vergleichsSchritt`, `stapelwahlOffen` in
   `lib/games/markt/runde.dart` (`antworten` zählt in Schritt 1 nicht,
-  `debugLoeseAuftrag` geht beide Schritte); der Screen baut die Blasen in
-  Schritt 1 nicht und nimmt die Stapel-Tipps über `_StapelRegal`
+  `debugLoeseAuftrag` geht beide Schritte); der Screen zeigt den Satz je
+  Schritt und nimmt die Stapel-Tipps über `_StapelRegal`
   (`lib/games/markt/stand_screen.dart`, Keys `markt-stapel-a/-b` auf der
   Tap-Fläche, `touch-stapel-markt-a/-b` am GestureDetector). Keine neuen
   Pakete. Tests: neu `test/markt/vergleich_zweistufig_test.dart` (16
-  Unit-Tests) und die Gruppe „Issue #7“ in `test/markt/stand_screen_test.dart`
-  (beide Schritte, Tap-Flächen ≥ 72 dp in beiden Zielgrößen, Fehlerklang über
-  ein aufzeichnendes Backend, Zählung genau einmal); angepasst
-  `test/markt/runde_test.dart`, `test/markt/klasse4_markt_test.dart`,
-  `test/vorlesen/vorlesen_test.dart`. `flutter analyze` ist grün. `flutter
-  test` ist derzeit nur deshalb rot, weil Abnahmetests den alten
-  Ein-Schritt-Ablauf fest schreiben (Doppelsatz „Welcher Stapel hat mehr
-  Äpfel? Wie viele mehr?“ bzw. Blasen sofort sichtbar – Helfer
-  `loeseMarktAuftragBisLob` in `test/abnahme/spiel_ablauf_helfer.dart`):
+  Unit-Tests zu Schrittfolge, folgenlosem falschem Stapel und Zählung genau
+  einmal) und die Gruppe „Issue #7“ in `test/markt/stand_screen_test.dart`
+  (4 Widget-Tests AK1–AK4: beide Schritte, Blasen nicht im Baum, Tap-Flächen
+  ≥ 72 dp ohne Überlappung in beiden Zielgrößen, Fehlerklang über ein
+  aufzeichnendes Backend, Lernstand unverändert, Runde 5/5 mit drei Sternen);
+  angepasst `test/markt/runde_test.dart`, `test/markt/klasse4_markt_test.dart`,
+  `test/vorlesen/vorlesen_test.dart`. `flutter analyze` ohne Befund. `flutter
+  test` ist aktuell rot: 1810 Tests grün, 50 Tests in 15 Abnahmetest-Dateien
+  unter `test/abnahme/` rot, weil sie den alten Ein-Schritt-Ablauf
+  festschreiben (Doppelsatz „Welcher Stapel hat mehr Äpfel? Wie viele mehr?“
+  bzw. Blasen sofort sichtbar – Helfer `loeseMarktAuftragBisLob` in
+  `test/abnahme/spiel_ablauf_helfer.dart` und eigene Kopien):
   `ap6_mathe_markt_abnahme_test.dart`, `ap9_rundenende_abnahme_test.dart`,
   `n11_markt_abnahme_test.dart`, `puzzle_fortschrittserhalt_abnahme_test.dart`,
   `progress_uebergaenge_abnahme_test.dart`,
@@ -1422,10 +1434,17 @@ Owner es umbenennt (bestehende Links leiten um).
   `ap37_ap1_fortschritt_persistenz_abnahme_test.dart`,
   `ap37_ap2_vorlesen_abnahme_test.dart`,
   `ap37_ap4_klasse4_antworten_abnahme_test.dart`,
-  `ap37_ap9_markt_klasse4_abnahme_test.dart` (alle unter
-  `test/abnahme/`); sie sind von der Rolle Test auf den zweistufigen Ablauf
-  umzustellen. Kein Golden zeigt den Vergleichs-Auftrag (das Markt-Golden
-  zeigt den ersten Kunden-Auftrag), nichts musste neu erzeugt werden.
+  `ap37_ap9_markt_klasse4_abnahme_test.dart`; sie stehen in
+  `abnahme_veraltet` für die Rolle Test. Dort steht zusätzlich
+  `ap37_ap10_testsuite_abnahme_test.dart`: Dessen Wachtest AP10-24a ist mit
+  allen Dateien grün (Golden-Abdeckung aller kanonischen Screens, keine
+  verwaisten Golden-PNGs), scheitert aber, solange die 15 überholten Dateien
+  ausgeklammert sind – das Markt-Golden (`ap6_mathe_markt_<größe>.png`) sowie
+  die Stickerbuch- und Buch-voll-Goldens der Welt-Tests (`ap38_ap2_*`,
+  `ap38_ap3_*`) liegen genau dort. Kein Golden im Repo zeigt den
+  Vergleichs-Auftrag (das Markt-Golden zeigt den ersten Kunden-Auftrag), es
+  musste nichts neu erzeugt werden; Schritt 1 und Schritt 2 wurden in beiden
+  Zielgrößen als Bildschirmfotos angesehen (temporärer Test, nicht im Repo).
 
 - **AP1 – Stern-Zähler nach Puzzle erhöhen und Punkte-Badge entfernen**
   (30.12.2026, Issue #5 „Puzzle-Belohnung verspricht ‚+1 Stern, +10 Punkte’,
