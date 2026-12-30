@@ -1,0 +1,26 @@
+[
+  {
+    "id": "AP1",
+    "name": "Aufstieg erst nach 16 von 20",
+    "ziel": "Kinder steigen im Duell erst nach 16 richtigen Antworten der letzten 20 in die nächste Stufe auf.",
+    "kriterien": [
+      "Aufstieg erst nach 16 richtigen der letzten 20: Ein Abnahmetest belegt, dass 15 richtige in Folge (und damit auch 8 von 10 nach alter Regel) nicht aufsteigen und die 16. richtige den Aufstieg auslöst; `fensterLaenge` ist 20, `aufstiegsSchwelle` ist 16. [test]",
+      "Die Abstiegsregel ist unverändert (Schwelle und Logik wie vor der Änderung): Ein Abnahmetest belegt den Abstieg nach der bisherigen Schwelle im 20er-Fenster. [test]",
+      "`flutter analyze` und `flutter test` laufen grün. [schritt:flutter analyze, schritt:flutter test]"
+    ],
+    "braucht": []
+  },
+  {
+    "id": "AP2",
+    "name": "Eltern wählen die Stufe 1 bis 4",
+    "ziel": "Eltern wählen im Eltern-Bereich bei gewählter Grundschule die Stufe 1 bis 4; die Wahl gilt sofort und überlebt den Neustart.",
+    "kriterien": [
+      "Ist „Grundschule\" gewählt, zeigt der Eltern-Bereich darunter vier Knöpfe „Stufe 1\" bis „Stufe 4\", die aktuelle Stufe ist markiert; bei „Vorschule\" erscheinen keine Stufen-Knöpfe. [test]",
+      "Tippt ein Elternteil auf „Stufe 3\", ist die Klasse danach 3, das Antwortfenster leer, `fehlerInFolge` 0, der Stand gespeichert und „Stufe 3\" markiert; das Spiel rechnet danach mit dieser Klasse. [test]",
+      "Nach einem Neustart der App ist die gewählte Stufe noch aktiv und im Eltern-Bereich markiert. [test]",
+      "Die README beschreibt die Aufstiegsregel (16 von 20) und die Stufenwahl der Eltern. [manuell]",
+      "`flutter analyze` und `flutter test` laufen grün, einschließlich der neu erzeugten Goldens des Eltern-Bereichs. [schritt:flutter analyze, schritt:flutter test]"
+    ],
+    "braucht": []
+  }
+]
