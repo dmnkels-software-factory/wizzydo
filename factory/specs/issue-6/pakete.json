@@ -1,0 +1,27 @@
+[
+  {
+    "id": "AP1",
+    "name": "Knopf-Texte im Mathe-Markt passen zur Aufgabe",
+    "ziel": "Der grüne Knopf zeigt je Auftragsart „Fertig“ oder „Bezahlen“, und der irreführende „Zurück“-Knopf verschwindet.",
+    "kriterien": [
+      "Bei `MarktAuftragArt.verkaeufer` (z. B. Aufgabe „Wie viel Wechselgeld bekomme ich?“) zeigt der grüne Knopf „Fertig“, bei allen anderen Auftragsarten „Bezahlen“. [test]",
+      "Der Knopf „Zurück“ (`MarktTexte.zuruecklegen`) ist weg; der zugehörige Key in `markt_keys.dart` bleibt unverändert. [test]",
+      "Die Knopf-Texte je Auftragsart sind durch neue Abnahmetests in `test/abnahme/` abgedeckt; `flutter analyze` und `flutter test` laufen grün; die betroffenen Goldens sind neu erzeugt. [schritt:flutter analyze, schritt:flutter test]"
+    ],
+    "braucht": []
+  },
+  {
+    "id": "AP2",
+    "name": "Fortschritts-Pille „Kunde x von n“ in der Kopfleiste",
+    "ziel": "Das Kind sieht in der Kopfleiste jederzeit als Pille „Kunde x von n“, der wievielte Kunde der Runde dran ist.",
+    "kriterien": [
+      "Die Kopfleiste zeigt eine Pille „Kunde x von n“ mit n = `auftraegeZahl` der Runde; zu Rundenbeginn „Kunde 1 von n“. [test]",
+      "x steigt nach jedem abgeschlossenen Auftrag (nach dem ersten „Kunde 2 von n“). [test]",
+      "Bei 600x960 gibt es keinen Layout-Überlauf. [test]",
+      "Steigender Zähler und kein Überlauf bei 600x960 sind durch neue Abnahmetests in `test/abnahme/` abgedeckt; `flutter analyze` und `flutter test` laufen grün; die betroffenen Goldens sind neu erzeugt; bestehende Tests nur angepasst, wo sie das alte Verhalten festschreiben. [schritt:flutter analyze, schritt:flutter test]"
+    ],
+    "braucht": [
+      "AP1"
+    ]
+  }
+]
