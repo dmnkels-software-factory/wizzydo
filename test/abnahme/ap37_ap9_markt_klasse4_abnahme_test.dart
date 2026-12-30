@@ -393,6 +393,22 @@ void main() {
   })
   liesAuftragVomBildschirm(WidgetTester tester) {
     final satz = marktSatzVon(tester);
+    if (marktAntwort(0).evaluate().isEmpty &&
+        vergleichStapelwahlSatz.hasMatch(satz)) {
+      // Schritt 1 des Stapel-Vergleichs (Issue #7): nur die Stapel-Frage,
+      // keine Antwort-Blasen – die Anzahlen stehen schon auf den Schildern
+      // der Stapel-Karten; das Ergebnis ist die Differenz.
+      final a = int.parse(schildZahl(tester, MarktKeys.stapelA));
+      final b = int.parse(schildZahl(tester, MarktKeys.stapelB));
+      return (
+        art: 'vergleich',
+        satz: satz,
+        ziel: a - b,
+        mitKasse: false,
+        npcSchein: null,
+        regalZahl: 2,
+      );
+    }
     if (marktAntwort(0).evaluate().isNotEmpty) {
       final istVergleich = vergleichSatz.hasMatch(satz);
       expect(
@@ -491,6 +507,34 @@ void main() {
       npcSchein: null,
       regalZahl: regal.length,
     );
+  }
+
+  /// Tippt die Antwort-Blase mit [ziel] wie ein Kind. Steht der Stapel-
+  /// Vergleich noch in Schritt 1 (Issue #7: keine Blasen, nur die Stapel-
+  /// Frage), wählt das Kind zuerst den größeren Stapel (ein Tipp, kein
+  /// Versuch) und tippt dann die Blase. Liefert die Zahl der Tipps.
+  Future<int> tippeMarktBlasenAuftrag(WidgetTester tester, int ziel) async {
+    var tipps = 0;
+    if (marktAntwort(0).evaluate().isEmpty) {
+      final a = int.parse(schildZahl(tester, MarktKeys.stapelA));
+      final b = int.parse(schildZahl(tester, MarktKeys.stapelB));
+      await tester.tap(
+        imMarkt(find.byKey(a >= b ? MarktKeys.stapelA : MarktKeys.stapelB))
+            .hitTestable(),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+      tipps++;
+      expect(
+        vergleichSatz.hasMatch(marktSatzVon(tester)),
+        isTrue,
+        reason: 'Nach der Stapelwahl steht „Wie viele mehr?“ (Schritt 2)',
+      );
+    }
+    final blase = marktAntworten(tester).where((x) => x.$2 == ziel).toList();
+    expect(blase, hasLength(1), reason: 'Ergebnis $ziel auf einer Blase');
+    await tester.tap(marktAntwort(blase.single.$1).hitTestable());
+    await tester.pump(const Duration(milliseconds: 120));
+    return tipps + 1;
   }
 
   /// Legt [ziel] gierig über die sichtbaren Knöpfe des Geld-Schlittens hin,
@@ -652,18 +696,15 @@ void main() {
                   );
                   await tippeBezahlen(tester);
                 } else {
-                  // Stapel-Vergleich oder Teilen: 1 Tipp auf die richtige Blase.
-                  final blase = marktAntworten(
-                    tester,
-                  ).where((x) => x.$2 == auftrag.ziel).toList();
+                  // Stapel-Vergleich oder Teilen: Teilen 1 Tipp auf die
+                  // richtige Blase; der Stapel-Vergleich seit Issue #7 zwei
+                  // (größerer Stapel wählen, dann die Blase) – beides ≤ 6.
+                  gesamtTipps = await tippeMarktBlasenAuftrag(tester, auftrag.ziel);
                   expect(
-                    blase,
-                    hasLength(1),
-                    reason: '$lage: Ergebnis ${auftrag.ziel} auf einer Blase',
+                    gesamtTipps,
+                    auftrag.art == 'vergleich' ? 2 : 1,
+                    reason: '$lage („${auftrag.satz}“): $gesamtTipps Tipps',
                   );
-                  await tester.tap(marktAntwort(blase.single.$1).hitTestable());
-                  gesamtTipps = 1;
-                  await tester.pump(const Duration(milliseconds: 120));
                 }
 
                 if (gesamtTipps > maxGesamtTipps) maxGesamtTipps = gesamtTipps;
@@ -870,11 +911,7 @@ void main() {
               await legeGierigUeberSchlitten(tester, a.ziel);
               await tippeBezahlen(tester);
             } else {
-              final blase = marktAntworten(
-                tester,
-              ).firstWhere((x) => x.$2 == a.ziel);
-              await tester.tap(marktAntwort(blase.$1).hitTestable());
-              await tester.pump(const Duration(milliseconds: 120));
+              await tippeMarktBlasenAuftrag(tester, a.ziel);
             }
             await tester.pump(lobDauer);
           }
@@ -1301,11 +1338,7 @@ void main() {
                 expect(gelegt.geldTipps + 1, lessThanOrEqualTo(maxTipps));
                 await tippeBezahlen(tester);
               } else {
-                final blase = marktAntworten(
-                  tester,
-                ).firstWhere((x) => x.$2 == a.ziel);
-                await tester.tap(marktAntwort(blase.$1).hitTestable());
-                await tester.pump(const Duration(milliseconds: 120));
+                await tippeMarktBlasenAuftrag(tester, a.ziel);
               }
               expect(find.text(MarktTexte.lob).hitTestable(), findsOneWidget);
               await tester.pump(lobDauer);
@@ -1371,11 +1404,7 @@ void main() {
               await legeGierigUeberSchlitten(tester, a.ziel);
               await tippeBezahlen(tester);
             } else {
-              final blase = marktAntworten(
-                tester,
-              ).firstWhere((x) => x.$2 == a.ziel);
-              await tester.tap(marktAntwort(blase.$1).hitTestable());
-              await tester.pump(const Duration(milliseconds: 120));
+              await tippeMarktBlasenAuftrag(tester, a.ziel);
             }
             expect(find.text(MarktTexte.lob).hitTestable(), findsOneWidget);
             await tester.pump(lobDauer);
@@ -1416,11 +1445,7 @@ void main() {
               expect(gelegt.geldTipps + 1, lessThanOrEqualTo(maxTipps));
               await tippeBezahlen(tester);
             } else {
-              final blase = marktAntworten(
-                tester,
-              ).firstWhere((x) => x.$2 == a.ziel);
-              await tester.tap(marktAntwort(blase.$1).hitTestable());
-              await tester.pump(const Duration(milliseconds: 120));
+              await tippeMarktBlasenAuftrag(tester, a.ziel);
             }
             expect(find.text(MarktTexte.lob).hitTestable(), findsOneWidget);
             await tester.pump(lobDauer);

@@ -66,8 +66,13 @@ void main() {
     r'^Ich nehme (\S+) (.+?) und zahle mit (\d+) €\. Wie viel Wechselgeld '
     r'bekomme ich\?$',
   );
-  final vergleichSatz = RegExp(
-    r'^Welcher Stapel hat mehr Äpfel\? Wie viele mehr\?$',
+  /// Schritt 2 des Stapel-Vergleichs (Issue #7): steht erst nach der Wahl
+  /// des größeren Stapels.
+  final vergleichSatz = RegExp(r'^Wie viele mehr\?$');
+  /// Schritt 1 des Stapel-Vergleichs (Issue #7): nur die Stapel-Frage, keine
+  /// Antwort-Blasen.
+  final vergleichStapelwahlSatz = RegExp(
+    r'^Welcher Stapel hat mehr Äpfel\?$',
   );
   final vielfachSatz = RegExp(
     r'^Ich nehme (\d+) (.+?) für je (\d+) €\. Wie viel kostet das\?$',
@@ -310,9 +315,9 @@ void main() {
       // Vielfach-Kauf: „n Waren für je p €“ – n × p.
       return int.parse(match.group(1)!) * int.parse(match.group(3)!);
     }
-    match = vergleichSatz.firstMatch(satz);
-    if (match != null) {
-      // Stapel-Vergleich: Anzahl auf den Schildern der Stapel, Differenz.
+    if (vergleichSatz.hasMatch(satz) || vergleichStapelwahlSatz.hasMatch(satz)) {
+      // Stapel-Vergleich (Schritt 1 oder 2, Issue #7): Anzahl auf den
+      // Schildern der Stapel, Differenz.
       return int.parse(schildUnter(tester, 'markt-stapel-a')) -
           int.parse(schildUnter(tester, 'markt-stapel-b'));
     }
@@ -399,13 +404,40 @@ void main() {
     await tester.pump(const Duration(milliseconds: 120));
   }
 
+  /// Wählt wie ein Kind in Schritt 1 des Stapel-Vergleichs (Issue #7) den
+  /// größeren Stapel: Anzahlen auf den Schildern der Stapel-Karten lesen und
+  /// die Karte des größeren Stapels antippen – danach steht „Wie viele mehr?“
+  /// mit den Antwort-Blasen (Schritt 2).
+  Future<void> waehleGroesserenStapel(WidgetTester tester) async {
+    expect(
+      inScreen(key('markt-antwort-0')),
+      findsNothing,
+      reason: 'Schritt 1 des Stapel-Vergleichs hat keine Antwort-Blasen (Issue #7)',
+    );
+    final a = int.parse(schildUnter(tester, 'markt-stapel-a'));
+    final b = int.parse(schildUnter(tester, 'markt-stapel-b'));
+    await tester.tap(inScreen(key(a >= b ? 'markt-stapel-a' : 'markt-stapel-b')).hitTestable());
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(
+      vergleichSatz.hasMatch(satzVon(tester)),
+      isTrue,
+      reason: 'Nach der Stapelwahl steht Schritt 2 – gelesen: „${satzVon(tester)}“',
+    );
+  }
+
   /// Löst den aktuellen Auftrag wie ein Kind und lässt das kurze Lob
-  /// verstreichen: Danach steht der nächste Auftrag.
+  /// verstreichen: Danach steht der nächste Auftrag. Beim Stapel-Vergleich
+  /// erst den größeren Stapel wählen (Issue #7), dann die Blase tippen.
   Future<void> loeseAuftrag(WidgetTester tester) async {
-    final satz = satzVon(tester);
+    var satz = satzVon(tester);
+    if (inScreen(key('markt-antwort-0')).evaluate().isEmpty &&
+        vergleichStapelwahlSatz.hasMatch(satz)) {
+      await waehleGroesserenStapel(tester);
+      satz = satzVon(tester);
+    }
     if (vergleichSatz.hasMatch(satz) || teilSatz.hasMatch(satz)) {
-      // Stapel-Vergleich und Teilen: die Antwort-Blase mit dem richtigen
-      // Ergebnis antippen.
+      // Stapel-Vergleich (Schritt 2) und Teilen: die Antwort-Blase mit dem
+      // richtigen Ergebnis antippen.
       final antwort = zielBetragVon(tester, satz);
       var getippt = false;
       for (var i = 0; i < 6 && !getippt; i++) {
@@ -833,7 +865,8 @@ void main() {
               ...preise(tester),
               if (wechselSatz.hasMatch(satz))
                 int.parse(wechselSatz.firstMatch(satz)!.group(3)!),
-              if (vergleichSatz.hasMatch(satz)) ...[
+              if (vergleichSatz.hasMatch(satz) ||
+                  vergleichStapelwahlSatz.hasMatch(satz)) ...[
                 int.parse(schildUnter(tester, 'markt-stapel-a')),
                 int.parse(schildUnter(tester, 'markt-stapel-b')),
               ],
@@ -841,7 +874,10 @@ void main() {
             klasse1Zahlen.addAll(zahlen);
             if (kundenSatz.hasMatch(satz)) klasse1HatKunde = true;
             if (wechselSatz.hasMatch(satz)) klasse1HatWechselgeld = true;
-            if (vergleichSatz.hasMatch(satz)) klasse1HatVergleich = true;
+            if (vergleichSatz.hasMatch(satz) ||
+                vergleichStapelwahlSatz.hasMatch(satz)) {
+              klasse1HatVergleich = true;
+            }
             expect(
               vielfachSatz.hasMatch(satz),
               isFalse,
