@@ -42,10 +42,11 @@ class _SeedRng implements math.Random {
 /// Kindes. Beide Fälle müssen **pixelgleich** sein (gleiche Aufgabe über den
 /// Seed, gleicher Widget-Baum, dieselbe Golden-Datei).
 ///
-/// Seit AP10 liegen die regulären Screen-Goldens je genau einmal in
-/// `test/abnahme/goldens/` (Duell-Arena: `ap7_rechen_duell_*`, Rundenende:
-/// `ap9_rundenende_*`); diese Datei hält ausschließlich den eigenständigen
-/// Verlust-Vergleich aus AP3.
+/// Seit AP10 liegt jeder Screen genau einmal als Golden vor (Duell-Arena:
+/// `ap7_rechen_duell_*` unter `test/abnahme/goldens/`; Rundenende seit
+/// Issue #4: `runden_ende_golden_test.dart` mit `goldens/rundenende_*` hier);
+/// diese Datei hält ausschließlich den eigenständigen Verlust-Vergleich aus
+/// AP3.
 ///
 /// ```sh
 /// flutter test --dart-define=GOLDENS=1 --update-goldens test/golden/duell_golden_test.dart

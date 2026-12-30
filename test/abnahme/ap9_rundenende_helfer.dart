@@ -329,7 +329,10 @@ void pruefeTouchZiele(WidgetTester tester, String wann) {
 ///
 /// [sterne] `null` = keine Sternen-Reihe (Duell: der Spielstand steht in der
 /// Zeile unter dem Titel); [xp]/[muenzen]/[stickerName] `null` = kein
-/// Badge bzw. keine Sticker-Karte (Niederlage im Duell).
+/// Badge bzw. keine Sticker-Karte (Niederlage im Duell). [stickerAsset] ist
+/// die Grafik, die neben [stickerName] stehen muss (Issue #4: Name und Bild
+/// bezeichnen dasselbe Motiv der gewählten Welt) – `null` prüft nur, dass
+/// überhaupt ein Sticker aus `assets/ui/` gezeigt wird.
 Future<void> pruefeRundenEnde(
   WidgetTester tester, {
   required Size groesse,
@@ -339,6 +342,7 @@ Future<void> pruefeRundenEnde(
   required String? xp,
   String? muenzen,
   String? stickerName,
+  String? stickerAsset,
   bool aufstieg = false,
 }) async {
   final mass = '${groesse.width.toInt()}×${groesse.height.toInt()} dp';
@@ -1009,7 +1013,10 @@ Future<void> pruefeRundenEnde(
       was: 'Sticker-Name „$stickerName“',
       familie: 'Fredoka',
       gewicht: FontWeight.w700,
-      groesse: 32,
+      // Seit Issue #4 28 statt 32 (`BilderbuchSchrift.rundenEndeStickerName`,
+      // lib/app_theme.dart): der längste Motiv-Name „Schmuckkästchen“ bleibt
+      // so in den Zielgrößen einzeilig.
+      groesse: 28,
       skala: skala,
       farbe: BilderbuchFarben.ink,
     );
@@ -1044,6 +1051,15 @@ Future<void> pruefeRundenEnde(
           'Die Sticker-Karte zeigt den PNG-Sticker der gewählten Welt aus '
           'assets/ui/ (AP11)',
     );
+    if (stickerAsset != null) {
+      expect(
+        assetVon(tester.widget<Image>(stickerBild)),
+        stickerAsset,
+        reason:
+            'Neben dem Namen „$stickerName“ steht genau die Grafik dieses '
+            'Motivs (Issue #4: Name und Bild zeigen dasselbe Motiv)',
+      );
+    }
     final bildRect = tester.getRect(stickerBild);
     expect(
       bildRect.size,

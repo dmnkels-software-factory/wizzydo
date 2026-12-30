@@ -22,6 +22,7 @@ import 'package:lernolino/ui/sticker/sticker_katalog.dart';
 import 'package:lernolino/ui/sticker/sticker_welt.dart';
 import 'package:lernolino/ui/weltwahl/weltwahl_screen.dart';
 import 'package:lernolino/ui/widgets/skala.dart';
+import 'package:lernolino/welten/sticker_katalog.dart' as welten;
 
 import '../audio_test_doubles.dart';
 import '../golden/golden_helfer.dart';
@@ -336,6 +337,19 @@ void main() {
             'Der neue Sticker „$name“ ist ein Sticker der Welt ${welt.titel}: $asset',
       );
     }
+    // Issue #4: Neben dem Namen steht genau die Grafik des Motivs, das so
+    // heißt – Name und Bild bezeichnen dasselbe Motiv der Welt.
+    final motiv = welten.StickerKatalog.motiveFuer(
+      welt,
+    ).where((m) => m.name == name).toList();
+    expect(motiv, hasLength(1), reason: '${welt.titel}: Ein Motiv heißt „$name“');
+    expect(
+      gezeigt,
+      <String>[motiv.single.assetPfad],
+      reason:
+          'Der neue Sticker „$name“ zeigt die Grafik dieses Motivs '
+          '(${motiv.single.assetPfad}), nicht die eines anderen',
+    );
     final andere = StickerWelt.values.firstWhere((x) => x != welt);
     for (final asset in andere.sticker) {
       expect(
@@ -511,13 +525,13 @@ void main() {
   for (final (name, groesse) in geraete) {
     testWidgets(
       'AP11-2: Erster Start → „Prinzessinnen“ → Schatzsuche spielen → '
-      'Rundenende zahlt „Funkel-Juwel“ als Prinzessinnen-Sticker (Frosch, Slot 5) → '
+      'Rundenende zahlt „Froschkönig“ als Prinzessinnen-Sticker (Frosch, Slot 5) → '
       '„Fertig“ → 15-Slot-Stickerbuch zeigt Frosch in Slot 5 → Lautsprecher lange '
       'drücken → Eltern-Bereich: „Fahrzeuge“ antippen → Ring wechselt, '
       'Stickerbuch zeigt sofort Fahrzeug-Sticker → Neustart → keine Auswahl, '
       'Eltern-Bereich zeigt Fahrzeuge gewählt, Stickerbuch zeigt '
-      'Fahrzeug-Sticker → nächste Schatzsuche zahlt „Sternen-Krone“ als '
-      'Fahrzeug-Sticker ($name dp, echte App)',
+      'Fahrzeug-Sticker → nächste Schatzsuche zahlt „Schiff“ als '
+      'Fahrzeug-Sticker (Slot 6) ($name dp, echte App)',
       (tester) async {
         final store = InMemoryStickerWeltStore();
         final fortschritt = await ersterStart(tester, groesse, store);
@@ -526,10 +540,13 @@ void main() {
         await waehleWelt(tester, StickerWelt.prinzessinnen);
         await oeffneSchatzsuche(tester);
         await spieleSchatzrunde(tester);
+        // Issue #4: Am Rundenende steht der Name des Motivs der Welt (Slot 5
+        // der Prinzessinnen = Frosch → „Froschkönig“), nicht der alte
+        // Spiel-Katalog-Name („Funkel-Juwel“).
         await pruefeStickerImRundenEnde(
           tester,
           StickerWelt.prinzessinnen,
-          'Funkel-Juwel',
+          'Froschkönig',
         );
         expect(
           bilderImRundenEnde(BilderbuchAssets.stickerFrosch),
@@ -692,7 +709,8 @@ void main() {
         );
 
         // Zurück zum Home (Reiter „Spielen“) und die nächste Runde spielen:
-        // Der neue Sticker ist ein Fahrzeug-Sticker.
+        // Der neue Sticker ist ein Fahrzeug-Sticker – der zweite Schatz-Sticker
+        // (Slot 6 der Fahrzeuge = Schiff → „Schiff“).
         await tester.tap(find.byKey(navSpielen).hitTestable());
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
@@ -702,7 +720,7 @@ void main() {
         await pruefeStickerImRundenEnde(
           tester,
           StickerWelt.fahrzeuge,
-          'Sternen-Krone',
+          'Schiff',
         );
         expect(
           bilderImRundenEnde(BilderbuchAssets.stickerEinhorn),
@@ -728,9 +746,9 @@ void main() {
   testWidgets(
     'AP11-2b: Erster Start mit der echten SQLite-Ablage (wie auf dem Gerät): '
     'Weltwahl erscheint → „Fahrzeuge“ antippen → welt_wahl speichert '
-    'fahrzeuge, Home frei → Schatzsuche zahlt „Funkel-Juwel“ als Feuerwehr → '
+    'fahrzeuge, Home frei → Schatzsuche zahlt „Hubschrauber“ als Hubschrauber → '
     'Neustart mit neuem Store-Objekt: keine Auswahl, Eltern-Bereich zeigt '
-    'Fahrzeuge mit Ring, Stickerbuch zeigt den Feuerwehr-Sticker (800x1280 dp, '
+    'Fahrzeuge mit Ring, Stickerbuch zeigt den Hubschrauber-Sticker (800x1280 dp, '
     'echte App)',
     (tester) async {
       final warnungVorher = driftRuntimeOptions.dontWarnAboutMultipleDatabases;
@@ -762,13 +780,14 @@ void main() {
       );
       expect(await start1.weltStore.read(), StickerWelt.fahrzeuge);
 
-      // Schatzsuche spielen: der erste Sticker ist ein Fahrzeug (Slot 5 = Hubschrauber).
+      // Schatzsuche spielen: der erste Sticker ist ein Fahrzeug (Slot 5 =
+      // Hubschrauber) – am Rundenende heißt er „Hubschrauber“ (Issue #4).
       await oeffneSchatzsuche(tester);
       await spieleSchatzrunde(tester);
       await pruefeStickerImRundenEnde(
         tester,
         StickerWelt.fahrzeuge,
-        'Funkel-Juwel',
+        'Hubschrauber',
       );
       expect(
         bilderImRundenEnde(BilderbuchAssets.stickerHubschrauber),

@@ -7,7 +7,6 @@ import 'package:lernolino/games/duell/duell_screen.dart';
 import 'package:lernolino/games/markt/stand_screen.dart';
 import 'package:lernolino/games/schatzsuche/runde.dart';
 import 'package:lernolino/games/schatzsuche/welt.dart';
-import 'package:lernolino/main.dart';
 import 'package:lernolino/progress/progress_state.dart';
 import 'package:lernolino/ui/screens/duel/duell_keys.dart';
 import 'package:lernolino/ui/screens/market/markt_keys.dart';
@@ -27,7 +26,9 @@ import 'ap9_rundenende_helfer.dart';
 /// 2. „Nach einer Runde Mathe-Markt erscheint dasselbe Rundenende.“
 /// 3. „Nach einem Duell erscheint dasselbe Rundenende.“
 /// 4. „Golden-Test für 09_rundenende in 800×1280 und 600×960 ist grün,
-///    kein Überlauf.“
+///    kein Überlauf.“ – seit Issue #4 in der kanonischen Suite
+///    `test/golden/runden_ende_golden_test.dart` (eine Golden-Datei je
+///    Screen, AP10-24a); der hiesige Block AP9-4 ist entfallen.
 /// 5. „Touch-Ziele sind mindestens 72 dp groß.“
 ///
 /// Gespielt wie ein Kind es erlebt: App öffnen (echte App-Wurzel aus
@@ -65,7 +66,9 @@ import 'ap9_rundenende_helfer.dart';
 ///   52 hoch, Fredoka 600/26.
 /// - Sticker-Karte 30 darunter: 420 breit, Radius 30, #FFF6E3, Innenabstand
 ///   20, Sticker-Bild 110, 18 dazwischen; linksbündig „Neuer Sticker“
-///   (Nunito 800/22 Tinte-2) über dem Namen (Fredoka 700/32 Tinte).
+///   (Nunito 800/22 Tinte-2) über dem Namen (Fredoka 700/28 Tinte – seit
+///   Issue #4 28 statt 32, damit der längste Motiv-Name „Schmuckkästchen“
+///   einzeilig bleibt).
 /// - Knöpfe unten (50 außen, 50 unten, Lücke 20): „Nochmal“ (Weiß, Text
 ///   Lila-Dunkel, Kreis-Pfeil davor) und „Fertig →“ (Mint, Pfeil danach),
 ///   96 hoch, Radius 48, Fredoka 700/34, Unterrand 8 (#D9D2F5 bzw. Mint-
@@ -76,10 +79,19 @@ import 'ap9_rundenende_helfer.dart';
 /// Eigenschaften: Ein Knopf ohne sichtbare Füllfarbe, ein Stern ohne Farbe
 /// auf dem Bild widerspricht dem Entwurf. Die Prüfungen des Rundenendes
 /// stehen in `ap9_rundenende_helfer.dart` (`pruefeRundenEnde`).
+///
+/// STAND (Issue #4): Am Rundenende steht neben der Welt-Grafik der Name des
+/// Motivs („Hubschrauber“ neben dem Hubschrauber), nicht mehr der alte
+/// Spiel-Katalog-Name („Funkel-Juwel“). Unter `flutter test` startet die App
+/// ohne eigene Ablage in der Welt Fahrzeuge (`main.dart`): Schatz-Sticker 1
+/// = Slot 5 „Hubschrauber“, Schatz-Sticker 2 = Slot 6 „Schiff“, Markt-Sticker
+/// 1 = Slot 9 „Lastwagen“. Die Pixel-Goldens des Rundenendes liegen seit
+/// Issue #4 in der kanonischen Suite `test/golden/runden_ende_golden_test.dart`
+/// (eine Golden-Datei je Screen, AP10-24a); der frühere Golden-Block AP9-4
+/// dieser Datei ist entfallen, seine Layout-Prüfungen (kein Überlauf, Titel,
+/// Sterne, XP) deckt AP9-1 unverändert ab.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  final goldensAn = goldensAktiv();
 
   /// Logische Portrait-Größen der Zielgeräte (Fire HD 10, Lenovo M10 Plus).
   const kleinGeraet = Size(600, 960);
@@ -702,8 +714,8 @@ void main() {
     testWidgets(
       'AP9-1: App starten → Karte „Schatzsuche“ → sechs Truhen öffnen → '
       'Rundenende 09 (Wizzy jubelt, „Runde geschafft!“, drei Sterne als '
-      'Grafiken, „+8 XP“, Sticker-Karte „Funkel-Juwel“, „Nochmal“/„Fertig →“) → '
-      '„Nochmal“: frische Runde → zweite Runde: „Sternen-Krone“ → „Fertig“ → '
+      'Grafiken, „+8 XP“, Sticker-Karte „Hubschrauber“, „Nochmal“/„Fertig →“) → '
+      '„Nochmal“: frische Runde → zweite Runde: „Schiff“ → „Fertig“ → '
       'Home ($name dp, echte App)',
       (tester) async {
         await ap9StarteApp(tester, groesse);
@@ -729,7 +741,9 @@ void main() {
           titel: 'Runde geschafft!',
           sterne: 3,
           xp: '+8 XP',
-          stickerName: 'Funkel-Juwel',
+          // Welt Fahrzeuge (unter flutter test), Schatz-Sticker 1 = Slot 5.
+          stickerName: 'Hubschrauber',
+          stickerAsset: BilderbuchAssets.stickerHubschrauber,
         );
         // Das Spiel dahinter ist verdeckt: keine Kristalle, kein Band.
         expect(kristallTouch(0).hitTestable(), findsNothing);
@@ -751,7 +765,9 @@ void main() {
           titel: 'Runde geschafft!',
           sterne: 3,
           xp: '+8 XP',
-          stickerName: 'Sternen-Krone',
+          // Zweite Runde: Schatz-Sticker 2 = Slot 6 der Welt Fahrzeuge.
+          stickerName: 'Schiff',
+          stickerAsset: BilderbuchAssets.stickerSchiff,
         );
 
         // „Fertig“ führt zurück zum Home-Screen.
@@ -769,7 +785,7 @@ void main() {
     testWidgets(
       'AP9-2: App starten → Karte „Mathe-Markt“ → fünf Aufträge lösen → '
       'dasselbe Rundenende 09 („Runde geschafft!“, drei Sterne, „+5 XP“, '
-      'Münz-Badge „+7“ mit Münz-Grafik, Sticker-Karte „Glücks-Apfel“) → '
+      'Münz-Badge „+7“ mit Münz-Grafik, Sticker-Karte „Lastwagen“) → '
       '„Nochmal“: frische Runde → zurück → Home mit 27 Münzen '
       '($name dp, echte App)',
       (tester) async {
@@ -791,7 +807,9 @@ void main() {
           sterne: 3,
           xp: '+5 XP',
           muenzen: '+7',
-          stickerName: 'Glücks-Apfel',
+          // Welt Fahrzeuge (unter flutter test), Markt-Sticker 1 = Slot 9.
+          stickerName: 'Lastwagen',
+          stickerAsset: BilderbuchAssets.stickerLastwagen,
         );
         // Das Spiel dahinter ist verdeckt: keine Kasse, kein Satz, kein Geld.
         expect(
@@ -970,49 +988,12 @@ void main() {
     );
   }
 
-  // ---- Kriterium 4: Golden 09_rundenende, beide Größen, kein Überlauf ---
-
-  for (final (name, groesse) in geraete) {
-    testWidgets(
-      'AP9-4: Golden 09_rundenende $name dp (Rundenende der Schatzsuche nach '
-      'der ersten Runde, geseedete Aufgaben, über die echte App) – grün, '
-      'kein Überlauf',
-      (tester) async {
-        await ap9StarteApp(tester, groesse);
-        await oeffneSchatzsuche(tester);
-        await spieleSchatzrunde(tester);
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: 'Kein Überlauf bei $name dp',
-        );
-        expect(ap9RundenEnde().hitTestable(), findsOneWidget);
-        expect(find.text('Runde geschafft!'), findsOneWidget);
-        expect(
-          tester.widget<Text>(imRundenEnde(ap9Key('schatz-xp'))).data,
-          '+8 XP',
-        );
-        expect(
-          imRundenEnde(ap9Bild(BilderbuchAssets.stern)),
-          findsNWidgets(3),
-          reason: 'Drei Sterne als Grafiken',
-        );
-        expect(imRundenEnde(find.text('Funkel-Juwel')), findsOneWidget);
-        await dekodiereBilder(tester);
-
-        // Pixel-Golden (projektweiter Standard: läuft mit GOLDENS=1, Erzeugung
-        // mit `flutter test --dart-define=GOLDENS=1 --update-goldens
-        // test/abnahme/ap9_rundenende_abnahme_test.dart`).
-        if (goldensAn) {
-          await expectLater(
-            find.byType(LernolinoApp),
-            matchesGoldenFile('goldens/ap9_rundenende_$name.png'),
-          );
-        }
-      },
-      timeout: const Timeout(Duration(minutes: 5)),
-    );
-  }
+  // ---- Kriterium 4: Golden 09_rundenende --------------------------------
+  // Seit Issue #4 liegt die Pixel-Golden-Suite des Rundenendes (beide Größen,
+  // beide Welten, Schatzsuche und Mathe-Markt) in der kanonischen Datei
+  // `test/golden/runden_ende_golden_test.dart` – eine Golden-Datei je Screen
+  // (AP10-24a). Der frühere Block AP9-4 hier duplizierte sie; seine
+  // Layout-Prüfungen (kein Überlauf, Titel, Sterne, XP) deckt AP9-1 ab.
 
   // ---- Kriterium 5: Touch-Ziele ≥ 72 dp ----------------------------------
 
@@ -1036,7 +1017,8 @@ void main() {
           sterne: 3,
           xp: '+5 XP',
           muenzen: '+7',
-          stickerName: 'Glücks-Apfel',
+          stickerName: 'Lastwagen',
+          stickerAsset: BilderbuchAssets.stickerLastwagen,
         );
         // Auch beim gedrückten Knopf (er sinkt um den Unterrand) bleibt die
         // Fläche 72 dp; das Loslassen ist der Tap – „Nochmal“ startet frisch.

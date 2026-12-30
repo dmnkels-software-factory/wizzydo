@@ -725,13 +725,22 @@ void main() {
       expect(imRundenEnde(find.text('Neuer Sticker')), findsOneWidget);
       expect(
         tester.widget<Text>(imRundenEnde(key('markt-sticker-name'))).data,
-        'Glücks-Apfel',
+        // Issue #4: Am Rundenende steht der Name des Motivs der gewählten
+        // Welt (unter flutter test: Fahrzeuge, `main.dart`) – Markt-Sticker 1
+        // = Slot 9 „Lastwagen“ – nicht mehr der Spiel-Katalog-Name
+        // „Glücks-Apfel“.
+        'Lastwagen',
         reason: 'Die erste Runde schaltet das erste Motiv frei',
       );
       expect(
-        imRundenEnde(find.text('Neuer Markt-Sticker: Glücks-Apfel')),
+        imRundenEnde(find.text('Neuer Markt-Sticker: Lastwagen')),
         findsNothing,
         reason: 'Die alte Textform ist der Sticker-Karte gewichen (AP9)',
+      );
+      expect(
+        imRundenEnde(find.text('Glücks-Apfel')),
+        findsNothing,
+        reason: 'Der alte Spiel-Katalog-Name steht nicht mehr am Rundenende',
       );
 
       // „Nochmal“: zweite Runde – dasselbe System schaltet das NÄCHSTE
@@ -740,10 +749,23 @@ void main() {
       await spieleRunde(tester);
       expect(
         tester.widget<Text>(imRundenEnde(key('markt-sticker-name'))).data,
-        'Karotten-Bund',
+        // Markt-Sticker 2 = Slot 10 „Bagger“ in der Welt Fahrzeuge.
+        'Bagger',
         reason:
             'Die zweite Runde muss das NÄCHSTE Motiv über dasselbe System '
             'freischalten',
+      );
+      expect(
+        imRundenEnde(find.text('Lastwagen')),
+        findsNothing,
+        reason:
+            'Das Motiv der ersten Runde steht am zweiten Rundenende nicht '
+            'mehr',
+      );
+      expect(
+        imRundenEnde(find.text('Karotten-Bund')),
+        findsNothing,
+        reason: 'Der alte Spiel-Katalog-Name steht nicht mehr am Rundenende',
       );
 
       // „Fertig“ beendet das Spiel und führt zurück zum Home-Screen; dort

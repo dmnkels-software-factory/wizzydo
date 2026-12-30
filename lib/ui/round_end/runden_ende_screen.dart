@@ -6,6 +6,7 @@ import '../../vorlesen/vorlese_meldung.dart';
 import '../../vorlesen/vorlese_steuerung.dart';
 import '../screens/book_complete/buch_voll_feier.dart' show KonfettiMalerei;
 import '../sticker/spiel_sticker_bild.dart';
+import '../sticker/sticker_welt.dart' show StickerWeltScope;
 import '../widgets/badge.dart';
 import '../widgets/bonbon_knopf.dart';
 import '../widgets/hintergrund.dart';
@@ -106,7 +107,10 @@ class _RundenEndeScreenState extends State<RundenEndeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final daten = widget.daten;
+    // Issue #4: Ist eine Sticker-Welt gewählt, kommen Name und Vorlesetext
+    // des neuen Stickers aus dem Motiv, das die Sticker-Karte zeigt – dieselbe
+    // Welt, aus der `SpielStickerBild` die Grafik nimmt (über dem Navigator).
+    final daten = widget.daten.inWelt(StickerWeltScope.weltVon(context));
     final animiert = _animiert;
     return LayoutBuilder(
       builder: (context, constraints) {

@@ -113,7 +113,11 @@ Aufstiegs-Karte. In Schatzsuche und Mathe-Markt erscheint die Karte
 „Neuer Sticker“ seit Issue #89 AP2 nur, wenn die Runde wirklich ein neues
 Motiv freigeschaltet hat (Runden 1–4); ab der 5. Runde bleiben alle vier
 Motive im Album und das Rundenende zeigt Sterne, XP und Münzen ohne
-Sticker-Karte. Seit AP2 werden alle Aufträge, Sprechblasen und Hinweise
+Sticker-Karte. Seit Issue #4 (AP1) zeigt die Sticker-Karte in der gewählten
+Sammelwelt den Namen des Motivs, das sie auch zeigt – „Froschkönig“ neben dem
+Frosch, „Hubschrauber“ neben dem Hubschrauber –, und der Vorlesetext nennt
+diesen Namen; ohne gewählte Welt bleibt der Name des Spiel-Katalogs. Seit AP2
+werden alle Aufträge, Sprechblasen und Hinweise
 beim Anzeigen automatisch vorgelesen – über die Sprachausgabe des Geräts
 (deutsche Stimme, ohne Internet): Wizys Begrüßung und Sätze, die Aufgaben
 der drei Mathe-Spiele, Funkis Blase im Duell, die Hinweise nach einem Fehler,
@@ -345,9 +349,12 @@ Icon inkl. Originalpfade, Rename `Wizzydo` / `de.wizzydo.prototype`,
 Sound-Dateien, Offline-Assets, Manifest-Verträge, Signaturzustand und Größenbudget)
 laufen im Bau-Schritt über die Factory-Prüfungen (`apk/minsdk`, `apk/icon`)
 sowie `dart run tool/verify_apk.dart`. Doppelte Pixel-Goldens desselben Screens
-sind zusammengelegt: Jeder Screen hat genau eine kanonische Golden-Suite unter
-`test/abnahme/goldens/`, dazu liegt in `test/golden/duell_golden_test.dart` der
-AP3-Verlustvergleich (`duell_rundenverlust`). Text-Prüfungen von `README.md`,
+sind zusammengelegt: Jeder Screen hat genau eine kanonische Golden-Suite –
+die meisten unter `test/abnahme/goldens/`, das Rundenende seit Issue #4 in
+`test/golden/runden_ende_golden_test.dart` (`goldens/rundenende_*`, beide
+Welten × Schatz/Markt × beide Größen); dazu liegt in
+`test/golden/duell_golden_test.dart` der AP3-Verlustvergleich
+(`duell_rundenverlust`). Text-Prüfungen von `README.md`,
 `pubspec.yaml` und `build.gradle.kts` sind auf echte Wachtests reduziert
 (Datenschutz-Wachtest in `test/fehlerberichte/datenschutz_wachtest_test.dart`,
 Testsuite-Wachtest in `test/testsuite_wachtest_test.dart`).
@@ -455,7 +462,9 @@ lib/welten/                    Sticker-Welten-Kern (Issue #38 AP1/AP4): sticker_
                                `StickerWeltStore`, `InMemoryStickerWeltStore`), sticker_katalog.dart
                                (`StickerMotiv`, `StickerKatalog` mit je 15 Motiven in Slot-Reihenfolge
                                0–14 für Prinzessinnen und Fahrzeuge sowie Wahl-Vorschaubildern; seit
-                               Issue #89 AP1 `freigeschalteterSlotFuerDuellUrkunde`: der Slot, den eine
+                               Issue #4 trägt jedes Motiv einen Anzeigenamen `name`, je Welt aus
+                               `prinzessinnenNamen`/`fahrzeugeNamen` seinem `schluessel` zugeordnet;
+                               seit Issue #89 AP1 `freigeschalteterSlotFuerDuellUrkunde`: der Slot, den eine
                                Duell-Urkunde bei gegebenem Stand wirklich freischaltet – feste Slots
                                13/14, sonst der nächste fehlende),
                                welt_zustand.dart (`WeltZustand` als `ChangeNotifier` für Start-Laden,
@@ -618,9 +627,12 @@ lib/ui/round_end/              Gemeinsames Rundenende 09_rundenende (AP9a): roun
                                aus `freigeschaltetVor`; seit Issue #89 AP2 entscheiden die Fabriken
                                `schatzsuche`/`markt` über `neuerSticker`, ob es eine Sticker-Karte
                                gibt – `false` lässt sie weg und nennt keinen Sticker im
-                               Vorlese-Text), runden_ende_screen.dart (RundenEndeScreen:
+                               Vorlese-Text; seit Issue #4 liefert `inWelt(welt)` Name und
+                               Vorlesetext des neuen Stickers aus dem Motiv der gewählten Welt, ohne
+                               Welt unverändert), runden_ende_screen.dart (RundenEndeScreen:
                                bg_wiese, Konfetti, Kopfleiste, jubelnder Wizzy, Karte mit Sternen,
-                               XP-/Münz-Badge, Sticker- bzw. Aufstiegs-Karte, „Nochmal“/„Fertig →“)
+                               XP-/Münz-Badge, Sticker- bzw. Aufstiegs-Karte, „Nochmal“/„Fertig →“;
+                               liest die Welt aus dem `StickerWeltScope`)
 lib/ui/screens/duel/           Rechen-Duell 07_rechen_duell (AP7a): duell_keys.dart (bestehende Keys
                                + Texte, seit dem Trost-Auftrag `funkiSchneller` als Text und Key
                                `duell-funki-schneller`), liga_badge.dart, spieler_karte.dart,
@@ -951,14 +963,20 @@ test/ui/                       Tests des Bilderbuch-Stils (AP1a/AP2b/AP3a/AP4): 
                                (runden_ende_neuer_sticker_test, Issue #89 AP2: Regression durch
                                den echten Markt- und Schatzsuche-Screen – bei 4/4 Motiven kein
                                Hinweis, Sterne/XP/Münzen und kein neuer Welt-Slot; 4. und 1. Runde
-                               zeigen den Hinweis mit dem neuen Motiv)
+                               zeigen den Hinweis mit dem neuen Motiv), Motiv-Name am Rundenende
+                               (runden_ende_in_welt_test, Issue #4: Namen je Schlüssel im Katalog,
+                               Name/Bild/Vorlesetext aus einem Motiv in beiden Welten, ohne Welt
+                               der Katalog-Name, längste Namen einzeilig in drei Größen; schreibt
+                               die Bildschirmfotos `build/abnahme-bilder/issue4-rundenende-*.png`)
 test/golden/                   Gemeinsamer Golden-Helfer (`golden_helfer.dart`: Schriften laden,
-                               Bilder dekodieren, Konfetti zur Ruhe bringen) sowie seit AP10
-                               ausschließlich der eigenständige AP3-Verlustvergleich
+                               Bilder dekodieren, Konfetti zur Ruhe bringen), der AP3-Verlustvergleich
                                (`duell_golden_test.dart` / `goldens/duell_rundenverlust_*.png`:
-                               Time-out vs. falsche Antwort pixelgleich). Alle doppelten Screen-
-                               Goldens wurden entfernt; jeder Screen hat genau eine kanonische
-                               Golden-Suite unter `test/abnahme/goldens/`
+                               Time-out vs. falsche Antwort pixelgleich) und seit Issue #4 die
+                               kanonische Rundenende-Suite (`runden_ende_golden_test.dart` /
+                               `goldens/rundenende_<welt>_<spiel>_<größe>.png`: Motiv-Name neben
+                               genau seiner Grafik, 8 Bilder; Inhaltsprüfungen immer, Pixel-Vergleich
+                               nur mit GOLDENS=1). Alle doppelten Screen-Goldens wurden entfernt;
+                               jeder Screen hat genau eine kanonische Golden-Suite
 test/fehlerberichte/           Tests der Fehlerberichte (AP1/AP6): Entscheidungsfunktion
                                (`fehlerberichte_test.dart`, `fehlerberichte_konfiguration_test.dart`
                                inkl. Release-Trennung `test` vs. `produktion`), Optionskonfiguration
@@ -1129,9 +1147,10 @@ Die folgenden `--dart-define`s sind reine Entwicklungs-Schalter (optional):
 - `GENERATE_ASSETS` – Sticker-PNGs neu erzeugen; die Puzzle-Motive sind
   Owner-Bilder und werden nicht generiert (siehe unten)
 - `GOLDENS` – opt-in Pixel-Goldens (seit AP10 zusammengelegt: je genau eine
-  kanonische Golden-Suite je Screen unter `test/abnahme/goldens/` in beiden
-  Zielgrößen 600×960/800×1280 dp sowie `test/golden/duell_golden_test.dart`
-  für den AP3-Rundenverlust-Vergleich; lokal, plattformabhängig). Ohne Opt-in
+  kanonische Golden-Suite je Screen, meist unter `test/abnahme/goldens/`, in
+  beiden Zielgrößen 600×960/800×1280 dp; dazu `test/golden/duell_golden_test.dart`
+  für den AP3-Rundenverlust-Vergleich und `test/golden/runden_ende_golden_test.dart`
+  für das Rundenende in beiden Welten; lokal, plattformabhängig). Ohne Opt-in
   laufen nur die immer aktiven Struktur-, Layout- und Pixelgleichheits-Checks.
   Nach einer gewollten Bild-Änderung neu erzeugen:
   `flutter test --dart-define=GOLDENS=1 --update-goldens <testdatei>` – ohne
@@ -1359,6 +1378,74 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP1 – Rundenende: Sticker-Name, Vorlesetext und Bild zeigen dasselbe
+  Motiv** (29.12.2026, Issue #4 „Rundenende: Sticker-Name passt nicht zum
+  Bild (‚Glücks-Apfel‘ zeigt einen Lastwagen)“): Am Rundenende von
+  Schatzsuche und Mathe-Markt kommt der Name des neuen Stickers nicht mehr aus
+  dem alten Spiel-Katalog, sondern aus dem Motiv der gewählten Sammelwelt, das
+  die Karte ohnehin zeigt. `StickerMotiv` (`lib/welten/sticker_katalog.dart`)
+  trägt dafür `final String name`; je Welt steht eine `const Map<String,
+  String>` von `schluessel` → Anzeigename (`StickerKatalog.prinzessinnenNamen`,
+  `fahrzeugeNamen`, 15 Einträge, Paarung über den Schlüssel, nicht über die
+  Listenposition – `schuh` → „Glasschuh“, `frosch` → „Froschkönig“,
+  `feuerwehr` → „Feuerwehrauto“ …), aus der die Motiv-Listen beim Aufbau
+  benannt werden. `RundenEndeViewData.inWelt(welt)` (`lib/ui/round_end/
+  round_end_view_data.dart`) liefert Name und Vorlesetext aus dem Motiv, dessen
+  Grafik `StickerKatalog.stickerFuer(art, index, welt)` liefert – dieselbe
+  Quelle wie das Bild (`SpielStickerBild`); `runden_ende_screen.dart` liest
+  die Welt dazu aus dem `StickerWeltScope`. Ohne gewählte Welt bleibt alles
+  beim Spiel-Katalog-Namen (K3); die Duell-Urkunden des Aufstiegs sind
+  unverändert (Issue #89 AP1). Einzige Maß-Änderung, über `lib/app_theme.dart`
+  wie vom Entwurf vorgesehen: `BilderbuchSchrift.rundenEndeStickerName` von
+  Fredoka 700/32 auf 700/28, weil „Schmuckkästchen“ bei 32 neben dem 110 breiten
+  Bild in der 420 breiten Sticker-Karte umbricht (zwei Zeilen auf 1280×800,
+  800×1280 und 600×960); bei 28 passt es einzeilig. Keine neuen Pakete. Test
+  zuerst (rot gegen den alten Stand), nach der Änderung grün: neu
+  `test/ui/runden_ende_in_welt_test.dart` (68 Tests: K2 – alle 15 Motive je
+  Welt mit dem Namen ihres Schlüssels (Paarung, nicht Listenposition), Schatz-
+  und Markt-Sticker 1–4 und die Namens-Maps; K1 – beide Welten × Schatz/Markt ×
+  Sticker 1–4 im Screen: angezeigter Name = `name` des Motivs der
+  `stickerFuer`-Grafik, Bild-Asset = der desselben Motivs, Vorlesetext enthält
+  den Namen und keinen alten Katalog-Namen, dazu Weltwechsel im selben Baum,
+  der Fall „Glücks-Apfel zeigt einen Lastwagen“ und dieselbe Prüfung am Modell
+  `inWelt`; K3 – ohne Scope und im Scope ohne Welt Katalog-Name und -Text mit
+  gemaltem Emblem, `inWelt(null)` unverändert, Duell-Aufstieg mit Welt
+  unverändert (Urkunde „Bronze-Urkunde“, Slot 14); Layout – Schmuckkästchen,
+  Feuerwehrauto, Zauberspiegel, Krankenwagen und Froschkönig einzeilig ohne
+  Überlauf auf 1280×800 (1920×1200 @1,5), 800×1280 und 600×960; sechs
+  Bildschirmfotos nach `build/abnahme-bilder/issue4-rundenende-*.png`, mit
+  Fredoka/Nunito geladen – gesichtet: „Lastwagen“ neben dem Lastwagen,
+  „Schmuckkästchen“ einzeilig, Karte sonst wie zuvor). Kanonische Goldens des
+  Rundenendes seit Issue #4 in `test/golden/runden_ende_golden_test.dart`
+  (8 Tests, beide Welten × Schatz/Markt × 800×1280/600×960;
+  `goldens/rundenende_<welt>_<spiel>_<größe>.png`: Name, Asset und kein
+  Überlauf werden immer geprüft, der Pixel-Vergleich nur mit
+  `--dart-define=GOLDENS=1`; neu erzeugt und gesichtet – „Hubschrauber“ neben
+  dem Hubschrauber, „Teeparty“ neben der Teekanne, „Lastwagen“ neben dem
+  Lastwagen, Aufbau wie zuvor) – damit die einzige Golden-Suite des
+  Rundenendes: Die Rolle Test hat die alte ap9-Golden-Prüfung (AP9-4) und ihre
+  zwei Bilder (`ap9_rundenende_*.png`, noch „Funkel-Juwel“ neben dem
+  Hubschrauber) entfernt; AP10-24a und Testsuite-Wachtest sind grün. Abnahme
+  der Rolle Test: neu `test/abnahme/issue4_ap1_rundenende_motiv_abnahme_test.dart`
+  (31 Tests über die echte App – Erster Start → Weltwahl → Schatzsuche →
+  Rundenende → „Fertig“ → Mathe-Markt in beiden Welten, dazu alle acht
+  Schatz-/Markt-Sticker am Screen: Name = `name` des Motivs, Bild-Asset = das
+  desselben Motivs, aufgezeichneter Vorlesetext enthält den Namen, kein
+  Katalog-Name; ohne Welt Katalog-Name; 6 Bildschirmfotos
+  `build/abnahme-bilder/issue4-ap1-*.png`); an die Motiv-Namen angepasst:
+  `ap9_rundenende_abnahme_test.dart` (mit `ap9_rundenende_helfer.dart`:
+  Schriftgröße 28, Parameter `stickerAsset` für die Name↔Bild-Prüfung) und
+  `ap11_sticker_welt_abnahme_test.dart` (zusammen 15 Tests grün) sowie
+  `ap89_ap2_neuer_sticker_abnahme_test.dart` (12 Tests; vierter Sticker
+  „Schwan“/„Kran“ bzw. „Schloss“/„Rennauto“). Ebenfalls auf die Motiv-Namen
+  gestellt – unter `flutter test` gilt in der echten App die Welt Fahrzeuge –
+  sind `n10_schatzsuche_abnahme_test.dart` (N10-4: die zweite Schatz-Runde
+  zeigt „Schiff“, Slot 6, statt „Sternen-Krone“) und
+  `n11_markt_abnahme_test.dart` (N11-4: „Lastwagen“ und „Bagger“, Slot 9 und
+  10, statt „Glücks-Apfel“/„Karotten-Bund“); beide prüfen zusätzlich, dass am
+  zweiten Rundenende weder der Name der ersten Runde noch der alte
+  Spiel-Katalog-Name steht. `flutter analyze` ohne Befund, `flutter test` über
+  die ganze Suite 1828/1828 grün (2 übersprungen).
 - **AP1 – Zurück-Geste führt zur Startseite** (29.12.2026, Issue #3 „Puzzle:
   Zurück-Geste beendet die App“): Die Android-Zurück-Geste beendet die App nur
   noch auf der Startseite; im Puzzle und im Stickerbuch führt sie zur
