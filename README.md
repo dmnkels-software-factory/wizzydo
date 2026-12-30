@@ -1404,9 +1404,35 @@ Owner es umbenennt (bestehende Links leiten um).
   überlebt das Neuladen – nach `ProgressController.onPuzzleSolved()` mit
   `DriftProgressStore.datei(...)` zeigt ein frischer Store und Controller auf
   derselben Datei weiter 1 bzw. 25, alle übrigen Felder (Münzen, Liga, Klasse)
-  ebenfalls. Die Abnahmetests unter `test/abnahme/` und ihre Goldens
-  (`ap2_puzzle_geschafft_*.png`) gehören der Rolle Test und stehen noch auf
-  dem alten Stand (Badge „+10 Punkte“, Stern-Pille ohne den Stern des Puzzles).
+  ebenfalls. Die Abnahmetests der Rolle Test stehen auf dem neuen Verhalten
+  (angepasst, nicht abgeschwächt):
+  `test/abnahme/ap2_puzzle_abnahme_test.dart` („+10 Punkte“ → `findsNothing`,
+  dafür genau ein `BilderbuchBadge` „+1“ mit Stern und die Stern-Pille mit dem
+  neuen Stand in der Belohnung – 0 → 1 im frischen Start, 24 → 25 im
+  Entwurfs-Stand –, nach „Weiter“ bleibt der Stern),
+  `test/abnahme/puzzle_fortschrittserhalt_abnahme_test.dart` (XP je Puzzle
+  genau +1: 22 → 23, 37 → 38, übrige Felder unverändert),
+  `test/abnahme/progress_uebergaenge_abnahme_test.dart` (XP-Summe um den
+  Stern des Puzzles ergänzt),
+  `test/abnahme/ap87_ap1_k4_beschaedigte_datei_abnahme_test.dart` (Stern-Pille
+  nach Neustart 1 statt 0),
+  `test/abnahme/ap87_ap3_k5_zweite_sicherung_abnahme_test.dart` (nach drei
+  Puzzles Stern-Pille 3 statt 0) und
+  `test/abnahme/ap37_ap1_fortschritt_persistenz_abnahme_test.dart` (je 1 Stern
+  pro Puzzle, gespeicherter `xp` 10 nach Neustart und Taskkill); die beiden
+  Goldens `test/abnahme/goldens/ap2_puzzle_geschafft_600x960.png` und
+  `…_800x1280.png` neu erzeugt und angesehen (nur „+1“ mittig, Stern-Pille 25,
+  keine Lücke), `ap2_puzzle_*.png` byte-identisch. Für die Sichtprüfung (A5)
+  schreibt `ap2_puzzle_abnahme_test.dart` (AP2-2a, echte App, frischer Start)
+  das ruhende Belohnungsfenster nach `build/abnahme-bilder/
+  ap1-00-puzzle-geschafft-600x960.png` und `…-800x1280.png` – angesehen:
+  „+1“ mit Stern steht allein und mittig zwischen Zeile und „Weiter“, keine
+  Lücke, nichts verschoben, Stern-Pille 0 → 1. Die Schritt-Nummer 00 stellt
+  die Bilder vor die `ap1-0*`-Bilder der früheren Pakete, weil die
+  Sichtprüfung nur die alphabetisch ersten `ap1-*`-Bilder zeigt (die bisherige
+  Aufnahme `ap2-belohnung-*` kam dort aus diesem Grund nie an).
+  `flutter analyze` ohne Befund, `flutter test` über die ganze Suite
+  1834/1834 grün (2 übersprungen).
 
 - **AP1 – Rundenende: Sticker-Name, Vorlesetext und Bild zeigen dasselbe
   Motiv** (29.12.2026, Issue #4 „Rundenende: Sticker-Name passt nicht zum
