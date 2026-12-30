@@ -45,12 +45,14 @@ import 'szenarien.dart';
 /// Sprechblase (Waren und Geldbeträge in Lila-Dunkel hervorgehoben), die
 /// Tisch-Karte „Auf dem Tisch“ mit dem gelegten Spielgeld (Münzen und
 /// Scheine) und der Summe, der Geld-Schlitten mit den Scheinen und
-/// Münzen der Kasse und unten die Knöpfe „Zurück“ und „Bezahlen“. Beim
-/// Stapel-Vergleich und beim Teilen stehen statt Tisch, Schlitten und Knöpfen
-/// Antwort-Blasen unter der Sprechblase.
+/// Münzen der Kasse und unten der grüne Knopf – „Bezahlen“, wenn das Kind
+/// bezahlt, „Fertig“, wenn es Wechselgeld herausgibt (Issue 6 AP1; der
+/// frühere „Zurück“-Knopf ist weg, sein Key [MarktKeys.zuruecklegen] bleibt).
+/// Beim Stapel-Vergleich und beim Teilen stehen statt Tisch, Schlitten und
+/// Knöpfen Antwort-Blasen unter der Sprechblase.
 ///
 /// Jeder Tipp auf ein Geldstück legt es auf den Tisch (die Summe wächst
-/// sichtbar), „Zurück“ räumt ab, die Kasse prüft den Betrag erst auf Druck.
+/// sichtbar), die Kasse prüft den Betrag erst auf Druck.
 /// **Kein Zeitdruck** (Kriterium N11-3): [MarktRunde.tick] treibt
 /// ausschließlich das kurze Lob nach einem gelösten Auftrag an – Wizzy
 /// jubelt, „Super! Die Kasse klingelt!“ steht in der Blase, der Tisch glüht
@@ -368,11 +370,6 @@ class _MarktScreenState extends State<MarktScreen>
     _audio?.snap();
   }
 
-  void _zuruecklegen() {
-    _banner.beenden();
-    _runde?.zuruecklegen();
-  }
-
   void _bezahlen() {
     final runde = _runde;
     if (runde == null || runde.phase != MarktRundenPhase.einkauf) return;
@@ -598,7 +595,7 @@ class _MarktScreenState extends State<MarktScreen>
                 const Spacer(),
                 _KnopfReihe(
                   skala: skala,
-                  onZurueck: _zuruecklegen,
+                  text: gruenknopfText(auftrag!.art),
                   onBezahlen: _bezahlen,
                   wobble: _knopfWobble,
                 ),
@@ -658,22 +655,32 @@ class _MarktScreenState extends State<MarktScreen>
   }
 }
 
-/// Knöpfe „Zurück“ (weiß, Bogen-Pfeil, 1 Teil) und „Bezahlen“ (Mint, Haken,
-/// 1,6 Teile): 20 zwischen ihnen, 34 außen, 40 unten, 96 hoch (Touch-Ziel
-/// nie unter 72 dp). Die Keys [MarktKeys.zuruecklegen] und [MarktKeys.bezahlen]
-/// liegen auf den Knöpfen (bestehende Tests bleiben stabil). Der
-/// „Bezahlen“-Knopf wackelt kurz bei einem Hinweis bei leerem Tisch (Issue
-/// 86, [wobble]; 0 = Ruhe).
+/// Text des grünen Knopfs je Auftragsart (Issue 6 AP1): „Fertig“, wenn das
+/// Kind als Verkäufer Wechselgeld herausgibt („Wie viel Wechselgeld bekomme
+/// ich?“ – dort kassiert es nicht), sonst „Bezahlen“. Reine Funktion, kein
+/// Zustand.
+String gruenknopfText(MarktAuftragArt art) =>
+    art == MarktAuftragArt.verkaeufer ? MarktTexte.fertig : MarktTexte.bezahlen;
+
+/// Der grüne Knopf der Kasse (Mint, Haken, [text] nach [gruenknopfText]): 34
+/// außen, 40 unten, 96 hoch (Touch-Ziel nie unter 72 dp). Seit Issue 6 steht
+/// er allein mittig und behält seine Breite aus dem früheren Zwei-Knopf-
+/// Layout („Zurück“ : „Bezahlen“ = 1 : 1,6 – also 8 von 13 Teilen der
+/// Innenbreite, je 2,5 Teile Luft links und rechts). Der Key [MarktKeys.bezahlen]
+/// liegt weiterhin auf dem Knopf (bestehende Tests bleiben stabil); der frühere
+/// „Zurück“-Knopf ist weg, [MarktKeys.zuruecklegen] bleibt als Konstante. Der
+/// Knopf wackelt kurz bei einem Hinweis bei leerem Tisch (Issue 86, [wobble];
+/// 0 = Ruhe).
 class _KnopfReihe extends StatelessWidget {
   const _KnopfReihe({
     required this.skala,
-    required this.onZurueck,
+    required this.text,
     required this.onBezahlen,
     required this.wobble,
   });
 
   final double skala;
-  final VoidCallback onZurueck;
+  final String text;
   final VoidCallback onBezahlen;
   final Animation<double> wobble;
 
@@ -688,20 +695,9 @@ class _KnopfReihe extends StatelessWidget {
       ),
       child: Row(
         children: [
+          const Spacer(flex: 5),
           Expanded(
-            flex: 5,
-            child: BonbonKnopf(
-              key: MarktKeys.zuruecklegen,
-              id: 'markt-zuruecklegen',
-              label: MarktTexte.zuruecklegen,
-              icon: Icons.undo,
-              farbe: BonbonFarbe.weiss,
-              onTap: onZurueck,
-            ),
-          ),
-          SizedBox(width: BilderbuchMasse.marktKnopfGap * skala),
-          Expanded(
-            flex: 8,
+            flex: 16,
             child: AnimatedBuilder(
               animation: wobble,
               builder: (context, child) {
@@ -726,13 +722,14 @@ class _KnopfReihe extends StatelessWidget {
               child: BonbonKnopf(
                 key: MarktKeys.bezahlen,
                 id: 'markt-bezahlen',
-                label: MarktTexte.bezahlen,
+                label: text,
                 icon: Icons.check,
                 farbe: BonbonFarbe.mint,
                 onTap: onBezahlen,
               ),
             ),
           ),
+          const Spacer(flex: 5),
         ],
       ),
     );

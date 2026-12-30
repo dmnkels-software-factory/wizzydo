@@ -1205,7 +1205,8 @@ void main() {
         expect(
           runde.restZeit,
           closeTo(fenster, 0.001),
-          reason: 'Nach dem Vorlesen läuft das Zeitfenster (26 s) ab und '
+          reason:
+              'Nach dem Vorlesen läuft das Zeitfenster (26 s) ab und '
               'startet neu',
         );
         expect(
@@ -1305,13 +1306,12 @@ void main() {
           reason: 'Die Beschriftung „Auf dem Tisch“ wird nicht vorgelesen',
         );
 
-        // Der Hinweis ist weg – sein Text gilt nicht mehr als vorgelesen.
-        // „Zurück“ räumt ab (schweigt ebenfalls) …
-        await tester.tap(find.byKey(MarktKeys.zuruecklegen).hitTestable());
-        await tester.pump(const Duration(milliseconds: 150));
+        // Der Hinweis ist weg – sein Text gilt nicht mehr als vorgelesen
+        // (Issue 6: Ein „Zurück“-Knopf, der abräumte, gibt es nicht mehr;
+        // das Kind legt einfach weiter).
         expect(vorleser.gesprochen.sublist(start), isEmpty);
 
-        // … der nächste falsche Betrag bringt den Hinweis zurück: Er wird
+        // Der nächste falsche Betrag bringt den Hinweis zurück: Er wird
         // erneut vorgelesen (ein anderer falscher Betrag – derselbe zählt
         // seit Issue 86 nicht erneut und zeigte nur das Banner).
         await spiel.tippeStueck(tester, 20);

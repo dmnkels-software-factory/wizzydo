@@ -1380,6 +1380,61 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP1 – Knopf-Texte im Mathe-Markt passen zur Aufgabe** (30.12.2026,
+  Issue #6 „Mathe-Markt: Knöpfe unklar (‚Bezahlen‘ beim Wechselgeld,
+  ‚Zurück‘ nimmt Geld weg), kein Fortschritt“): Der grüne Knopf der Kasse
+  heißt jetzt, was er tut – „Fertig“, wenn das Kind als Verkäufer
+  Wechselgeld herausgibt („Wie viel Wechselgeld bekomme ich?“), sonst
+  „Bezahlen“. Die Wahl trifft die reine Funktion `gruenknopfText(art)` in
+  `lib/games/markt/stand_screen.dart` („Fertig“ nur bei
+  `MarktAuftragArt.verkaeufer`); die Texte stehen in `MarktTexte`
+  (`lib/ui/screens/market/markt_keys.dart`): `fertig` neu, `zuruecklegen`
+  entfernt. Der Knopf „Zurück“ ist weg – er legte das Geld vom Tisch zurück
+  in den Schlitten, ohne dass das Kind das verstand; sein Key
+  `MarktKeys.zuruecklegen` (`markt-zuruecklegen`) bleibt unverändert, kein
+  Widget der App trägt ihn mehr. In der Knopfzeile steht der grüne Knopf
+  allein mittig und behält seine Breite aus dem früheren Zwei-Knopf-Layout
+  (8 von 13 Teilen der Innenbreite, 34 außen, 40 unten, 96 hoch; flexible
+  5 : 16 : 5). Keine neuen Pakete, keine Änderung an `lib/app_theme.dart`,
+  an der Spiel-Logik oder an anderen Screens. Die Fortschritts-Pille
+  „Kunde x von n“ (AP2) ist nicht Teil dieses Pakets.
+  Tests auf das neue Verhalten umgestellt: `test/markt/stand_screen_test.dart`
+  („Zurück“-Erwartungen → `findsNothing`, Knopf mittig; Tisch leeren über
+  `MarktRunde.zuruecklegen()` statt Knopf; `bezahleRichtig` legt nur noch
+  den fehlenden Betrag auf eine schon liegende Summe; die UI-Standard-Tests
+  laufen jetzt wirklich in 800 × 1280 dp – `pumpe(groesse:)` überschrieb
+  vorher die Größe), `test/markt/klasse4_markt_test.dart` und
+  `test/vorlesen/vorlesen_test.dart` (ohne „Zurück“-Schritt weitergelegt).
+  Neu `test/abnahme/markt_knopftexte_test.dart` (zuerst gegen den alten Stand
+  rot, 4 Tests, Marktstand mit injizierter Runde, 600 × 960 dp): Klasse 4 –
+  jede der fünf Auftragsarten nacheinander gelöst (`debugLoeseAuftrag`, Lob
+  über den Ticker): Kunde und Vielfach-Kauf „Bezahlen“, Verkäufer „Fertig“,
+  Vergleich und Teilen ohne grünen Knopf, nirgends „Zurück“ als Text, Key
+  oder Bogen-Pfeil, kein Überlauf; Einstiegsstufe – Zählen ohne Knopf,
+  Kunde „Bezahlen“; der grüne Knopf steht mittig, ist ≥ 72 dp hoch, endet
+  40 dp über dem Rand und behält seine Breite; `MarktKeys.zuruecklegen` ist
+  weiter `ValueKey<String>('markt-zuruecklegen')`. Der Test schreibt die
+  Bildschirmfotos `build/abnahme-bilder/issue6-ap1-markt-kunde-bezahlen-600x960.png`
+  und `…-verkaeufer-fertig-600x960.png` (angesehen: grüner Knopf allein
+  mittig, „Bezahlen“ beim Kunden, „Fertig“ beim Wechselgeld, kein „Zurück“).
+  Die Goldens `test/abnahme/goldens/ap6_mathe_markt_600x960.png` und
+  `…_800x1280.png` neu erzeugt (`flutter test --dart-define=GOLDENS=1
+  --update-goldens test/abnahme/ap6_mathe_markt_abnahme_test.dart
+  --plain-name „AP6-3: Golden“`) und angesehen. `flutter analyze` ohne
+  Befund. `flutter test` über die ganze Suite bis auf die sieben
+  Abnahme-Dateien, die noch den „Zurück“-Knopf festschreiben und an die
+  Rolle Test übergeben sind (`ap6_mathe_markt`, `n11_markt`, `muenzen`,
+  `markt_mehrfach_tipps`, `ap37_ap2_vorlesen`, `ap37_ap5_lernstand`,
+  `ap37_ap9_markt_klasse4`): 1760 grün, 2 übersprungen. Fällt
+  `ap6_mathe_markt_abnahme_test.dart` ganz aus der Suite, meldet der
+  Struktur-Wachtest AP10-24a (`ap37_ap10_testsuite_abnahme_test.dart`) den
+  Markt-Golden als unabgedeckt – die Datei trägt die einzige Golden-Referenz
+  des Markts (AP6-3) und muss deshalb von Test in place umgestellt werden,
+  nicht entfernt. Mit dem Wegfall von
+  „Zurück“ gibt es im Markt keine Möglichkeit mehr, gelegtes Geld
+  zurückzunehmen (Issue #6, vom Owner so festgelegt); falsche Beträge unter
+  dem Ziel korrigiert das Kind durch Weiterlegen.
+
 - **AP1 – Stern-Zähler nach Puzzle erhöhen und Punkte-Badge entfernen**
   (30.12.2026, Issue #5 „Puzzle-Belohnung verspricht ‚+1 Stern, +10 Punkte’,
   die Zähler bleiben gleich“): Was die Belohnung nennt, erscheint jetzt im

@@ -64,13 +64,15 @@ void main() {
       find.descendant(of: find.byKey(schluessel), matching: find.text(text));
 
   /// Tippt den Geldschlitten so, wie ein Kind bezahlt: Stücke antippen, bis
-  /// die sichtbare Summe den Zielbetrag trifft, dann die Kasse drücken.
+  /// die sichtbare Summe den Zielbetrag trifft, dann die Kasse drücken. Liegt
+  /// schon Geld auf dem Tisch (Issue 6: ohne „Zurück“-Knopf bleibt es liegen),
+  /// legt das Kind nur die fehlenden Stücke dazu.
   Future<void> bezahleRichtig(WidgetTester tester, MarktRunde runde) async {
     final ziel = runde.auftrag!.zielBetrag;
     final werte =
         runde.kasse.geldStuecke.map((s) => (s.wert, s.istSchein)).toList()
           ..sort((a, b) => b.$1.compareTo(a.$1));
-    var rest = ziel;
+    var rest = ziel - runde.kasse.summe;
     while (rest > 0) {
       final (wert, schein) = werte.firstWhere((w) => w.$1 <= rest);
       await tester.tap(
@@ -111,8 +113,9 @@ void main() {
     WidgetTester tester, {
     MarktRunde? runde,
     int klasse = 1,
+    Size? groesse,
   }) async {
-    setzeGroesse(tester, zielGroesse);
+    setzeGroesse(tester, groesse ?? zielGroesse);
     final eigene =
         runde ??
         MarktRunde(
@@ -202,16 +205,19 @@ void main() {
       find.byKey(const ValueKey<String>('markt-bezahlen')),
       findsOneWidget,
     );
+    // Issue 6 AP1: Der Knopf „Zurück“ ist weg (sein Key bleibt als Konstante).
     expect(
       find.byKey(const ValueKey<String>('markt-zuruecklegen')),
-      findsOneWidget,
+      findsNothing,
+      reason: 'Kein „Zurück“-Knopf mehr',
     );
+    expect(find.text('Zurück'), findsNothing);
   });
 
   testWidgets(
     'Jeder Tipp legt Geld auf den Tisch – die Summe wächst sichtbar',
     (tester) async {
-      await pumpe(tester);
+      final runde = await pumpe(tester);
 
       await tester.tap(find.byKey(const ValueKey<String>('markt-muenze-5')));
       await tester.pump(const Duration(milliseconds: 60));
@@ -225,10 +231,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 60));
       expect(summe('27 €'), findsOneWidget);
 
-      // Zurücklegen räumt den Tisch ab, ohne irgendetwas abzuziehen.
-      await tester.tap(
-        find.byKey(const ValueKey<String>('markt-zuruecklegen')),
-      );
+      // Räumt die Runde den Tisch ab (Issue 6: nicht mehr per Knopf, der
+      // Schlitten bleibt die einzige Eingabe), zeigt die Karte 0 € – ohne
+      // irgendetwas abzuziehen.
+      runde.zuruecklegen();
       await tester.pump(const Duration(milliseconds: 60));
       expect(summe('0 €'), findsOneWidget);
     },
@@ -262,10 +268,9 @@ void main() {
       expect(find.byKey(MarktKeys.hinweis), findsOneWidget);
       expect(find.byKey(MarktKeys.tisch), findsOneWidget);
 
-      // Neuer Versuch: zurücklegen, richtig bezahlen – klappt trotzdem.
-      await tester.tap(
-        find.byKey(const ValueKey<String>('markt-zuruecklegen')),
-      );
+      // Neuer Versuch: Tisch leeren (Issue 6: ohne „Zurück“-Knopf, hier über
+      // die Runde), richtig bezahlen – klappt trotzdem.
+      runde.zuruecklegen();
       await tester.pump(const Duration(milliseconds: 60));
       await bezahleRichtig(tester, runde);
       expect(runde.erledigteAuftraege, 1);
@@ -636,9 +641,14 @@ void main() {
   final Finder bannerKey = find.byKey(const ValueKey<String>('hinweis_banner'));
 
   /// Legt [betrag] in 1-€-Münzen auf den Tisch und drückt „Bezahlen“ –
-  /// wie ein Kind, das daneben liegt.
-  Future<void> bezahleFalsch(WidgetTester tester, int betrag) async {
-    await tester.tap(find.byKey(const ValueKey<String>('markt-zuruecklegen')));
+  /// wie ein Kind, das daneben liegt. Davor räumt die Runde den Tisch ab
+  /// (Issue 6: der „Zurück“-Knopf ist weg, die Runde bietet `zuruecklegen`).
+  Future<void> bezahleFalsch(
+    WidgetTester tester,
+    MarktRunde runde,
+    int betrag,
+  ) async {
+    runde.zuruecklegen();
     await tester.pump(const Duration(milliseconds: 60));
     for (var i = 0; i < betrag; i++) {
       await tester.tap(find.byKey(const ValueKey<String>('markt-muenze-1')));
@@ -709,7 +719,7 @@ void main() {
 
     // Danach zählt ein falscher Betrag normal (Kriterium 2, letzter Satz).
     final ziel = runde.auftrag!.zielBetrag;
-    await bezahleFalsch(tester, ziel == 1 ? 2 : 1);
+    await bezahleFalsch(tester, runde, ziel == 1 ? 2 : 1);
     expect(
       find.byKey(MarktKeys.hinweis),
       findsOneWidget,
@@ -743,7 +753,7 @@ void main() {
       final falsch = ziel == 1 ? 2 : 1;
 
       // Erster Tipp: neuer Fehler – die bestehende Fehlerreaktion.
-      await bezahleFalsch(tester, falsch);
+      await bezahleFalsch(tester, runde, falsch);
       expect(find.byKey(MarktKeys.hinweis), findsOneWidget);
       expect(banner, findsNothing, reason: 'Beim ersten Fehler kein Banner');
       expect(find.text(MarktTexte.hinweis), findsOneWidget);
@@ -777,13 +787,16 @@ void main() {
       expect(controller.klasse, 2, reason: 'Stufe und Sterne sinken nicht');
       expect(tester.takeException(), isNull);
 
-      // Richtig bezahlen klappt danach wie bisher (Quote 1/2 statt 1/4).
-      await tester.tap(
-        find.byKey(const ValueKey<String>('markt-zuruecklegen')),
+      // Richtig bezahlen klappt danach wie bisher (Quote 1/2 statt 1/4):
+      // Das Kind legt die fehlenden Stücke auf die falsche Summe (Issue 6:
+      // kein „Zurück“-Knopf mehr) – die erste Eingabe beendet das Banner.
+      expect(
+        runde.auftrag!.zielBetrag - runde.kasse.summe,
+        greaterThan(0),
+        reason: 'Die falsche Summe liegt unter dem Ziel – weiterlegen reicht',
       );
-      await tester.pump(const Duration(milliseconds: 60));
-      expect(banner, findsNothing);
       await bezahleRichtig(tester, runde);
+      expect(banner, findsNothing);
       expect(runde.erledigteAuftraege, 1);
       expect(runde.versuche, 2);
       expect(find.text(MarktTexte.lob), findsOneWidget);
@@ -799,11 +812,11 @@ void main() {
       final falsch1 = ziel == 1 ? 2 : 1;
       final falsch2 = [3, 4, 5].firstWhere((s) => s != ziel);
 
-      await bezahleFalsch(tester, falsch1);
+      await bezahleFalsch(tester, runde, falsch1);
       expect(find.byKey(MarktKeys.hinweis), findsOneWidget);
       expect(controller.state.lernstand.fehlerInFolge, 1);
 
-      await bezahleFalsch(tester, falsch2);
+      await bezahleFalsch(tester, runde, falsch2);
       expect(
         find.byKey(MarktKeys.hinweis),
         findsOneWidget,
@@ -813,7 +826,7 @@ void main() {
       expect(runde.versuche, 2);
       expect(controller.state.lernstand.fehlerInFolge, 2);
 
-      await bezahleFalsch(tester, falsch1);
+      await bezahleFalsch(tester, runde, falsch1);
       expect(banner, findsOneWidget, reason: 'Rückkehr: Hinweis-Banner');
       expect(find.byKey(MarktKeys.hinweis), findsNothing);
       expect(runde.versuche, 2, reason: 'Kein neuer Versuch');
@@ -835,7 +848,7 @@ void main() {
       final falsche = [1, 2, 3, 4, 5].where((s) => s != ziel).take(3).toList();
 
       for (var i = 0; i < 3; i++) {
-        await bezahleFalsch(tester, falsche[i]);
+        await bezahleFalsch(tester, runde, falsche[i]);
         expect(
           find.byKey(MarktKeys.hinweis),
           findsOneWidget,
@@ -860,7 +873,7 @@ void main() {
 
       // Ein vierter Tipp auf eine schon gezählte Summe meldet nichts – der
       // Fehlerzähler des Lernstands bleibt auf 0.
-      await bezahleFalsch(tester, falsche.first);
+      await bezahleFalsch(tester, runde, falsche.first);
       expect(banner, findsOneWidget);
       expect(find.byKey(MarktKeys.hinweis), findsNothing);
       expect(controller.state.lernstand.fehlerInFolge, 0);
@@ -919,9 +932,7 @@ void main() {
       'UI-Standard ${groesse.width}×${groesse.height} dp: kein Überlauf, '
       'Touch-Ziele ≥ 72 dp',
       (tester) async {
-        setzeGroesse(tester, groesse);
-
-        await pumpe(tester);
+        await pumpe(tester, groesse: groesse);
         expect(
           tester.takeException(),
           isNull,
@@ -942,12 +953,18 @@ void main() {
         final bezahlen = tester.getRect(
           find.byKey(const ValueKey<String>('markt-bezahlen')),
         );
-        final zuruecklegen = tester.getRect(
-          find.byKey(const ValueKey<String>('markt-zuruecklegen')),
-        );
         expect(bezahlen.height, greaterThanOrEqualTo(72));
         expect(bezahlen.width, greaterThanOrEqualTo(72));
-        expect(zuruecklegen.height, greaterThanOrEqualTo(72));
+        // Issue 6 AP1: Der grüne Knopf steht allein mittig, „Zurück“ ist weg.
+        expect(
+          (bezahlen.center.dx - groesse.width / 2).abs(),
+          lessThanOrEqualTo(1),
+          reason: 'Der grüne Knopf steht mittig',
+        );
+        expect(
+          find.byKey(const ValueKey<String>('markt-zuruecklegen')),
+          findsNothing,
+        );
         expect(
           tisch.overlaps(bezahlen),
           isFalse,
@@ -1000,9 +1017,7 @@ void main() {
       'UI-Standard ${groesse.width}×${groesse.height} dp im Stapel-Vergleich: '
       'Antwort-Blasen ≥ 72 dp, keine Überlappung',
       (tester) async {
-        setzeGroesse(tester, groesse);
-
-        final runde = await pumpe(tester);
+        final runde = await pumpe(tester, groesse: groesse);
         // Auftrag 1 (Kunde) und 2 (Verkäufer) lösen → Auftrag 3 ist der
         // Stapel-Vergleich mit Antwort-Blasen.
         await loeseAuftrag(tester, runde);
@@ -1047,9 +1062,7 @@ void main() {
       'UI-Standard ${groesse.width}×${groesse.height} dp im Teilen (ab Klasse '
       '3): Blasen und Stapel-Karten ≥ 72 dp, keine Überlappung',
       (tester) async {
-        setzeGroesse(tester, groesse);
-
-        final runde = await pumpe(tester, klasse: 3);
+        final runde = await pumpe(tester, klasse: 3, groesse: groesse);
         // Vier Aufträge lösen → der fünfte ist das Teilen (Klasse 3).
         for (var i = 0; i < 4; i++) {
           await loeseAuftrag(tester, runde);

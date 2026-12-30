@@ -26,7 +26,10 @@ abstract final class MarktKeys {
   /// Lob-Zeile, solange die Kasse klingelt („Super! Die Kasse klingelt!“).
   static const Key lob = ValueKey<String>('markt-lob');
 
-  /// „Zurücklegen“ (Entwurf: „Zurück“ mit Bogen-Pfeil).
+  /// Früherer Knopf „Zurücklegen“ (Entwurf: „Zurück“ mit Bogen-Pfeil). Der
+  /// Knopf ist seit Issue 6 weg (er nahm dem Kind das Geld weg, ohne dass es
+  /// das verstand); der Key bleibt für stabile Tests unverändert – kein
+  /// Widget der App trägt ihn mehr.
   static const Key zuruecklegen = ValueKey<String>('markt-zuruecklegen');
 
   /// „Bezahlen“ – die Kasse.
@@ -79,10 +82,12 @@ abstract final class MarktTexte {
 
   static const String lob = 'Super! Die Kasse klingelt!';
 
-  /// Knopf „Zurück“ (legt das Geld zurück), Semantik „Zurücklegen“.
-  static const String zuruecklegen = 'Zurück';
-
+  /// Der grüne Knopf der Kasse: „Bezahlen“, wenn das Kind Geld hinlegt (Kunde,
+  /// Vielfach-Kauf) – und „Fertig“, wenn es als Verkäufer Wechselgeld
+  /// herausgibt (Issue 6: „Bezahlen“ verwirrte dort, das Kind kassiert nicht).
+  /// Der frühere Knopf „Zurück“ (`MarktTexte.zuruecklegen`) ist entfallen.
   static const String bezahlen = 'Bezahlen';
+  static const String fertig = 'Fertig';
 
   /// Lücke auf den Antwort-Blasen, solange keine Zahl steht (nur Tests).
   static const String frage = '?';

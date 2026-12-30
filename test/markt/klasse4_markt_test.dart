@@ -174,9 +174,17 @@ void main() {
       expect(verkaeuferGesehen, 600);
       expect(vielfachGesehen, 600);
       expect(blasenGesehen, 1200);
-      expect(ueberTausend, greaterThan(200), reason: 'Beträge ab 1000 € kommen regelmäßig vor');
+      expect(
+        ueberTausend,
+        greaterThan(200),
+        reason: 'Beträge ab 1000 € kommen regelmäßig vor',
+      );
       expect(exakt1000, greaterThan(10), reason: 'Betrag 1000 € kommt vor');
-      expect(exakt2000, greaterThan(10), reason: 'Obergrenze 2000 € wird erreicht');
+      expect(
+        exakt2000,
+        greaterThan(10),
+        reason: 'Obergrenze 2000 € wird erreicht',
+      );
       expect(maxGeldTipps, lessThanOrEqualTo(5));
     });
 
@@ -204,7 +212,8 @@ void main() {
           expect(
             kasse4.gierigeTipps(aufgabe.antwort),
             lessThanOrEqualTo(5),
-            reason: '$familie Seed $seed: ${aufgabe.antwort} braucht zu viele Tipps',
+            reason:
+                '$familie Seed $seed: ${aufgabe.antwort} braucht zu viele Tipps',
           );
         }
       }
@@ -224,7 +233,11 @@ void main() {
       for (var i = 0; i < magic.length; i++) {
         expect(bytes[i], magic[i], reason: 'PNG-Signatur Byte $i');
       }
-      expect(bytes.length, lessThan(512 * 1024), reason: 'Kompakt fürs APK-Budget');
+      expect(
+        bytes.length,
+        lessThan(512 * 1024),
+        reason: 'Kompakt fürs APK-Budget',
+      );
 
       final bundleDaten = await rootBundle.load(pfad);
       final codec = await ui.instantiateImageCodec(
@@ -250,26 +263,33 @@ void main() {
       expect(EuroGeld.assetFuer(1000), isNull);
       expect(File('assets/ui/schein_1000.png').existsSync(), isFalse);
       const gross = <int>[50, 100, 200, 500];
-      expect({for (final wert in gross) EuroGeld.assetFuer(wert)}, hasLength(4));
-      expect({for (final wert in gross) EuroGeld.fallbackFarbe(wert)}, hasLength(4));
+      expect({
+        for (final wert in gross) EuroGeld.assetFuer(wert),
+      }, hasLength(4));
+      expect({
+        for (final wert in gross) EuroGeld.fallbackFarbe(wert),
+      }, hasLength(4));
       expect(EuroGeld.bezeichnung(500), '500-Euro-Schein');
     });
 
-    test('Kein Kunde zahlt mit einem 1000-€-Schein (1.000 Verkäufer-Aufgaben)', () {
-      const generator = MatheGenerator();
-      final scheine = <int>{
-        for (var seed = 0; seed < 1000; seed++)
-          generator
-              .erzeuge(
-                klasse: 4,
-                familien: const {Aufgabenfamilie.wechselgeld},
-                rng: math.Random(seed),
-              )
-              .zahlen
-              .first,
-      };
-      expect(scheine, {200, 500});
-    });
+    test(
+      'Kein Kunde zahlt mit einem 1000-€-Schein (1.000 Verkäufer-Aufgaben)',
+      () {
+        const generator = MatheGenerator();
+        final scheine = <int>{
+          for (var seed = 0; seed < 1000; seed++)
+            generator
+                .erzeuge(
+                  klasse: 4,
+                  familien: const {Aufgabenfamilie.wechselgeld},
+                  rng: math.Random(seed),
+                )
+                .zahlen
+                .first,
+        };
+        expect(scheine, {200, 500});
+      },
+    );
 
     for (final (name, groesse) in const <(String, Size)>[
       ('600x960', Size(600, 960)),
@@ -305,9 +325,18 @@ void main() {
             ),
             waren: const <MarktWare>[
               MarktWare(motiv: 'ball', name: 'Ball', preis: 600),
-              MarktWare(motiv: 'buch', name: 'Buch', artikel: 'das', preis: 400),
+              MarktWare(
+                motiv: 'buch',
+                name: 'Buch',
+                artikel: 'das',
+                preis: 400,
+              ),
             ],
-            dekoWare: const MarktWare(motiv: 'apfel', name: 'Apfel', preis: 1800),
+            dekoWare: const MarktWare(
+              motiv: 'apfel',
+              name: 'Apfel',
+              preis: 1800,
+            ),
           );
 
           await tester.pumpWidget(
@@ -324,8 +353,13 @@ void main() {
 
           // Der größte Schein ist der 500er: sichtbar, als PNG gerendert (kein
           // CustomPaint), ein großes Touch-Ziel ≥ 72 × 72 dp im Bildschirm.
-          expect(find.byKey(const ValueKey<String>('markt-schein-1000')), findsNothing);
-          final schein500 = find.byKey(const ValueKey<String>('markt-schein-500'));
+          expect(
+            find.byKey(const ValueKey<String>('markt-schein-1000')),
+            findsNothing,
+          );
+          final schein500 = find.byKey(
+            const ValueKey<String>('markt-schein-500'),
+          );
           expect(schein500.hitTestable(), findsOneWidget);
           final rect = tester.getRect(schein500);
           expect(rect.width, greaterThanOrEqualTo(72));
@@ -391,13 +425,11 @@ void main() {
           expect(find.byKey(MarktKeys.hinweis), findsOneWidget);
           expect(tester.takeException(), isNull);
 
-          // Zurücklegen → 2× 500 € → Bezahlen → Auftrag gelöst!
-          await tester.tap(find.byKey(MarktKeys.zuruecklegen));
+          // Tisch leeren (Issue 6: ohne „Zurück“-Knopf, hier über die Runde)
+          // → 2× 500 € → Bezahlen → Auftrag gelöst!
+          runde.zuruecklegen();
           await tester.pump(const Duration(milliseconds: 80));
-          expect(
-            tester.widget<Text>(find.byKey(MarktKeys.summe)).data,
-            '0 €',
-          );
+          expect(tester.widget<Text>(find.byKey(MarktKeys.summe)).data, '0 €');
           await lege500er(2);
           await tester.tap(find.byKey(MarktKeys.bezahlen));
           await tester.pump(const Duration(milliseconds: 120));
@@ -407,72 +439,91 @@ void main() {
         },
       );
 
-      testWidgets(
-        'Echte App (Klasse 4): Home → Mathe-Markt → 5 Aufträge inkl. '
-        'Betrag ab 1000 € und Vielfach-Kauf, jeder in ≤ 6 Tipps → Rundenende → '
-        'Fertig ($name dp)',
-        (tester) async {
-          stelleGroesseEin(tester, groesse);
-          final controller = ProgressController(
-            initialState: const ProgressState(lernstand: Lernstand(klasse: 4)),
-          );
-          addTearDown(controller.dispose);
+      testWidgets('Echte App (Klasse 4): Home → Mathe-Markt → 5 Aufträge inkl. '
+          'Betrag ab 1000 € und Vielfach-Kauf, jeder in ≤ 6 Tipps → Rundenende → '
+          'Fertig ($name dp)', (tester) async {
+        stelleGroesseEin(tester, groesse);
+        final controller = ProgressController(
+          initialState: const ProgressState(lernstand: Lernstand(klasse: 4)),
+        );
+        addTearDown(controller.dispose);
 
-          // Seed 1 liefert im Kunden-Auftrag eine Summe ≥ 1000 € und im
-          // Vielfach-Kauf einen regulären Klasse-4-Auftrag.
-          const seedAbTausend = 1;
-          final vorab = MarktRunde(klasse: 4, rng: math.Random(seedAbTausend));
-          expect(vorab.auftrag!.zielBetrag, greaterThanOrEqualTo(1000));
-          vorab.dispose();
+        // Seed 1 liefert im Kunden-Auftrag eine Summe ≥ 1000 € und im
+        // Vielfach-Kauf einen regulären Klasse-4-Auftrag.
+        const seedAbTausend = 1;
+        final vorab = MarktRunde(klasse: 4, rng: math.Random(seedAbTausend));
+        expect(vorab.auftrag!.zielBetrag, greaterThanOrEqualTo(1000));
+        vorab.dispose();
 
-          await tester.pumpWidget(
-            LernolinoApp(
-              key: UniqueKey(),
-              soundBackend: RecordingSoundBackend(),
-              progressController: controller,
-              marktSeed: seedAbTausend,
+        await tester.pumpWidget(
+          LernolinoApp(
+            key: UniqueKey(),
+            soundBackend: RecordingSoundBackend(),
+            progressController: controller,
+            marktSeed: seedAbTausend,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 400));
+
+        await tester.tap(find.byKey(const ValueKey<String>('home-markt')));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(MarktScreen), findsOneWidget);
+
+        var betraegeAbTausend = 0;
+        final kundenMuster = RegExp(
+          r'^Ich nehme (\S+) (.+?) und (\S+) (.+?)\. Wie viel kostet das\?$',
+        );
+        final wechselMuster = RegExp(
+          r'^Ich nehme (\S+) (.+?) und zahle mit (\d+) €\. Wie viel Wechselgeld bekomme ich\?$',
+        );
+        final vielfachMuster = RegExp(
+          r'^Ich nehme (\d+) (.+?) für je (\d+) €\. Wie viel kostet das\?$',
+        );
+        final teilMuster = RegExp(
+          r'^(\d+) Äpfel gerecht auf (\d+) Tüten\. Wie viele in jede Tüte\?$',
+        );
+        final preisMuster = RegExp(r'^(\d+) €$');
+        const warenNamen = <String, String>{
+          'apfel': 'Apfel',
+          'ball': 'Ball',
+          'buch': 'Buch',
+        };
+
+        String liesSatz() {
+          final t = tester.widget<Text>(
+            find.descendant(
+              of: find.byKey(MarktKeys.spruch),
+              matching: find.byType(Text),
             ),
           );
-          await tester.pump(const Duration(milliseconds: 400));
+          return t.data ?? t.textSpan!.toPlainText();
+        }
 
-          await tester.tap(find.byKey(const ValueKey<String>('home-markt')));
-          await tester.pump(const Duration(milliseconds: 400));
-          await tester.pump(const Duration(milliseconds: 400));
-          expect(find.byType(MarktScreen), findsOneWidget);
+        int liesSchild(Key id) {
+          final schild = find.descendant(
+            of: find.byKey(id),
+            matching: find.byType(PreisSchild),
+          );
+          final text = tester
+              .widget<Text>(
+                find.descendant(of: schild, matching: find.byType(Text)),
+              )
+              .data!;
+          return int.parse(text);
+        }
 
-          var betraegeAbTausend = 0;
-          final kundenMuster = RegExp(
-            r'^Ich nehme (\S+) (.+?) und (\S+) (.+?)\. Wie viel kostet das\?$',
-          );
-          final wechselMuster = RegExp(
-            r'^Ich nehme (\S+) (.+?) und zahle mit (\d+) €\. Wie viel Wechselgeld bekomme ich\?$',
-          );
-          final vielfachMuster = RegExp(
-            r'^Ich nehme (\d+) (.+?) für je (\d+) €\. Wie viel kostet das\?$',
-          );
-          final teilMuster = RegExp(
-            r'^(\d+) Äpfel gerecht auf (\d+) Tüten\. Wie viele in jede Tüte\?$',
-          );
-          final preisMuster = RegExp(r'^(\d+) €$');
-          const warenNamen = <String, String>{
-            'apfel': 'Apfel',
-            'ball': 'Ball',
-            'buch': 'Buch',
-          };
-
-          String liesSatz() {
-            final t = tester.widget<Text>(
-              find.descendant(
-                of: find.byKey(MarktKeys.spruch),
-                matching: find.byType(Text),
-              ),
-            );
-            return t.data ?? t.textSpan!.toPlainText();
-          }
-
-          int liesSchild(Key id) {
+        int preisFuerName(String wareName) {
+          final wareKeyMuster = RegExp(r'^markt-ware-(\d+)-(.+)$');
+          for (final element in find.byWidgetPredicate((w) {
+            final k = w.key;
+            return k is ValueKey<String> && wareKeyMuster.hasMatch(k.value);
+          }).evaluate()) {
+            final keyVal = (element.widget.key as ValueKey<String>).value;
+            final motiv = wareKeyMuster.firstMatch(keyVal)!.group(2)!;
+            if (warenNamen[motiv] != wareName) continue;
             final schild = find.descendant(
-              of: find.byKey(id),
+              of: find.byKey(element.widget.key!),
               matching: find.byType(PreisSchild),
             );
             final text = tester
@@ -480,133 +531,118 @@ void main() {
                   find.descendant(of: schild, matching: find.byType(Text)),
                 )
                 .data!;
-            return int.parse(text);
+            return int.parse(preisMuster.firstMatch(text)!.group(1)!);
           }
+          fail('Ware „$wareName“ nicht im Regal gefunden.');
+        }
 
-          int preisFuerName(String wareName) {
-            final wareKeyMuster = RegExp(r'^markt-ware-(\d+)-(.+)$');
-            for (final element in find.byWidgetPredicate((w) {
-              final k = w.key;
-              return k is ValueKey<String> && wareKeyMuster.hasMatch(k.value);
-            }).evaluate()) {
-              final keyVal = (element.widget.key as ValueKey<String>).value;
-              final motiv = wareKeyMuster.firstMatch(keyVal)!.group(2)!;
-              if (warenNamen[motiv] != wareName) continue;
-              final schild = find.descendant(
-                of: find.byKey(element.widget.key!),
-                matching: find.byType(PreisSchild),
-              );
-              final text = tester
-                  .widget<Text>(
-                    find.descendant(of: schild, matching: find.byType(Text)),
-                  )
-                  .data!;
-              return int.parse(preisMuster.firstMatch(text)!.group(1)!);
-            }
-            fail('Ware „$wareName“ nicht im Regal gefunden.');
-          }
-
-          for (var auftragNr = 0; auftragNr < 5; auftragNr++) {
-            final satz = liesSatz();
-            if (find.byKey(MarktKeys.antwort(0)).evaluate().isNotEmpty) {
-              // Vergleich oder Teilen: 1 Tipp auf die richtige Blase.
-              final ergebnis = teilMuster.hasMatch(satz)
-                  ? liesSchild(MarktKeys.teilenAepfel) ~/
+        for (var auftragNr = 0; auftragNr < 5; auftragNr++) {
+          final satz = liesSatz();
+          if (find.byKey(MarktKeys.antwort(0)).evaluate().isNotEmpty) {
+            // Vergleich oder Teilen: 1 Tipp auf die richtige Blase.
+            final ergebnis = teilMuster.hasMatch(satz)
+                ? liesSchild(MarktKeys.teilenAepfel) ~/
                       liesSchild(MarktKeys.teilenTueten)
-                  : liesSchild(MarktKeys.stapelA) -
-                      liesSchild(MarktKeys.stapelB);
-              var getippt = false;
-              for (var i = 0; i < 4; i++) {
-                final blase = find.byKey(MarktKeys.antwort(i));
-                final zahl = tester
-                    .widget<Text>(
-                      find.descendant(of: blase, matching: find.byType(Text)),
-                    )
-                    .data;
-                if (zahl == '$ergebnis') {
-                  await tester.tap(blase.hitTestable());
-                  getippt = true;
-                  break;
-                }
+                : liesSchild(MarktKeys.stapelA) - liesSchild(MarktKeys.stapelB);
+            var getippt = false;
+            for (var i = 0; i < 4; i++) {
+              final blase = find.byKey(MarktKeys.antwort(i));
+              final zahl = tester
+                  .widget<Text>(
+                    find.descendant(of: blase, matching: find.byType(Text)),
+                  )
+                  .data;
+              if (zahl == '$ergebnis') {
+                await tester.tap(blase.hitTestable());
+                getippt = true;
+                break;
               }
-              expect(getippt, isTrue, reason: 'Richtige Blase für „$satz“');
-            } else {
-              final int ziel;
-              if (kundenMuster.hasMatch(satz)) {
-                final m = kundenMuster.firstMatch(satz)!;
-                ziel = preisFuerName(m.group(2)!) + preisFuerName(m.group(4)!);
-              } else if (wechselMuster.hasMatch(satz)) {
-                final m = wechselMuster.firstMatch(satz)!;
-                ziel = int.parse(m.group(3)!) - preisFuerName(m.group(2)!);
-              } else if (vielfachMuster.hasMatch(satz)) {
-                final m = vielfachMuster.firstMatch(satz)!;
-                ziel = int.parse(m.group(1)!) * int.parse(m.group(3)!);
-              } else {
-                fail('Unerwarteter Satz: „$satz“');
-              }
-              expect(ziel, lessThanOrEqualTo(2000), reason: satz);
-              if (ziel >= 1000) betraegeAbTausend++;
-
-              // Gierig über den sichtbaren Geld-Schlitten legen.
-              final stueckMuster = RegExp(r'^markt-(muenze|schein)-(\d+)$');
-              final stuecke = <(int, Key)>[];
-              for (final w in tester.widgetList<InkWell>(find.byType(InkWell))) {
-                final k = w.key;
-                if (k is! ValueKey<String>) continue;
-                final m = stueckMuster.firstMatch(k.value);
-                if (m != null) stuecke.add((int.parse(m.group(2)!), k));
-              }
-              stuecke.sort((a, b) => b.$1.compareTo(a.$1));
-              expect(
-                stuecke.map((s) => s.$1),
-                [500, 200, 100, 50, 20, 10, 5, 2, 1],
-                reason: 'Der größte Schein im Schlitten ist der 500er',
-              );
-
-              var rest = ziel;
-              var tipps = 0;
-              while (rest > 0) {
-                final passt = stuecke.firstWhere((s) => s.$1 <= rest);
-                await tester.tap(find.byKey(passt.$2).hitTestable());
-                await tester.pump(const Duration(milliseconds: 60));
-                rest -= passt.$1;
-                tipps++;
-              }
-              expect(
-                tipps,
-                lessThanOrEqualTo(6),
-                reason: 'Auftrag „$satz“ ($ziel €) braucht ≤ 6 Geld-Tipps',
-              );
-              await tester.tap(find.byKey(MarktKeys.bezahlen).hitTestable());
             }
+            expect(getippt, isTrue, reason: 'Richtige Blase für „$satz“');
+          } else {
+            final int ziel;
+            if (kundenMuster.hasMatch(satz)) {
+              final m = kundenMuster.firstMatch(satz)!;
+              ziel = preisFuerName(m.group(2)!) + preisFuerName(m.group(4)!);
+            } else if (wechselMuster.hasMatch(satz)) {
+              final m = wechselMuster.firstMatch(satz)!;
+              ziel = int.parse(m.group(3)!) - preisFuerName(m.group(2)!);
+            } else if (vielfachMuster.hasMatch(satz)) {
+              final m = vielfachMuster.firstMatch(satz)!;
+              ziel = int.parse(m.group(1)!) * int.parse(m.group(3)!);
+            } else {
+              fail('Unerwarteter Satz: „$satz“');
+            }
+            expect(ziel, lessThanOrEqualTo(2000), reason: satz);
+            if (ziel >= 1000) betraegeAbTausend++;
 
-            await tester.pump(const Duration(milliseconds: 120));
+            // Gierig über den sichtbaren Geld-Schlitten legen.
+            final stueckMuster = RegExp(r'^markt-(muenze|schein)-(\d+)$');
+            final stuecke = <(int, Key)>[];
+            for (final w in tester.widgetList<InkWell>(find.byType(InkWell))) {
+              final k = w.key;
+              if (k is! ValueKey<String>) continue;
+              final m = stueckMuster.firstMatch(k.value);
+              if (m != null) stuecke.add((int.parse(m.group(2)!), k));
+            }
+            stuecke.sort((a, b) => b.$1.compareTo(a.$1));
+            expect(stuecke.map((s) => s.$1), [
+              500,
+              200,
+              100,
+              50,
+              20,
+              10,
+              5,
+              2,
+              1,
+            ], reason: 'Der größte Schein im Schlitten ist der 500er');
+
+            var rest = ziel;
+            var tipps = 0;
+            while (rest > 0) {
+              final passt = stuecke.firstWhere((s) => s.$1 <= rest);
+              await tester.tap(find.byKey(passt.$2).hitTestable());
+              await tester.pump(const Duration(milliseconds: 60));
+              rest -= passt.$1;
+              tipps++;
+            }
             expect(
-              find.byKey(MarktKeys.lob).hitTestable(),
-              findsOneWidget,
-              reason: 'Auftrag $auftragNr („$satz“) gelöst',
+              tipps,
+              lessThanOrEqualTo(6),
+              reason: 'Auftrag „$satz“ ($ziel €) braucht ≤ 6 Geld-Tipps',
             );
-            await tester.pump(const Duration(milliseconds: 1900));
-            expect(tester.takeException(), isNull);
+            await tester.tap(find.byKey(MarktKeys.bezahlen).hitTestable());
           }
 
+          await tester.pump(const Duration(milliseconds: 120));
           expect(
-            betraegeAbTausend,
-            greaterThanOrEqualTo(1),
-            reason: 'Ein Betrag ab 1000 € wurde in der Runde wirklich gelegt',
+            find.byKey(MarktKeys.lob).hitTestable(),
+            findsOneWidget,
+            reason: 'Auftrag $auftragNr („$satz“) gelöst',
           );
-          await tester.pump(const Duration(milliseconds: 300));
-          expect(find.byType(RundenEndeScreen), findsOneWidget);
-          expect(find.text('Runde geschafft!'), findsOneWidget);
-
-          await tester.tap(find.byKey(const ValueKey<String>('markt-fertig')).hitTestable());
-          for (var i = 0; i < 10; i++) {
-            await tester.pump(const Duration(milliseconds: 300));
-          }
-          expect(find.byType(MarktScreen), findsNothing);
+          await tester.pump(const Duration(milliseconds: 1900));
           expect(tester.takeException(), isNull);
-        },
-      );
+        }
+
+        expect(
+          betraegeAbTausend,
+          greaterThanOrEqualTo(1),
+          reason: 'Ein Betrag ab 1000 € wurde in der Runde wirklich gelegt',
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byType(RundenEndeScreen), findsOneWidget);
+        expect(find.text('Runde geschafft!'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('markt-fertig')).hitTestable(),
+        );
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        expect(find.byType(MarktScreen), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
     }
   });
 }
