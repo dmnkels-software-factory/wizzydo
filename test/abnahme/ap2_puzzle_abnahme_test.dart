@@ -1070,12 +1070,14 @@ void main() {
         expect(game.phase.value, RoundPhase.celebrating);
         await tester.pump(const Duration(milliseconds: 700));
         await ladeBilder(tester);
-        // Bildschirmfoto für den Owner (kein Kriterium) – vor den Prüfungen,
-        // damit das Bild auch bei einem abweichenden Stand entsteht.
+        // Bildschirmfoto für den Owner (kein Kriterium; Sichtprüfung A5 zu
+        // Issue 5 – das ruhende Belohnungsfenster, Schritt-Nummer 00, damit
+        // es in der Auswahl der ap1-*-Bilder vorne steht) – vor den
+        // Prüfungen, damit das Bild auch bei einem abweichenden Stand entsteht.
         await bildschirmfoto(
           tester,
           find.byType(LernolinoApp),
-          'ap2-belohnung-$name',
+          'ap1-00-puzzle-geschafft-$name',
         );
         await pruefeBelohnung(tester, sticker: 1, teil: 1, sterneNach: 1);
 
