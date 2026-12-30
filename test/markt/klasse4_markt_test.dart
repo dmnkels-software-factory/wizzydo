@@ -612,6 +612,20 @@ void main() {
               lessThanOrEqualTo(6),
               reason: 'Auftrag „$satz“ ($ziel €) braucht ≤ 6 Geld-Tipps',
             );
+            // Issue 6 AP1: Der grüne Knopf passt zur Aufgabe – „Fertig“, wenn
+            // das Kind Wechselgeld herausgibt, sonst „Bezahlen“.
+            final knopfText = wechselMuster.hasMatch(satz)
+                ? MarktTexte.fertig
+                : MarktTexte.bezahlen;
+            expect(
+              find.descendant(
+                of: find.byKey(MarktKeys.bezahlen),
+                matching: find.text(knopfText),
+              ),
+              findsOneWidget,
+              reason: 'Auftrag „$satz“: Knopf „$knopfText“',
+            );
+            expect(find.text('Zurück'), findsNothing);
             await tester.tap(find.byKey(MarktKeys.bezahlen).hitTestable());
           }
 

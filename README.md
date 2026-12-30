@@ -1405,33 +1405,38 @@ Owner es umbenennt (bestehende Links leiten um).
   laufen jetzt wirklich in 800 × 1280 dp – `pumpe(groesse:)` überschrieb
   vorher die Größe), `test/markt/klasse4_markt_test.dart` und
   `test/vorlesen/vorlesen_test.dart` (ohne „Zurück“-Schritt weitergelegt).
-  Neu `test/abnahme/markt_knopftexte_test.dart` (zuerst gegen den alten Stand
-  rot, 4 Tests, Marktstand mit injizierter Runde, 600 × 960 dp): Klasse 4 –
-  jede der fünf Auftragsarten nacheinander gelöst (`debugLoeseAuftrag`, Lob
-  über den Ticker): Kunde und Vielfach-Kauf „Bezahlen“, Verkäufer „Fertig“,
-  Vergleich und Teilen ohne grünen Knopf, nirgends „Zurück“ als Text, Key
-  oder Bogen-Pfeil, kein Überlauf; Einstiegsstufe – Zählen ohne Knopf,
-  Kunde „Bezahlen“; der grüne Knopf steht mittig, ist ≥ 72 dp hoch, endet
-  40 dp über dem Rand und behält seine Breite; `MarktKeys.zuruecklegen` ist
-  weiter `ValueKey<String>('markt-zuruecklegen')`. Der Test schreibt die
-  Bildschirmfotos `build/abnahme-bilder/issue6-ap1-markt-kunde-bezahlen-600x960.png`
-  und `…-verkaeufer-fertig-600x960.png` (angesehen: grüner Knopf allein
-  mittig, „Bezahlen“ beim Kunden, „Fertig“ beim Wechselgeld, kein „Zurück“).
-  Die Goldens `test/abnahme/goldens/ap6_mathe_markt_600x960.png` und
-  `…_800x1280.png` neu erzeugt (`flutter test --dart-define=GOLDENS=1
-  --update-goldens test/abnahme/ap6_mathe_markt_abnahme_test.dart
-  --plain-name „AP6-3: Golden“`) und angesehen. `flutter analyze` ohne
-  Befund. `flutter test` über die ganze Suite bis auf die sieben
-  Abnahme-Dateien, die noch den „Zurück“-Knopf festschreiben und an die
-  Rolle Test übergeben sind (`ap6_mathe_markt`, `n11_markt`, `muenzen`,
-  `markt_mehrfach_tipps`, `ap37_ap2_vorlesen`, `ap37_ap5_lernstand`,
-  `ap37_ap9_markt_klasse4`): 1760 grün, 2 übersprungen. Fällt
-  `ap6_mathe_markt_abnahme_test.dart` ganz aus der Suite, meldet der
-  Struktur-Wachtest AP10-24a (`ap37_ap10_testsuite_abnahme_test.dart`) den
-  Markt-Golden als unabgedeckt – die Datei trägt die einzige Golden-Referenz
-  des Markts (AP6-3) und muss deshalb von Test in place umgestellt werden,
-  nicht entfernt. Mit dem Wegfall von
-  „Zurück“ gibt es im Markt keine Möglichkeit mehr, gelegtes Geld
+  Neu in `test/markt/stand_screen_test.dart` (zwei Tests „Issue 6 AP1“): die
+  reine Labelwahl `gruenknopfText` für alle sechs Auftragsarten („Fertig“ nur
+  bei `verkaeufer`) und `MarktKeys.zuruecklegen` weiter
+  `ValueKey<String>('markt-zuruecklegen')`; dazu eine injizierte Klasse-3-
+  Runde durch alle fünf Aufträge (Kunde, Verkäufer, Vergleich, Vielfach-Kauf,
+  Teilen): grüner Knopf mit „Bezahlen“ bzw. „Fertig“, bei Vergleich und
+  Teilen kein Knopf, der Knopf allein mittig (kein zweiter Bonbon-Knopf in
+  seiner Zeile), ≥ 72 dp hoch, nirgends „Zurück“ als Text oder Key, kein
+  Überlauf. `test/markt/klasse4_markt_test.dart` prüft zusätzlich im
+  Echtapp-Durchlauf (Klasse 4, 600 × 960 und 800 × 1280) vor jedem Bezahlen
+  den Knopf-Text je Auftrag. Die Abnahme-Datei zu diesem Issue gehört der
+  Rolle Test (`test/abnahme/`); Entwicklung ändert dort nichts. Zur
+  Sichtprüfung (Schritt 4 des Issues) hat Entwicklung den Marktstand mit
+  Kunden- und Verkäufer-Auftrag in beiden Zielgrößen nach
+  `build/abnahme-bilder/issue6-ap1-markt-{kunde,verkaeufer}-{600x960,800x1280}.png`
+  gerendert und angesehen (grüner Knopf allein mittig, „Bezahlen“ beim
+  Kunden, „Fertig“ beim Wechselgeld, kein „Zurück“, kein Überlauf; nicht
+  Teil der Suite, `build/` liegt nicht im Repo). Die Goldens
+  `test/abnahme/goldens/ap6_mathe_markt_600x960.png` und `…_800x1280.png`
+  im Repo zeigen noch das alte Zwei-Knopf-Layout; sie werden mit der
+  Umstellung von `ap6_mathe_markt_abnahme_test.dart` durch die Rolle Test
+  neu erzeugt. `flutter analyze` ohne Befund. `flutter test` über die ganze
+  Suite bis auf die acht Abnahme-Dateien, die noch den „Zurück“-Knopf
+  festschreiben und an die Rolle Test übergeben sind (`ap6_mathe_markt`,
+  `n11_markt`, `muenzen`, `markt_mehrfach_tipps`, `ap37_ap2_vorlesen`,
+  `ap37_ap5_lernstand`, `ap37_ap9_markt_klasse4` sowie der Struktur-Wachtest
+  `ap37_ap10_testsuite`, dessen AP10-24a nur ohne die ap6-Datei rot ist):
+  1751 grün, 2 übersprungen. Fällt `ap6_mathe_markt_abnahme_test.dart` ganz
+  aus der Suite, meldet AP10-24a den Markt-Golden als unabgedeckt – die
+  Datei trägt die einzige Golden-Referenz des Markts (AP6-3) und muss
+  deshalb von Test in place umgestellt werden, nicht entfernt. Mit dem
+  Wegfall von „Zurück“ gibt es im Markt keine Möglichkeit mehr, gelegtes Geld
   zurückzunehmen (Issue #6, vom Owner so festgelegt); falsche Beträge unter
   dem Ziel korrigiert das Kind durch Weiterlegen.
 

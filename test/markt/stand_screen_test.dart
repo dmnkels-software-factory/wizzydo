@@ -12,6 +12,7 @@ import 'package:lernolino/progress/progress_state.dart';
 import 'package:lernolino/screens/home_shell.dart';
 import 'package:lernolino/ui/round_end/runden_ende_screen.dart';
 import 'package:lernolino/ui/screens/market/markt_keys.dart';
+import 'package:lernolino/ui/widgets/bonbon_knopf.dart';
 import 'package:lernolino/widgets/hinweis_banner.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -213,6 +214,137 @@ void main() {
     );
     expect(find.text('Zurück'), findsNothing);
   });
+
+  // ---- Knopf-Texte je Auftragsart (Issue 6, AP1) ---------------------------
+
+  test('Issue 6 AP1: Der grüne Knopf zeigt „Fertig“ nur beim Verkäufer, sonst '
+      '„Bezahlen“ – für jede Auftragsart; der Key des früheren „Zurück“-Knopfs '
+      'bleibt unverändert', () {
+    // Reine Labelwahl für jede Auftragsart. Vergleich, Teilen und Zählen
+    // zeigen den Knopf nicht (Antwort-Blasen) – auch dort gilt die Regel
+    // „alles außer Verkäufer: Bezahlen“, ohne Sonderfall.
+    for (final art in MarktAuftragArt.values) {
+      expect(
+        gruenknopfText(art),
+        art == MarktAuftragArt.verkaeufer
+            ? MarktTexte.fertig
+            : MarktTexte.bezahlen,
+        reason: 'Knopf-Text bei $art',
+      );
+    }
+    expect(MarktTexte.fertig, 'Fertig');
+    expect(MarktTexte.bezahlen, 'Bezahlen');
+    expect(MarktAuftragArt.values, hasLength(6));
+    // Der „Zurück“-Knopf ist weg; sein Key bleibt mit Name und Wert stabil
+    // (`MarktTexte.zuruecklegen` gibt es nicht mehr).
+    expect(
+      MarktKeys.zuruecklegen,
+      const ValueKey<String>('markt-zuruecklegen'),
+    );
+  });
+
+  testWidgets(
+    'Issue 6 AP1: In der Echtapp-Runde (Klasse 3: Kunde, Verkäufer, Vergleich, '
+    'Vielfach-Kauf, Teilen) trägt der grüne Knopf je Auftrag den passenden '
+    'Text, steht allein mittig und „Zurück“ fehlt',
+    (tester) async {
+      final runde = await pumpe(tester, klasse: 3);
+      expect(runde.auftraegeZahl, 5);
+      // Reihenfolge laut MarktSzenarien.artFuerIndex für Klasse 3; null =
+      // Antwort-Blasen statt Kasse, kein grüner Knopf.
+      const textJeAuftrag = <String?>[
+        MarktTexte.bezahlen,
+        MarktTexte.fertig,
+        null,
+        MarktTexte.bezahlen,
+        null,
+      ];
+      const arten = <MarktAuftragArt>[
+        MarktAuftragArt.kunde,
+        MarktAuftragArt.verkaeufer,
+        MarktAuftragArt.vergleich,
+        MarktAuftragArt.vielfach,
+        MarktAuftragArt.teilen,
+      ];
+
+      Finder knopfText(String text) => find.descendant(
+        of: find.byKey(MarktKeys.bezahlen),
+        matching: find.text(text),
+      );
+
+      for (var index = 0; index < textJeAuftrag.length; index++) {
+        final art = arten[index];
+        final text = textJeAuftrag[index];
+        expect(runde.auftrag!.art, art, reason: 'Auftrag $index');
+        expect(
+          MarktSzenarien.artFuerIndex(index, 3),
+          art,
+          reason: 'Die Folge der Klasse 3 ist unverändert',
+        );
+
+        if (text == null) {
+          expect(
+            find.byKey(MarktKeys.bezahlen),
+            findsNothing,
+            reason: '$art: Antwort-Blasen statt Kasse',
+          );
+        } else {
+          expect(knopfText(text), findsOneWidget, reason: '$art: „$text“');
+          final anderer = text == MarktTexte.fertig
+              ? MarktTexte.bezahlen
+              : MarktTexte.fertig;
+          expect(
+            knopfText(anderer),
+            findsNothing,
+            reason: '$art: nicht „$anderer“',
+          );
+
+          // Der Knopf steht allein mittig (früher „Zurück“ links daneben) und
+          // bleibt ein Touch-Ziel von mindestens 72 dp.
+          final rechteck = tester.getRect(find.byKey(MarktKeys.bezahlen));
+          expect(
+            rechteck.center.dx,
+            closeTo(zielGroesse.width / 2, 1),
+            reason: 'Allein mittig',
+          );
+          expect(
+            rechteck.height,
+            greaterThanOrEqualTo(72),
+            reason: 'Touch-Ziel ≥ 72 dp hoch',
+          );
+          final zeile = Rect.fromLTWH(
+            0,
+            rechteck.top,
+            zielGroesse.width,
+            rechteck.height,
+          );
+          for (final element in find.byType(BonbonKnopf).evaluate()) {
+            if (element.widget.key == MarktKeys.bezahlen) continue;
+            final anderes = tester.getRect(find.byWidget(element.widget));
+            expect(
+              anderes.overlaps(zeile),
+              isFalse,
+              reason: 'Kein weiterer Knopf in der Knopfzeile',
+            );
+          }
+        }
+        expect(
+          find.text('Zurück'),
+          findsNothing,
+          reason: '$art: kein „Zurück“-Text',
+        );
+        expect(
+          find.byKey(MarktKeys.zuruecklegen),
+          findsNothing,
+          reason: '$art: kein Widget trägt den alten Key',
+        );
+        expect(tester.takeException(), isNull, reason: 'Kein Überlauf');
+
+        await loeseAuftrag(tester, runde);
+      }
+      expect(runde.erledigteAuftraege, 5);
+    },
+  );
 
   testWidgets(
     'Jeder Tipp legt Geld auf den Tisch – die Summe wächst sichtbar',
