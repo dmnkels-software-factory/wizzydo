@@ -597,8 +597,13 @@ void main() {
   final wechselSatz = RegExp(
     r'^Ich nehme (\S+) (.+?) und zahle mit (\d+) €\. Wie viel Wechselgeld bekomme ich\?$',
   );
-  final vergleichSatz = RegExp(
-    r'^Welcher Stapel hat mehr Äpfel\? Wie viele mehr\?$',
+  /// Schritt 2 des Stapel-Vergleichs (Issue #7): steht erst nach der Wahl
+  /// des größeren Stapels.
+  final vergleichSatz = RegExp(r'^Wie viele mehr\?$');
+  /// Schritt 1 des Stapel-Vergleichs (Issue #7): nur die Stapel-Frage, keine
+  /// Antwort-Blasen.
+  final vergleichStapelwahlSatz = RegExp(
+    r'^Welcher Stapel hat mehr Äpfel\?$',
   );
   final vielfachSatz = RegExp(
     r'^Ich nehme (\d+) (.+?) für je (\d+) €\. Wie viel kostet das\?$',
@@ -806,10 +811,35 @@ void main() {
 
   /// Löst den aktuellen Auftrag wie ein Kind und lässt das kurze Lob
   /// verstreichen: Danach steht der nächste Auftrag (oder die Runde endet).
+  /// Beim Stapel-Vergleich erst den größeren Stapel wählen (Issue #7).
   Future<void> loeseMarktAuftrag(WidgetTester tester) async {
-    final satz = marktSatzVon(tester);
+    var satz = marktSatzVon(tester);
+    if (marktAntwort(0).evaluate().isEmpty &&
+        vergleichStapelwahlSatz.hasMatch(satz)) {
+      // Schritt 1 des Stapel-Vergleichs (Issue #7): Zahlen auf den Schildern
+      // lesen, die Karte des größeren Stapels antippen – danach steht Schritt 2
+      // („Wie viele mehr?“) mit den Antwort-Blasen.
+      expect(
+        marktAntwort(0),
+        findsNothing,
+        reason: 'Schritt 1 des Stapel-Vergleichs hat keine Antwort-Blasen',
+      );
+      final a = int.parse(schildZahl(tester, MarktKeys.stapelA));
+      final b = int.parse(schildZahl(tester, MarktKeys.stapelB));
+      await tester.tap(
+        find.byKey(a >= b ? MarktKeys.stapelA : MarktKeys.stapelB).hitTestable(),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+      satz = marktSatzVon(tester);
+      expect(
+        vergleichSatz.hasMatch(satz),
+        isTrue,
+        reason: 'Nach der Stapelwahl steht Schritt 2 – gelesen: „$satz“',
+      );
+    }
     if (marktAntwort(0).evaluate().isNotEmpty) {
-      // Stapel-Vergleich / Teilen: Zahlen auf den Preisschildern lesen.
+      // Stapel-Vergleich (Schritt 2) / Teilen: Zahlen auf den Preisschildern
+      // lesen.
       final vergleich = vergleichSatz.hasMatch(satz);
       expect(
         vergleich || teilSatz.hasMatch(satz),

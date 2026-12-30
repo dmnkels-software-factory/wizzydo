@@ -126,8 +126,12 @@ void main() {
   final wechselSatz = RegExp(
     r'^Ich nehme (\S+) (.+?) und zahle mit (\d+) €\. Wie viel Wechselgeld bekomme ich\?$',
   );
-  final vergleichSatz = RegExp(
-    r'^Welcher Stapel hat mehr Äpfel\? Wie viele mehr\?$',
+  /// Schritt 2 des Stapel-Vergleichs (Issue #7): steht erst nach der Wahl
+  /// des größeren Stapels.
+  final vergleichSatz = RegExp(r'^Wie viele mehr\?$');
+  /// Schritt 1 des Stapel-Vergleichs (Issue #7): nur die Stapel-Frage.
+  final vergleichStapelwahlSatz = RegExp(
+    r'^Welcher Stapel hat mehr Äpfel\?$',
   );
   final vielfachSatz = RegExp(
     r'^Ich nehme (\d+) (.+?) für je (\d+) €\. Wie viel kostet das\?$',
@@ -450,9 +454,31 @@ void main() {
 
   /// Löst den aktuellen Auftrag wie ein Kind: Satz lesen, Zahlen von den
   /// Schildern nehmen, selbst ausrechnen, Geld hinlegen/Blase tippen, das
-  /// kurze Lob verstreichen lassen.
+  /// kurze Lob verstreichen lassen. Beim Stapel-Vergleich wählt das Kind
+  /// zuerst den größeren Stapel (Issue #7, Schritt 1), dann tippt es die
+  /// Blase (Schritt 2).
   Future<void> loeseMarktAuftrag(WidgetTester tester) async {
-    final satz = satzVon(tester);
+    var satz = satzVon(tester);
+    if (imMarkt(find.byKey(MarktKeys.antwort(0))).evaluate().isEmpty &&
+        vergleichStapelwahlSatz.hasMatch(satz)) {
+      // Schritt 1: Zahlen auf den Stapel-Schildern lesen, den größeren
+      // Stapel antippen – danach „Wie viele mehr?“ mit den Blasen.
+      expect(
+        imMarkt(find.byKey(MarktKeys.antwort(0))),
+        findsNothing,
+        reason: 'Schritt 1 des Stapel-Vergleichs hat keine Antwort-Blasen',
+      );
+      final a = int.parse(schildZahl(tester, 'markt-stapel-a'));
+      final b = int.parse(schildZahl(tester, 'markt-stapel-b'));
+      await tester.tap(imMarkt(find.byKey(a >= b ? MarktKeys.stapelA : MarktKeys.stapelB)).hitTestable());
+      await tester.pump(const Duration(milliseconds: 120));
+      satz = satzVon(tester);
+      expect(
+        vergleichSatz.hasMatch(satz),
+        isTrue,
+        reason: 'Nach der Stapelwahl steht Schritt 2 – gelesen: „$satz“',
+      );
+    }
     if (imMarkt(find.byKey(MarktKeys.antwort(0))).evaluate().isNotEmpty) {
       final vergleich = vergleichSatz.hasMatch(satz);
       expect(

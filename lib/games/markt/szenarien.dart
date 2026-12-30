@@ -13,8 +13,10 @@ enum MarktAuftragArt {
   /// Wechselgeld heraus (Familie `wechselgeld`).
   verkaeufer,
 
-  /// Stapel-Vergleich: „Wie viele Äpfel sind es mehr?“ mit Antwort-Bubbles
-  /// (Familie `anzahlVergleich`).
+  /// Stapel-Vergleich: zweistufig (Issue #7) – erst wählt das Kind den
+  /// größeren der beiden Apfel-Stapel („Welcher Stapel hat mehr Äpfel?“),
+  /// dann tippt es die Zahl („Wie viele mehr?“, Antwort-Blasen; Familie
+  /// `anzahlVergleich`). Siehe [VergleichsSchritt].
   vergleich,
 
   /// Vielfach-Kauf ab Klasse 3: „3 Tüten à 5 €“ (Familie `vielfache`).
@@ -28,6 +30,23 @@ enum MarktAuftragArt {
   /// hat der Stapel?“ – ein Apfel-Stapel ohne Zahl auf dem Schild, dazu
   /// Antwort-Blasen (Familie `zaehlen`).
   zaehlen,
+}
+
+/// Schritt eines Auftrags der Art [MarktAuftragArt.vergleich] (Issue #7
+/// „Mathe-Markt Vergleich: zwei Fragen, aber nur Antworten für eine“): Der
+/// Auftrag stellt zuerst nur die Frage nach dem Stapel; die Zahl-Antworten
+/// gibt es erst, nachdem das Kind den größeren Stapel gewählt hat. Der
+/// Zustand liegt in der Runde (`MarktRunde.vergleichsSchritt`), der Screen
+/// stellt ihn nur dar; die Frage je Schritt liefert [MarktAuftrag].
+enum VergleichsSchritt {
+  /// Schritt 1: „Welcher Stapel hat mehr Äpfel?“ – beide Stapel sind
+  /// antippbar, Antwort-Blasen gibt es noch nicht. Ein falscher Stapel
+  /// bleibt in diesem Schritt (kein Versuch, keine Meldung).
+  stapelwahl,
+
+  /// Schritt 2: „Wie viele mehr?“ – die Antwort-Blasen stehen; ab hier gilt
+  /// das bisherige Verhalten (richtige Zahl löst den Auftrag).
+  zahlenwahl,
 }
 
 /// Eine Ware auf dem Marktstand (Regal mit Preisschild).
@@ -127,6 +146,28 @@ class MarktAuftrag {
       art == MarktAuftragArt.teilen && aufgabe.zahlen.length > 1
       ? aufgabe.zahlen.last
       : 0;
+
+  // ---- Stapel-Vergleich (Issue #7) -------------------------------------------
+
+  /// Ob Stapel [stapel] (0 = A, 1 = B) im Stapel-Vergleich der größere ist.
+  /// Der Generator stellt immer `stapelA > stapelB` („a − b“); verglichen
+  /// wird trotzdem allgemein, damit die Runde nicht von der Reihenfolge
+  /// abhängt.
+  bool istGroessererStapel(int stapel) {
+    assert(art == MarktAuftragArt.vergleich, 'nur beim Stapel-Vergleich.');
+    assert(stapel == 0 || stapel == 1, 'Stapel 0 (A) oder 1 (B).');
+    return stapel == 0 ? stapelA > stapelB : stapelB > stapelA;
+  }
+
+  /// Wizzys Frage in Schritt 1 ([VergleichsSchritt.stapelwahl]): nur die
+  /// Frage nach dem Stapel. Die Stapel-Karte zeigt immer Äpfel (`StapelKarte`
+  /// mit `assets/ui/apfel.png`), der Vergleich kennt keine andere Ware –
+  /// der Text nennt deshalb „Äpfel“.
+  String get frageStapelwahl => 'Welcher Stapel hat mehr Äpfel?';
+
+  /// Wizzys Frage in Schritt 2 ([VergleichsSchritt.zahlenwahl]): die
+  /// bisherige Zahl-Frage des Vergleichs.
+  String get frageZahlenwahl => 'Wie viele mehr?';
 
   /// Kurze, kindgerechte Anweisung (Piktogramm-Stil, wenig Text).
   String get anweisung {

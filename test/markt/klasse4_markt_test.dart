@@ -507,7 +507,21 @@ void main() {
           }
 
           for (var auftragNr = 0; auftragNr < 5; auftragNr++) {
-            final satz = liesSatz();
+            var satz = liesSatz();
+            // Issue #7: Der Stapel-Vergleich startet in Schritt 1 (nur die
+            // Frage nach dem Stapel, noch keine Blasen) – wie ein Kind erst
+            // den größeren Stapel antippen, dann steht die Zahl-Frage.
+            if (satz == 'Welcher Stapel hat mehr Äpfel?') {
+              final a = liesSchild(MarktKeys.stapelA);
+              final b = liesSchild(MarktKeys.stapelB);
+              expect(find.byKey(MarktKeys.antwort(0)), findsNothing);
+              await tester.tap(
+                find.byKey(a > b ? MarktKeys.stapelA : MarktKeys.stapelB).hitTestable(),
+              );
+              await tester.pump(const Duration(milliseconds: 120));
+              satz = liesSatz();
+              expect(satz, 'Wie viele mehr?');
+            }
             if (find.byKey(MarktKeys.antwort(0)).evaluate().isNotEmpty) {
               // Vergleich oder Teilen: 1 Tipp auf die richtige Blase.
               final ergebnis = teilMuster.hasMatch(satz)

@@ -150,8 +150,12 @@ void main() {
   final wechselSatz = RegExp(
     r'^Ich nehme (\S+) (.+?) und zahle mit (\d+) €\. Wie viel Wechselgeld bekomme ich\?$',
   );
-  final vergleichSatz = RegExp(
-    r'^Welcher Stapel hat mehr Äpfel\? Wie viele mehr\?$',
+  /// Schritt 2 des Stapel-Vergleichs (Issue #7): steht erst nach der Wahl
+  /// des größeren Stapels.
+  final vergleichSatz = RegExp(r'^Wie viele mehr\?$');
+  /// Schritt 1 des Stapel-Vergleichs (Issue #7): nur die Stapel-Frage.
+  final vergleichStapelwahlSatz = RegExp(
+    r'^Welcher Stapel hat mehr Äpfel\?$',
   );
   final vielfachSatz = RegExp(
     r'^Ich nehme (\d+) (.+?) für je (\d+) €\. Wie viel kostet das\?$',
@@ -518,13 +522,62 @@ void main() {
     return liste;
   }
 
+  /// Wählt wie ein Kind in Schritt 1 des Stapel-Vergleichs (Issue #7) den
+  /// größeren Stapel: Zahlen auf den Preisschildern lesen, die Karte des
+  /// größeren Stapels antippen – danach steht „Wie viele mehr?“ mit den
+  /// Antwort-Blasen (Schritt 2). Liefert (Stapel A, Stapel B).
+  Future<(int, int)> waehleGroesserenStapel(WidgetTester tester) async {
+    final satz = satzVon(tester);
+    expect(
+      vergleichStapelwahlSatz.hasMatch(satz),
+      isTrue,
+      reason:
+          'Schritt 1 des Stapel-Vergleichs zeigt nur die Stapel-Frage – '
+          'gelesen: „$satz“',
+    );
+    expect(
+      antwort(0),
+      findsNothing,
+      reason: 'In Schritt 1 gibt es keine Antwort-Blasen (Issue #7)',
+    );
+    final a = int.parse(schildZahl(tester, 'markt-stapel-a'));
+    final b = int.parse(schildZahl(tester, 'markt-stapel-b'));
+    final karte = key(a >= b ? 'markt-stapel-a' : 'markt-stapel-b').hitTestable();
+    expect(
+      karte,
+      findsOneWidget,
+      reason: 'Die Karte des größeren Stapels ist antippbar',
+    );
+    await tester.tap(karte);
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(
+      vergleichSatz.hasMatch(satzVon(tester)),
+      isTrue,
+      reason:
+          'Nach der Wahl des größeren Stapels steht „Wie viele mehr?“ – '
+          'gelesen: „${satzVon(tester)}“',
+    );
+    expect(
+      antwort(0),
+      findsOneWidget,
+      reason: 'In Schritt 2 stehen die Antwort-Blasen (Issue #7)',
+    );
+    return (a, b);
+  }
+
   /// Löst den aktuellen Auftrag wie ein Kind und lässt das kurze Lob
   /// verstreichen: Danach steht der nächste Auftrag (oder die Runde endet).
+  /// Beim Stapel-Vergleich erst den größeren Stapel wählen (Issue #7).
   Future<void> loeseAuftrag(WidgetTester tester) async {
-    final satz = satzVon(tester);
+    var satz = satzVon(tester);
+    if (antwort(0).evaluate().isEmpty &&
+        vergleichStapelwahlSatz.hasMatch(satz)) {
+      await waehleGroesserenStapel(tester);
+      satz = satzVon(tester);
+    }
     if (antwort(0).evaluate().isNotEmpty) {
-      // Stapel-Vergleich / Teilen: Zahlen auf den Preisschildern lesen und
-      // die Antwort-Blase mit dem Ergebnis antippen.
+      // Stapel-Vergleich (Schritt 2) / Teilen: Zahlen auf den Preisschildern
+      // lesen und die Antwort-Blase mit dem Ergebnis antippen.
       final vergleich = vergleichSatz.hasMatch(satz);
       expect(
         vergleich || teilSatz.hasMatch(satz),
@@ -2291,14 +2344,31 @@ void main() {
           wechselgeld: true,
         );
 
-        // Dritter Auftrag (Stapel-Vergleich): Antwort-Blasen statt Kasse.
+        // Dritter Auftrag (Stapel-Vergleich, Issue #7 zweistufig): Schritt 1
+        // zeigt nur die Stapel-Frage und die beiden Stapel – keine Antwort-
+        // Blasen, keine Kasse; erst die Wahl des größeren Stapels bringt die
+        // Blasen (Schritt 2).
         await loeseAuftrag(tester);
         expect(lob(), findsNothing);
         expect(
-          antwort(0),
-          findsOneWidget,
-          reason: 'Der dritte Auftrag ist der Stapel-Vergleich mit Antwort-Blasen',
+          vergleichStapelwahlSatz.hasMatch(satzVon(tester)),
+          isTrue,
+          reason:
+              'Der dritte Auftrag ist der Stapel-Vergleich – Schritt 1 mit nur '
+              'der Stapel-Frage – gelesen: „${satzVon(tester)}“',
         );
+        expect(
+          antwort(0),
+          findsNothing,
+          reason: 'In Schritt 1 des Stapel-Vergleichs gibt es keine Antwort-Blasen',
+        );
+        expect(knopfBezahlen(), findsNothing, reason: 'Beim Stapel-Vergleich gibt es keine Kasse');
+        expect(key('markt-stapel-a'), findsOneWidget, reason: 'Stapel-Karte A');
+        expect(key('markt-stapel-b'), findsOneWidget, reason: 'Stapel-Karte B');
+        await ladeBilder(tester);
+        await bildschirmfoto(tester, 'ap6-markt-vergleich-schritt1-$name');
+        await waehleGroesserenStapel(tester);
+        expect(lob(), findsNothing, reason: 'Die Stapelwahl allein löst den Auftrag nicht');
         await ladeBilder(tester);
         await bildschirmfoto(tester, 'ap6-markt-vergleich-$name');
         await pruefeVergleich(tester, groesse: groesse);
@@ -2490,15 +2560,17 @@ void main() {
         await ladeBilder(tester);
         await oeffneMarkt(tester);
 
-        // Aufträge 1–2 lösen → dritter Auftrag ist der Stapel-Vergleich.
+        // Aufträge 1–2 lösen → dritter Auftrag ist der Stapel-Vergleich
+        // (Issue #7: startet in Schritt 1 mit nur der Stapel-Frage; die
+        // Stapel-Karten mit ihren Äpfeln stehen schon hier).
         await loeseAuftrag(tester);
         await loeseAuftrag(tester);
         expect(
-          vergleichSatz.hasMatch(satzVon(tester)),
+          vergleichStapelwahlSatz.hasMatch(satzVon(tester)),
           isTrue,
           reason:
-              'Der dritte Auftrag ist der Stapel-Vergleich – gelesen: '
-              '„${satzVon(tester)}“',
+              'Der dritte Auftrag ist der Stapel-Vergleich (Schritt 1) – '
+              'gelesen: „${satzVon(tester)}“',
         );
         await ladeBilder(tester);
         pruefeStapelOhneUeberlauf(tester, 'markt-stapel-a', skala);
@@ -2566,10 +2638,32 @@ void main() {
         // Verkäufer-Auftrag: derselbe Kassen-Aufbau.
         pruefeTouchZieleKasse(tester, 'Wechselgeld-Auftrag ($name)');
 
-        // Stapel-Vergleich: Antwort-Blasen sind Touch-Ziele.
+        // Stapel-Vergleich (Issue #7): In Schritt 1 sind die Tap-Flächen um
+        // die beiden Stapel-Karten Touch-Ziele (≥ 72 dp), Blasen gibt es
+        // nicht; nach der Wahl des größeren Stapels (Schritt 2) sind die
+        // Antwort-Blasen Touch-Ziele.
         await loeseAuftrag(tester);
+        expect(vergleichStapelwahlSatz.hasMatch(satzVon(tester)), isTrue);
+        expect(antwort(0), findsNothing, reason: 'Schritt 1: keine Antwort-Blasen');
+        pruefeGemeinsameZiele(tester, 'Stapel-Vergleich, Schritt 1 ($name)');
+        pruefeZiel(
+          tester,
+          inScreen(find.byKey(const ValueKey<String>('touch-stapel-markt-a'))),
+          'Stapel-Vergleich, Schritt 1 ($name)',
+          'touch-stapel-markt-a',
+        );
+        pruefeZiel(
+          tester,
+          inScreen(find.byKey(const ValueKey<String>('touch-stapel-markt-b'))),
+          'Stapel-Vergleich, Schritt 1 ($name)',
+          'touch-stapel-markt-b',
+        );
+        pruefeZiel(tester, key('markt-stapel-a'), 'Stapel-Vergleich, Schritt 1 ($name)', 'markt-stapel-a');
+        pruefeZiel(tester, key('markt-stapel-b'), 'Stapel-Vergleich, Schritt 1 ($name)', 'markt-stapel-b');
+        pruefeAlleFlaechen(tester, 'Stapel-Vergleich, Schritt 1 ($name)');
+        await waehleGroesserenStapel(tester);
         expect(antwort(0), findsOneWidget);
-        pruefeGemeinsameZiele(tester, 'Stapel-Vergleich ($name)');
+        pruefeGemeinsameZiele(tester, 'Stapel-Vergleich, Schritt 2 ($name)');
         final blasen = blasenTouchKeys();
         expect(blasen, findsNWidgets(antworten(tester).length), reason: 'Jede Antwort-Blase hat ihr Touch-Key');
         for (var i = 0; i < blasen.evaluate().length; i++) {

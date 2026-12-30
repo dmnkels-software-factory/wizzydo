@@ -1249,6 +1249,18 @@ class BilderbuchMasse {
   static const double stapelApfelGap = 4;
   static const int stapelAepfelMax = 12;
 
+  /// Tap-Fläche der Stapel-Karten im Stapel-Vergleich (Issue #7: erst den
+  /// größeren Stapel antippen, dann die Zahl): Der unsichtbare Rahmen um
+  /// die Karte ist mindestens so breit und hoch wie das Touch-Minimum
+  /// [touchMin], damit auch ein kleiner Stapel (3 Äpfel) sicher zu treffen
+  /// ist; am sichtbaren Layout ändert die Fläche nichts.
+  static const double marktStapelTrefferflaecheMin = touchMin;
+
+  /// Bildverhältnis (Breite / Höhe) der Stapel-Karten in der Waren-Reihe des
+  /// Stapel-Vergleichs – derselbe Wert, mit dem `WarenRegal` die Karten
+  /// des Teilens und Zählens plant.
+  static const double marktStapelVerhaeltnis = 1.2;
+
   /// Wackeln der Tisch-Karte nach einem falschen Betrag (0,48 s, wie die
   /// Kristalle der Schatzsuche).
   static const Duration marktWobbleDauer = Duration(milliseconds: 480);

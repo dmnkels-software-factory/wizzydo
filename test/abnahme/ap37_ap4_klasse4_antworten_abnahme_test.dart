@@ -1116,7 +1116,14 @@ Future<List<GeseheneAufgabe>> spieleMarkt(
       auftrag < 10 && marktRundenEnde().evaluate().isEmpty;
       auftrag++
     ) {
-      final satz = marktSatzVon(tester);
+      var satz = marktSatzVon(tester);
+      if (vergleichStapelwahlSatz.hasMatch(satz)) {
+        // Issue #7: Der Stapel-Vergleich startet in Schritt 1 (nur die
+        // Stapel-Frage, keine Blasen) – erst den größeren Stapel wählen,
+        // dann stehen die Blasen und die Aufgabe lässt sich lesen.
+        await waehleGroesserenMarktStapel(tester);
+        satz = marktSatzVon(tester);
+      }
       if (marktAntwort(0).evaluate().isNotEmpty) {
         final aufgabe = liesMarktBlasenAufgabe(tester, satz);
         aufgaben.add(aufgabe);

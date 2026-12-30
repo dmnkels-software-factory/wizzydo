@@ -1174,8 +1174,10 @@ void main() {
           vorleser,
           zeile: MarktTexte.wechselgeld,
         );
-        // Der dritte Auftrag (Stapel-Vergleich) steht und wird vorgelesen.
-        expect(vergleichSatz.hasMatch(marktSatzVon(tester)), isTrue);
+        // Der dritte Auftrag (Stapel-Vergleich) steht in Schritt 1 (Issue #7:
+        // nur die Stapel-Frage, keine Antwort-Blasen) und wird vorgelesen.
+        expect(vergleichStapelwahlSatz.hasMatch(marktSatzVon(tester)), isTrue);
+        expect(marktAntwort(0), findsNothing);
         expect(vorleser.gesprochen.last, marktSatzVon(tester));
       },
     );

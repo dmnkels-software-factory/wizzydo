@@ -940,9 +940,19 @@ final RegExp kundenSatz = RegExp(
 final RegExp wechselSatz = RegExp(
   r'^Ich nehme (\S+) (.+?) und zahle mit (\d+) €\. Wie viel Wechselgeld bekomme ich\?$',
 );
-final RegExp vergleichSatz = RegExp(
-  r'^Welcher Stapel hat mehr Äpfel\? Wie viele mehr\?$',
+/// Schritt 2 des Stapel-Vergleichs („Wie viele mehr?“) – seit Issue #7 steht
+/// dieser Satz erst, nachdem das Kind den größeren Stapel gewählt hat.
+final RegExp vergleichSatz = RegExp(r'^Wie viele mehr\?$');
+
+/// Schritt 1 des Stapel-Vergleichs (Issue #7): nur die Frage nach dem
+/// Stapel, keine Antwort-Blasen.
+final RegExp vergleichStapelwahlSatz = RegExp(
+  r'^Welcher Stapel hat mehr Äpfel\?$',
 );
+
+/// Ob [satz] zum Stapel-Vergleich gehört (Schritt 1 oder 2, Issue #7).
+bool istVergleichsSatz(String satz) =>
+    vergleichStapelwahlSatz.hasMatch(satz) || vergleichSatz.hasMatch(satz);
 final RegExp vielfachSatz = RegExp(
   r'^Ich nehme (\d+) (.+?) für je (\d+) €\. Wie viel kostet das\?$',
 );
@@ -1154,13 +1164,67 @@ Future<void> loeseMarktAuftrag(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 1900));
 }
 
+/// Wählt wie ein Kind in Schritt 1 des Stapel-Vergleichs (Issue #7) den
+/// größeren Stapel: die Zahlen auf den Preisschildern der beiden Stapel-Karten
+/// lesen (`markt-stapel-a`/`-b`) und die Karte des größeren Stapels antippen –
+/// die Tap-Fläche um die Karte trifft überall (≥ 72 × 72 dp). Danach steht
+/// Schritt 2 („Wie viele mehr?“) mit den Antwort-Blasen. Liefert die
+/// Differenz der Stapel (das Ergebnis der Zahl-Frage).
+Future<int> waehleGroesserenMarktStapel(WidgetTester tester) async {
+  final satz = marktSatzVon(tester);
+  expect(
+    vergleichStapelwahlSatz.hasMatch(satz),
+    isTrue,
+    reason:
+        'Schritt 1 des Stapel-Vergleichs: nur die Stapel-Frage, keine '
+        'Antwort-Blasen – gelesen: „$satz“',
+  );
+  expect(
+    marktAntwort(0),
+    findsNothing,
+    reason: 'In Schritt 1 gibt es keine Antwort-Blasen (Issue #7)',
+  );
+  final a = int.parse(schildZahl(tester, MarktKeys.stapelA));
+  final b = int.parse(schildZahl(tester, MarktKeys.stapelB));
+  final groesser = a >= b ? MarktKeys.stapelA : MarktKeys.stapelB;
+  final karte = find.byKey(groesser).hitTestable();
+  expect(
+    karte,
+    findsOneWidget,
+    reason: 'Die Karte des größeren Stapels ($groesser) ist antippbar',
+  );
+  await tester.tap(karte);
+  await tester.pump(const Duration(milliseconds: 120));
+  expect(
+    vergleichSatz.hasMatch(marktSatzVon(tester)),
+    isTrue,
+    reason:
+        'Nach der Wahl des größeren Stapels steht Schritt 2 („Wie viele '
+        'mehr?“) – gelesen: „${marktSatzVon(tester)}“',
+  );
+  expect(
+    marktAntwort(0),
+    findsOneWidget,
+    reason: 'In Schritt 2 stehen die Antwort-Blasen (Issue #7)',
+  );
+  return a - b;
+}
+
 /// Löst den aktuellen Auftrag wie ein Kind und stoppt, sobald das kurze Lob
 /// steht (Issue #88 AP5: Der Markt tickt während des Lobs – Tests können es
 /// einfrieren lassen). Das Lob ist danach noch nicht verstrichen.
 Future<void> loeseMarktAuftragBisLob(WidgetTester tester) async {
-  final satz = marktSatzVon(tester);
+  var satz = marktSatzVon(tester);
+  if (marktAntwort(0).evaluate().isEmpty &&
+      vergleichStapelwahlSatz.hasMatch(satz)) {
+    // Schritt 1 des Stapel-Vergleichs (Issue #7): erst den größeren Stapel
+    // wählen, dann steht Schritt 2 mit den Antwort-Blasen.
+    await waehleGroesserenMarktStapel(tester);
+    satz = marktSatzVon(tester);
+  }
   if (marktAntwort(0).evaluate().isNotEmpty) {
-    // Stapel-Vergleich / Teilen: Zahlen auf den Preisschildern lesen.
+    // Stapel-Vergleich (Schritt 2) / Teilen: Zahlen auf den Preisschildern
+    // lesen.
     final vergleich = vergleichSatz.hasMatch(satz);
     expect(
       vergleich || teilSatz.hasMatch(satz),
