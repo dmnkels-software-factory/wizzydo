@@ -1420,9 +1420,27 @@ Owner es umbenennt (bestehende Links leiten um).
   Zielgrößen, Fehlerklang über ein aufzeichnendes Backend, Lernstand
   unverändert, Runde 5/5 mit drei Sternen); angepasst
   `test/markt/runde_test.dart`, `test/markt/klasse4_markt_test.dart`,
-  `test/vorlesen/vorlesen_test.dart`. Die Abnahmetests der Rolle Test stehen
-  auf dem zweistufigen Ablauf (angepasst, nicht abgeschwächt, teils
-  strenger): `test/abnahme/spiel_ablauf_helfer.dart` (`vergleichSatz` jetzt
+  `test/vorlesen/vorlesen_test.dart`. Abnahmetests der Rolle Test: neu
+  `test/abnahme/issue7_markt_vergleich_zweistufig_abnahme_test.dart` (4 Tests
+  durch die echte App-Wurzel `LernolinoApp` mit aufzeichnendem Ton-Backend und
+  injiziertem `ProgressController`, Seed wie AP6, je 600x960 und 800x1280;
+  AP1-1 spielt AK1–AK4 in einem Zug: Home → Karte „Mathe-Markt“ → zwei
+  Aufträge an der Kasse → dritter Auftrag in Schritt 1 mit nur dem Satz
+  „Welcher Stapel hat mehr Äpfel?“, zwei Stapel-Karten mit Äpfeln und
+  Preisschild, keine Blasen, keine Kasse, Tap-Flächen `touch-stapel-markt-a/-b`
+  mit Tipp-Handler, ≥ 72 × 72 dp, überlappen nicht → zweimal der kleinere
+  Stapel: jeweils genau `AudioService.wrongAsset`, Satz und Blasenlosigkeit
+  bleiben, kein Lob, kein Hinweis, Lernstand unverändert (Stufe, Fenster,
+  Fehler in Folge, letztes Spiel) → größerer Stapel: „Wie viele mehr?“, 3–4
+  Blasen mit dem Ergebnis, kein Klang, Lernstand unverändert, Stapel ab jetzt
+  ohne Reaktion → richtige Zahl: Lob, Erfolgsklang, genau eine richtige
+  Antwort im Lernstand → Aufträge 4 und 5 → „Runde geschafft!“, „+5 XP“,
+  „+7“, drei volle Sterne, genau fünf richtige Antworten → „Fertig“ → Home;
+  AP1-2 prüft AK3: größerer Stapel → „Wie viele mehr?“ mit Blasen, falsche
+  Zahl → Fehlerklang, Frage und Blasen bleiben, richtige Zahl → Lob →
+  nächster Auftrag). Die übrigen Abnahmetests der Rolle Test stehen auf dem
+  zweistufigen Ablauf (angepasst, nicht abgeschwächt, teils strenger):
+  `test/abnahme/spiel_ablauf_helfer.dart` (`vergleichSatz` jetzt
   „Wie viele mehr?“, neu `vergleichStapelwahlSatz` und `istVergleichsSatz`;
   `loeseMarktAuftragBisLob`/`loeseMarktAuftrag` wählen über den neuen
   Helfer `waehleGroesserenMarktStapel` erst den größeren Stapel – beide
@@ -1455,15 +1473,27 @@ Owner es umbenennt (bestehende Links leiten um).
   Schritt 1, neuer `tippeMarktBlasenAuftrag`, Vergleich zählt 2 Tipps ≤ 6).
   Goldens: Kein Golden im Repo zeigt den Vergleichs-Auftrag (das Markt-Golden
   `ap6_mathe_markt_<größe>.png` zeigt den ersten Kunden-Auftrag), es musste
-  nichts neu erzeugt werden. Für die Sichtprüfung schreibt
-  `ap6_mathe_markt_abnahme_test.dart` jetzt vier Bilder des
-  Vergleichs-Auftrags nach `build/abnahme-bilder/`:
+  nichts neu erzeugt werden. Für die Sichtprüfung schreiben
+  `ap6_mathe_markt_abnahme_test.dart` und
+  `issue7_markt_vergleich_zweistufig_abnahme_test.dart` bei jedem Lauf zehn
+  Bilder des Vergleichs-Auftrags nach `build/abnahme-bilder/`:
   `ap6-markt-vergleich-schritt1-<größe>.png` (Schritt 1: „Welcher Stapel hat
   mehr Äpfel?“, Stapel 10 und 3, keine Blasen) und
   `ap6-markt-vergleich-<größe>.png` (Schritt 2: „Wie viele mehr?“, Blasen
-  7/6/8), je 600x960 und 800x1280 – angesehen, nichts läuft über.
+  7/6/8), je 600x960 und 800x1280; dazu aus dem neuen Test
+  `ap1-markt-vergleich-schritt1-<größe>.png` (Schritt 1: „Welcher Stapel hat
+  mehr Äpfel?“, Stapel 10 und 3, keine Blasen) und
+  `ap1-markt-vergleich-schritt2-<größe>.png` (Schritt 2: „Wie viele mehr?“,
+  Blasen 7/6/8), je 600x960 und 800x1280, sowie nur als 800x1280
+  `ap1-markt-vergleich-falscher-stapel-800x1280.png` (nach dem Tipp auf den
+  kleineren Stapel: Anzeige unverändert in Schritt 1) und
+  `ap1-markt-vergleich-rundenende-800x1280.png` („Runde geschafft!“, drei
+  volle Sterne, „+5 XP“, „+7“, neuer Sticker Lastwagen) – alle angesehen,
+  nichts läuft über. In Schritt 1 bleibt die untere Bildschirmhälfte leer,
+  weil dort weder Blasen noch Kasse gezeigt werden (Layout laut Spezifikation
+  unverändert).
   `flutter analyze` ohne Befund, `flutter test` über die ganze Suite
-  1860/1860 grün (2 übersprungen).
+  1864/1864 grün (2 übersprungen).
 
 - **AP1 – Stern-Zähler nach Puzzle erhöhen und Punkte-Badge entfernen**
   (30.12.2026, Issue #5 „Puzzle-Belohnung verspricht ‚+1 Stern, +10 Punkte’,
