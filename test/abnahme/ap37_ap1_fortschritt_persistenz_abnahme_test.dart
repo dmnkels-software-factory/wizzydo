@@ -113,10 +113,11 @@ void main() {
 
   /// Der Stand nach drei gewonnenen Duellen (Aufstieg in die Bronze-Liga mit
   /// Urkunde, 3 XP je Sieg; 15 richtige Antworten heben die Klasse auf 2) und
-  /// einem gelösten Puzzle – jede Zahl aus den Regeln, nichts aus dem Code.
+  /// einem gelösten Puzzle (1 Stern, Issue 5) – jede Zahl aus den Regeln,
+  /// nichts aus dem Code.
   const FortschrittsAnzeige nachDuellenUndPuzzle = FortschrittsAnzeige(
     stufe: '2',
-    sterne: 9,
+    sterne: 10,
     muenzen: ProgressState.startMuenzen,
     puzzle: 1,
     schaetze: 0,
@@ -323,8 +324,9 @@ void main() {
       expect(stufe, greaterThanOrEqualTo(2), reason: 'Klasse ist gestiegen');
       final erwartet = FortschrittsAnzeige(
         stufe: '$stufe',
-        // 3 × 3 XP (Duell) + die Belohnungen der Rundenenden, wie gezeigt.
-        sterne: 9 + gesammelt.schatzXp + gesammelt.marktXp,
+        // 3 × 3 XP (Duell) + 3 × 1 Stern für die drei Puzzles (Issue 5) +
+        // die Belohnungen der Rundenenden, wie gezeigt.
+        sterne: 9 + 3 + gesammelt.schatzXp + gesammelt.marktXp,
         muenzen: ProgressState.startMuenzen + gesammelt.marktMuenzen,
         puzzle: 3,
         schaetze: 1,
@@ -398,7 +400,8 @@ void main() {
       await erwarteGanzenFortschritt(
         tester,
         wo: 'Nach dem zweiten Neustart (viertes Puzzle)',
-        erwartet: erwartet.kopie(puzzle: 4),
+        // Das vierte Puzzle hat einen weiteren Stern gegeben (Issue 5).
+        erwartet: erwartet.kopie(puzzle: 4, sterne: erwartet.sterne + 1),
       );
       expect(tester.takeException(), isNull, reason: 'Kein Überlauf');
     },
@@ -474,7 +477,11 @@ void main() {
       final gespeichert = await sitzung2.store.laden();
       expect(gespeichert, isNotNull);
       expect(gespeichert!.solvedPuzzles, 1);
-      expect(gespeichert.xp, 9);
+      expect(
+        gespeichert.xp,
+        10,
+        reason: '3 × 3 XP (Duell) + 1 Stern fürs Puzzle (Issue 5)',
+      );
       expect(gespeichert.duellLigaWert, DuellLiga.bronze);
       expect(gespeichert.duellUrkunden, 1);
       expect(

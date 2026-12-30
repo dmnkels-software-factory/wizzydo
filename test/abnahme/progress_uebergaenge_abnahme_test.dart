@@ -433,9 +433,10 @@ void main() {
       expect(gesammelt.duellLigaWert, DuellLiga.bronze);
       expect(
         gesammelt.xp,
-        // Drei Duell-Siege × 3, zwei Schatzsuche- und zwei Markt-Runden –
-        // jede Belohnung so, wie sie das Rundenende gezeigt hat.
-        3 * 3 + ersterSchatzXp + ersterMarktXp + schatzXp + marktXp,
+        // 1 Stern fürs Puzzle (Issue 5: „+1“ der Belohnung), drei Duell-Siege
+        // × 3, zwei Schatzsuche- und zwei Markt-Runden – jede Belohnung so,
+        // wie sie das Rundenende gezeigt hat.
+        1 + 3 * 3 + ersterSchatzXp + ersterMarktXp + schatzXp + marktXp,
         reason: 'XP: alle Belohnungen summiert, nichts verloren',
       );
       expect(

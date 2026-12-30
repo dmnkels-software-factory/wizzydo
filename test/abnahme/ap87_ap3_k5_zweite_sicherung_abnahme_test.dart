@@ -341,8 +341,9 @@ void main() {
       await erwarteGanzenFortschritt(
         tester,
         wo: 'Nach dem Neustart',
+        // Drei gelöste Puzzleteile – und seit Issue 5 je 1 Stern dafür.
         erwartet: FortschrittsAnzeige.vonStand(
-          const ProgressState(solvedPuzzles: 3),
+          const ProgressState(solvedPuzzles: 3, xp: 3),
         ),
       );
       await erwarteMotivImBuch(
