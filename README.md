@@ -1419,7 +1419,20 @@ Owner es umbenennt (bestehende Links leiten um).
   `test/abnahme/ap87_ap3_k5_zweite_sicherung_abnahme_test.dart` (nach drei
   Puzzles Stern-Pille 3 statt 0) und
   `test/abnahme/ap37_ap1_fortschritt_persistenz_abnahme_test.dart` (je 1 Stern
-  pro Puzzle, gespeicherter `xp` 10 nach Neustart und Taskkill); die beiden
+  pro Puzzle, gespeicherter `xp` 10 nach Neustart und Taskkill). Neu von der
+  Rolle Test `test/abnahme/issue5_ap1_stern_zaehler_abnahme_test.dart` (6
+  Tests auf der echten App-Wurzel, Start wie auf dem Gerät aus der
+  SQLite-Datei): A1 – Puzzle per Touch gelöst → Stern-Pille 0 → 1 schon im
+  Erfolgsmoment, in der Belohnung und nach „Weiter“, zweites Puzzle → 2, am
+  Home 2, Münzen unverändert, roh aus der Datei 2 (600x960 und 800x1280); A2 –
+  zwei Puzzles → App schließen und mit frischem Store neu laden → 2, drittes
+  Puzzle → 3, Taskkill und Neuladen → 3; A3 – genau ein `BilderbuchBadge` „+1“
+  mit Stern, kein „+10“/„Punkte“ im Fenster, auf dem Bildschirm und im
+  Vorlese-Satz, Badge mittig mit den Abständen `belohnungBadgeOben`/`Unten`
+  aus `app_theme` (beide Größen, auch bei „Sticker komplett!“), dazu ein
+  Wachtest, dass in keiner Dart-Datei unter `lib/` „10 Punkte“ steht; das
+  ruhende Belohnungsfenster beider Größen schreibt es als
+  `build/abnahme-bilder/ap1-00a-puzzle-geschafft-<größe>.png`. Die beiden
   Goldens `test/abnahme/goldens/ap2_puzzle_geschafft_600x960.png` und
   `…_800x1280.png` neu erzeugt und angesehen (nur „+1“ mittig, Stern-Pille 25,
   keine Lücke), `ap2_puzzle_*.png` byte-identisch. Für die Sichtprüfung (A5)
@@ -1432,7 +1445,7 @@ Owner es umbenennt (bestehende Links leiten um).
   Sichtprüfung nur die alphabetisch ersten `ap1-*`-Bilder zeigt (die bisherige
   Aufnahme `ap2-belohnung-*` kam dort aus diesem Grund nie an).
   `flutter analyze` ohne Befund, `flutter test` über die ganze Suite
-  1834/1834 grün (2 übersprungen).
+  1840/1840 grün (2 übersprungen).
 
 - **AP1 – Rundenende: Sticker-Name, Vorlesetext und Bild zeigen dasselbe
   Motiv** (29.12.2026, Issue #4 „Rundenende: Sticker-Name passt nicht zum
