@@ -51,6 +51,12 @@ import 'abnahme_helfer.dart';
 ///     echten Durchmesser in mm abbilden), jede Münze und jeder Schein folgt
 ///     am Bildschirm seiner PNG, Bildschirmfotos `ap3-muenzen-*` nach
 ///     `build/abnahme-bilder/`.
+///
+/// STAND (Test-Lauf zu PR #23, Issue 6 AP1): Der Knopf „Zurück“ der Kasse ist
+/// weg – das 13 € des Fotos bleibt liegen. Das Kind verlässt den Markt über
+/// den Zurück-Knopf der Kopfleiste und betritt ihn neu (frische Runde, leerer
+/// Tisch), bevor es den Auftrag löst; vorher prüft der Test, dass kein
+/// „Zurück“-Knopf (Key `markt-zuruecklegen` oder Text) im Markt steht.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(ladeBilderbuchSchriften);
@@ -560,8 +566,9 @@ void main() {
     testWidgets(
       'AP3-10a: App starten → Karte „Mathe-Markt“ → Geld-Schlitten mit 1 € und '
       '2 € als neue Münzen im echten Verhältnis und 5/10/20 € als Scheine → '
-      '10 €, 2 €, 1 € auf den Tisch legen → „13 €“ → „Zurück“ → Auftrag aus '
-      'dem Satz und den Preisschildern lösen → „Bezahlen“ → Kasse klingelt; '
+      '10 €, 2 €, 1 € auf den Tisch legen → „13 €“ → kein „Zurück“ mehr '
+      '(Issue 6): Markt verlassen und neu betreten → Auftrag aus dem Satz und '
+      'den Preisschildern lösen → „Bezahlen“ → Kasse klingelt; '
       'Bildschirmfoto ap3-muenzen-markt-tisch-13 ($name dp, echte App)',
       (tester) async {
         await starteApp(tester, groesse);
@@ -673,15 +680,52 @@ void main() {
           find.byType(LernolinoApp),
         );
 
-        // Weiter wie ein Kind: „Zurück“ räumt den Tisch, dann den Auftrag
-        // lösen – Wizzys Satz und die Preisschilder lesen, Geld hinlegen,
-        // „Bezahlen“ – die Kasse klingelt.
-        await tippeKnopf(tester, MarktKeys.zuruecklegen, 'Zurück');
-        expect(summeText(tester), '0 €');
+        // Weiter wie ein Kind: Seit Issue 6 gibt es keinen „Zurück“-Knopf
+        // mehr – das 13 € bleibt liegen (mehr, als der Auftrag kostet) und
+        // lässt sich nicht mehr verringern. Das Kind verlässt den Markt über
+        // den Zurück-Knopf der Kopfleiste und betritt ihn neu: frische Runde,
+        // leerer Tisch. Dann den Auftrag lösen – Wizzys Satz und die
+        // Preisschilder lesen, Geld hinlegen, „Bezahlen“ – die Kasse klingelt.
+        expect(
+          inScreen(find.byKey(MarktKeys.zuruecklegen)),
+          findsNothing,
+          reason: 'Kein Knopf mit dem Key des früheren „Zurück“ – Issue 6',
+        );
+        expect(
+          inScreen(find.text('Zurück')),
+          findsNothing,
+          reason: 'Im Mathe-Markt steht nirgends „Zurück“ – Issue 6',
+        );
+        expect(
+          summeText(tester),
+          '13 €',
+          reason: 'Ohne „Zurück“-Knopf bleibt das Geld liegen (Issue 6)',
+        );
+        await tester.tap(inScreen(find.byKey(zurueckKnopf)).hitTestable());
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          if (find.byKey(homeMarkt).hitTestable().evaluate().isNotEmpty) break;
+        }
+        // Der Routenwechsel (300 ms) muss abschließen, bevor der Markt aus dem
+        // Baum verschwindet.
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump(const Duration(milliseconds: 400));
+        erwarteHomeScreen(tester);
+        expect(
+          screen(),
+          findsNothing,
+          reason: 'Der Zurück-Knopf der Kopfleiste schließt den Mathe-Markt',
+        );
+        await oeffneMarkt(tester);
+        expect(
+          summeText(tester),
+          '0 €',
+          reason: 'Die frische Runde beginnt mit leerem Tisch',
+        );
         expect(
           find.descendant(of: tisch(), matching: find.byType(Image)),
           findsNothing,
-          reason: 'Nach „Zurück“ liegt kein Geld auf dem Tisch',
+          reason: 'Auf dem frischen Tisch liegt kein Geld',
         );
         final ziel = kundenZiel(tester);
         await legeBetragHin(tester, ziel);

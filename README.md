@@ -1380,6 +1380,73 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP1 – Knopf-Texte im Mathe-Markt passen zur Aufgabe** (30.12.2026,
+  Issue #6 „Mathe-Markt: Knöpfe unklar (‚Bezahlen‘ beim Wechselgeld,
+  ‚Zurück‘ nimmt Geld weg), kein Fortschritt“): Der grüne Knopf der Kasse
+  heißt jetzt, was er tut – „Fertig“, wenn das Kind als Verkäufer
+  Wechselgeld herausgibt („Wie viel Wechselgeld bekomme ich?“), sonst
+  „Bezahlen“. Die Wahl trifft die reine Funktion `gruenknopfText(art)` in
+  `lib/games/markt/stand_screen.dart` („Fertig“ nur bei
+  `MarktAuftragArt.verkaeufer`); die Texte stehen in `MarktTexte`
+  (`lib/ui/screens/market/markt_keys.dart`): `fertig` neu, `zuruecklegen`
+  entfernt. Der Knopf „Zurück“ ist weg – er legte das Geld vom Tisch zurück
+  in den Schlitten, ohne dass das Kind das verstand; sein Key
+  `MarktKeys.zuruecklegen` (`markt-zuruecklegen`) bleibt unverändert, kein
+  Widget der App trägt ihn mehr. In der Knopfzeile steht der grüne Knopf
+  allein mittig und behält seine Breite aus dem früheren Zwei-Knopf-Layout
+  (8 von 13 Teilen der Innenbreite, 34 außen, 40 unten, 96 hoch; flexible
+  5 : 16 : 5). Keine neuen Pakete, keine Änderung an `lib/app_theme.dart`,
+  an der Spiel-Logik oder an anderen Screens. Die Fortschritts-Pille
+  „Kunde x von n“ (AP2) ist nicht Teil dieses Pakets.
+  Tests auf das neue Verhalten umgestellt: `test/markt/stand_screen_test.dart`
+  („Zurück“-Erwartungen → `findsNothing`, Knopf mittig; Tisch leeren über
+  `MarktRunde.zuruecklegen()` statt Knopf; `bezahleRichtig` legt nur noch
+  den fehlenden Betrag auf eine schon liegende Summe; die UI-Standard-Tests
+  laufen jetzt wirklich in 800 × 1280 dp – `pumpe(groesse:)` überschrieb
+  vorher die Größe), `test/markt/klasse4_markt_test.dart` und
+  `test/vorlesen/vorlesen_test.dart` (ohne „Zurück“-Schritt weitergelegt).
+  Neu in `test/markt/stand_screen_test.dart` (zwei Tests „Issue 6 AP1“): die
+  reine Labelwahl `gruenknopfText` für alle sechs Auftragsarten („Fertig“ nur
+  bei `verkaeufer`) und `MarktKeys.zuruecklegen` weiter
+  `ValueKey<String>('markt-zuruecklegen')`; dazu eine injizierte Klasse-3-
+  Runde durch alle fünf Aufträge (Kunde, Verkäufer, Vergleich, Vielfach-Kauf,
+  Teilen): grüner Knopf mit „Bezahlen“ bzw. „Fertig“, bei Vergleich und
+  Teilen kein Knopf, der Knopf allein mittig (kein zweiter Bonbon-Knopf in
+  seiner Zeile), ≥ 72 dp hoch, nirgends „Zurück“ als Text oder Key, kein
+  Überlauf. `test/markt/klasse4_markt_test.dart` prüft zusätzlich im
+  Echtapp-Durchlauf (Klasse 4, 600 × 960 und 800 × 1280) vor jedem Bezahlen
+  den Knopf-Text je Auftrag. Abnahme (Rolle Test): neu
+  `test/abnahme/markt_knopftexte_test.dart` (vier Tests: Key
+  `markt-zuruecklegen` weiter `ValueKey<String>` mit unverändertem Wert;
+  Knopf-Text je Auftragsart über die echte App in 600 × 960 und 800 × 1280 dp
+  – Klasse 3: Kunde und Vielfach-Kauf „Bezahlen“, Verkäufer „Fertig“,
+  Vergleich und Teilen ohne Kasse; Einstiegsstufe: Kunde „Bezahlen“, Zählen
+  ohne Kasse –, nirgends „Zurück“ als Text oder Key, der grüne Knopf allein
+  mittig ≥ 72 dp); `test/abnahme/ap6_mathe_markt_abnahme_test.dart`
+  (14 Tests) ist auf den neuen Stand umgestellt („Zurück“-Pinnung →
+  `findsNothing`, Kasse und Touch-Ziele nur noch mit dem grünen Knopf
+  (96 × Skala, mittig, Text „Bezahlen“/„Fertig“ je Auftrag), Rest dazulegen
+  statt „Zurück“). Zur Sichtprüfung (Schritt 4 des Issues) hat Entwicklung
+  den Marktstand mit Kunden- und Verkäufer-Auftrag in beiden Zielgrößen nach
+  `build/abnahme-bilder/issue6-ap1-markt-{kunde,verkaeufer}-{600x960,800x1280}.png`
+  gerendert und angesehen (grüner Knopf allein mittig, „Bezahlen“ beim
+  Kunden, „Fertig“ beim Wechselgeld, kein „Zurück“, kein Überlauf; nicht
+  Teil der Suite, `build/` liegt nicht im Repo). Die Goldens
+  `test/abnahme/goldens/ap6_mathe_markt_600x960.png` und `…_800x1280.png`
+  im Repo zeigen noch das alte Zwei-Knopf-Layout; ihr Pixel-Vergleich läuft
+  nur mit `--dart-define=GOLDENS=1`, die Bilder gehören der Rolle Test.
+  `flutter analyze` ohne Befund. `flutter test` (30.12., ganzer Ordner
+  `test/`): 1829 grün, 2 übersprungen, 17 rot – alle 17 in sechs
+  Abnahme-Dateien der Rolle Test, die den „Zurück“-Knopf (Key
+  `markt-zuruecklegen`) suchen und damit überholt sind: `n11_markt`,
+  `muenzen`, `markt_mehrfach_tipps`, `ap37_ap2_vorlesen`,
+  `ap37_ap5_lernstand`, `ap37_ap9_markt_klasse4`. Der Struktur-Wachtest
+  `ap37_ap10_testsuite` (AP10-24a) ist grün, weil `ap6_mathe_markt` als
+  einzige Golden-Referenz des Markts (AP6-3) in der Suite bleibt. Mit dem
+  Wegfall von „Zurück“ gibt es im Markt keine Möglichkeit mehr, gelegtes Geld
+  zurückzunehmen (Issue #6, vom Owner so festgelegt); falsche Beträge unter
+  dem Ziel korrigiert das Kind durch Weiterlegen.
+
 - **AP1 – Stern-Zähler nach Puzzle erhöhen und Punkte-Badge entfernen**
   (30.12.2026, Issue #5 „Puzzle-Belohnung verspricht ‚+1 Stern, +10 Punkte’,
   die Zähler bleiben gleich“): Was die Belohnung nennt, erscheint jetzt im

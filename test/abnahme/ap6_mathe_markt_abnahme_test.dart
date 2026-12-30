@@ -17,6 +17,7 @@ import 'package:lernolino/ui/screens/home/home_screen.dart';
 import 'package:lernolino/ui/screens/market/antwort_blase.dart';
 import 'package:lernolino/ui/screens/market/markt_keys.dart';
 import 'package:lernolino/ui/screens/market/waren_regal.dart';
+import 'package:lernolino/ui/widgets/bonbon_knopf.dart';
 import 'package:lernolino/ui/widgets/karte.dart';
 import 'package:lernolino/ui/widgets/kopfleiste.dart';
 import 'package:lernolino/ui/widgets/skala.dart';
@@ -40,13 +41,13 @@ import 'abnahme_helfer.dart';
 /// `main.dart`), auf dem Home die Karte „Mathe-Markt“ antippen, Wizzys Satz
 /// und die Preisschilder lesen, den Betrag selbst ausrechnen, mit zu wenig
 /// Geld die Kasse drücken (freundlicher Hinweis in Orange, derselbe Auftrag),
-/// „Zurück“ legt das Geld zurück, den richtigen Betrag aus Münzen und
-/// Scheinen legen (die Summe auf dem Tisch wächst), „Bezahlen“ – die Kasse
-/// klingelt, danach kommen Verkäufer-Auftrag (Wechselgeld) und Stapel-
-/// Vergleich (Antwort-Blasen) –, die Runde zu Ende spielen und über „Fertig“
-/// zum Home zurück. Alles auf beiden Zielgeräten (Fire HD 10 600×960 dp,
-/// Lenovo M10 Plus 800×1280 dp) und mit geladenen Schriften Fredoka und
-/// Nunito, damit Text und Ziffern lesbar sind.
+/// das fehlende Geld dazulegen (seit Issue 6 gibt es keinen „Zurück“-Knopf
+/// mehr – das Geld bleibt liegen, die Summe steigt nur), „Bezahlen“ – die
+/// Kasse klingelt, danach kommen Verkäufer-Auftrag (Wechselgeld, dort heißt
+/// der Knopf „Fertig“) und Stapel-Vergleich (Antwort-Blasen) –, die Runde zu
+/// Ende spielen und über „Fertig“ zum Home zurück. Alles auf beiden
+/// Zielgeräten (Fire HD 10 600×960 dp, Lenovo M10 Plus 800×1280 dp) und mit
+/// geladenen Schriften Fredoka und Nunito, damit Text und Ziffern lesbar sind.
 ///
 /// Maßgeblich ist der Entwurf `docs/design/entwuerfe/06_mathe_markt.png`
 /// (Quelle `docs/design/quellen/build.py`, Abschnitt „06 Mathe-Markt“, und
@@ -73,10 +74,10 @@ import 'abnahme_helfer.dart';
 /// - Geld-Schlitten: 40 über der ersten Reihe, 18 zwischen den Reihen, drei
 ///   Stücke je Reihe (1 €, 2 €, 5 € / 10 €, 20 €), Münze 100 (2 € 110), Schein
 ///   206 breit, Lücke 18 (Münzen) bzw. 24 (Scheine).
-/// - Knöpfe 30 oben, 34 außen, 40 unten: „Zurück“ (weiß, Text Lila-Dunkel,
-///   Bogen-Pfeil) und „Bezahlen“ (Mint, Haken) im Verhältnis 1 : 1,6, Lücke
-///   20, 96 hoch, Radius 48, Fredoka 700/34, Unterrand 8 (#D9D2F5 bzw. Mint-
-///   Dunkel).
+/// - Knopfzeile (30 oben, 34 außen, 40 unten): nur der grüne Kassen-Knopf
+///   (Mint, Haken, „Bezahlen“ – bei Verkäufer-Aufträgen „Fertig“, Issue 6),
+///   allein mittig, 96 hoch, Radius 48, Fredoka 700/34, Unterrand 8 in
+///   Mint-Dunkel; der frühere weiße „Zurück“-Knopf ist seit Issue 6 weg.
 /// - Spielgeld (Konvention „Geld“): 1 €/2 € als Münzen
 ///   (`muenze_e1/e2`), 5/10/20 € als Scheine (`schein_5/10/20`), Schatten
 ///   0 6 6 rgba(0,0,0,.25) – kein Zeichnen.
@@ -107,9 +108,6 @@ void main() {
 
   /// Tisch-Karte (Entwurf `#FFFDF8`).
   const tischFarbe = Color(0xFFFFFDF8);
-
-  /// Unterrand des weißen Knopfs (Entwurf `.btn.weiss` `#D9D2F5`).
-  const knobWeissRand = Color(0xFFD9D2F5);
 
   /// Unterrand des Preisschilds (Entwurf `#E9C58E`).
   const schildRand = Color(0xFFE9C58E);
@@ -179,6 +177,8 @@ void main() {
   Finder summe() => inScreen(find.byKey(MarktKeys.summe));
   Finder hinweis() => inScreen(find.byKey(MarktKeys.hinweis));
   Finder lob() => inScreen(find.byKey(MarktKeys.lob));
+  /// Der frühere „Zurück“-Knopf (Key `markt-zuruecklegen`) – seit Issue 6
+  /// trägt kein Widget der App ihn mehr; der Key bleibt als Konstante.
   Finder knopfZurueck() => inScreen(find.byKey(MarktKeys.zuruecklegen));
   Finder knopfBezahlen() => inScreen(find.byKey(MarktKeys.bezahlen));
   Finder antwort(int i) => inScreen(find.byKey(MarktKeys.antwort(i)));
@@ -443,6 +443,10 @@ void main() {
   /// Die sichtbare Summe auf dem Tisch („13 €“).
   String summeText(WidgetTester tester) => tester.widget<Text>(summe()).data!;
 
+  /// Die Summe auf dem Tisch als Zahl.
+  int summeZahl(WidgetTester tester) =>
+      int.parse(summeText(tester).replaceAll(RegExp(r'[^0-9]'), ''));
+
   /// Geldstück [wert] wie ein Kind antippen: es wandert auf den Tisch.
   Future<void> tippeStueck(WidgetTester tester, int wert) async {
     final stueck = stueckKey(wert).hitTestable();
@@ -455,31 +459,53 @@ void main() {
     await tester.pump(const Duration(milliseconds: 80));
   }
 
-  /// „Bezahlen“ – die Kasse prüft den Betrag.
+  /// Der grüne Kassen-Knopf („Bezahlen“, beim Wechselgeld „Fertig“) – die
+  /// Kasse prüft den Betrag.
   Future<void> tippeBezahlen(WidgetTester tester) async {
     expect(
       knopfBezahlen().hitTestable(),
       findsOneWidget,
-      reason: 'Knopf „Bezahlen“ muss sichtbar sein.',
+      reason: 'Der grüne Kassen-Knopf muss sichtbar sein.',
     );
     await tester.tap(knopfBezahlen());
     await tester.pump(const Duration(milliseconds: 120));
   }
 
-  /// „Zurück“ – legt das Geld vom Tisch zurück in den Schlitten.
-  Future<void> tippeZurueck(WidgetTester tester) async {
+  /// Seit Issue 6 gibt es im Mathe-Markt keinen „Zurück“-Knopf mehr (er
+  /// nahm dem Kind das Geld weg, ohne dass es das verstand): kein Widget
+  /// trägt seinen Key, nirgends im Markt steht der Text.
+  void pruefeKeinZurueckKnopf(WidgetTester tester, String wann) {
     expect(
-      knopfZurueck().hitTestable(),
-      findsOneWidget,
-      reason: 'Knopf „Zurück“ (Geld zurücklegen) muss sichtbar sein.',
+      knopfZurueck(),
+      findsNothing,
+      reason: '$wann: Kein Knopf mit dem Key des früheren „Zurück“ '
+          '(markt-zuruecklegen) – Issue 6',
     );
-    await tester.tap(knopfZurueck());
-    await tester.pump(const Duration(milliseconds: 80));
+    expect(
+      spielText('Zurück'),
+      findsNothing,
+      reason: '$wann: Im Mathe-Markt steht nirgends „Zurück“ – Issue 6',
+    );
+    expect(
+      spielText('Zurücklegen'),
+      findsNothing,
+      reason: '$wann: Im Mathe-Markt steht nirgends „Zurücklegen“ – Issue 6',
+    );
   }
 
+  /// Der Text auf dem grünen Kassen-Knopf, wie das Kind ihn liest.
+  String knopfText(WidgetTester tester) => tester
+      .widgetList<Text>(
+        find.descendant(of: knopfBezahlen(), matching: find.byType(Text)),
+      )
+      .map((t) => t.data)
+      .single!;
+
   /// Legt den Betrag [ziel] hin: gierig mit dem größten Stück beginnen, bis
-  /// die sichtbare Summe stimmt (so legt ein Kind Geld hin). Liefert die
-  /// Nennwerte in Legereihenfolge.
+  /// [ziel] erreicht ist (so legt ein Kind Geld hin). Bereits liegendes Geld
+  /// wird nicht angerechnet – der Aufrufer übergibt den Rest (seit Issue 6
+  /// kann das Kind liegengebliebenes Geld nicht mehr zurücklegen). Liefert
+  /// die Nennwerte in Legereihenfolge.
   Future<List<int>> legeBetragHin(WidgetTester tester, int ziel) async {
     var rest = ziel;
     final gelegt = <int>[];
@@ -498,6 +524,22 @@ void main() {
       if (gelegt.length > 60) fail('Betrag $ziel nicht zusammenlegbar (Rest $rest).');
     }
     return gelegt;
+  }
+
+  /// Das Kind legt das fehlende Geld dazu, bis [ziel] auf dem Tisch liegt:
+  /// Bereits liegendes Geld bleibt liegen (seit Issue 6 gibt es keinen
+  /// „Zurück“-Knopf mehr), gelegt wird nur die Differenz. Liefert die
+  /// Nennwerte in Legereihenfolge.
+  Future<List<int>> legeRestHin(WidgetTester tester, int ziel) async {
+    final liegt = summeZahl(tester);
+    expect(
+      liegt,
+      lessThanOrEqualTo(ziel),
+      reason: 'Das liegende Geld ($liegt €) darf das Ziel ($ziel €) nicht '
+          'übersteigen – sonst ließe sich der Auftrag ohne „Zurück“ nicht mehr '
+          'lösen',
+    );
+    return legeBetragHin(tester, ziel - liegt);
   }
 
   /// Die Antwort-Blasen (Vergleich/Teilen) mit ihrer Zahl: (Key-Index, Zahl).
@@ -992,10 +1034,10 @@ void main() {
   /// 06_mathe_markt – mit [gelegt] Geldstücken auf dem Tisch (Entwurfs-
   /// Stand: 10 €, 2 €, 1 € = 13 €): Aufbau von oben nach unten (Kopfleiste,
   /// Markise, Waren-Reihe mit Preisschildern, Holzbalken, Wizzy-Sprechblase,
-  /// Tisch-Karte mit Geld und Summe, Geld-Schlitten mit Spielgeld,
-  /// Knöpfe „Zurück“/„Bezahlen“), Texte, Schriften, Grafiken aus assets/ui/
-  /// auf ihren Entwurfs-Plätzen, sichtbare Farben – nichts überlappt, alles
-  /// vollständig auf dem Bildschirm, kein Überlauf.
+  /// Tisch-Karte mit Geld und Summe, Geld-Schlitten mit Spielgeld, Knopfzeile
+  /// mit dem grünen Kassen-Knopf allein), Texte, Schriften, Grafiken aus
+  /// assets/ui/ auf ihren Entwurfs-Plätzen, sichtbare Farben – nichts
+  /// überlappt, alles vollständig auf dem Bildschirm, kein Überlauf.
   Future<void> pruefeMarktKasse(
     WidgetTester tester, {
     required Size groesse,
@@ -1614,73 +1656,62 @@ void main() {
       );
     }
 
-    // Knöpfe: „Zurück“ (weiß, 1 Teil) und „Bezahlen“ (Mint, 1,6 Teile), 20
-    // Lücke, 34 außen, 40 unten, 96 hoch.
+    // Knopfzeile seit Issue 6: nur der grüne Kassen-Knopf (Mint, Haken) –
+    // allein mittig, 96 hoch, 40 unten; sein Text passt zur Aufgabe
+    // („Bezahlen“ beim Kauf, „Fertig“ beim Wechselgeld). Der frühere weiße
+    // „Zurück“-Knopf ist weg.
+    pruefeKeinZurueckKnopf(tester, 'Kassen-Zustand ($mass)');
+    expect(knopfBezahlen().hitTestable(), findsOneWidget, reason: 'Kassen-Knopf');
     expect(
-      knopfZurueck().hitTestable(),
+      inScreen(find.byType(BonbonKnopf)),
       findsOneWidget,
-      reason: 'Knopf „Zurück“ (Geld zurücklegen)',
+      reason: 'Der Kassen-Knopf steht allein in der Knopfzeile (kein „Zurück“)',
     );
-    expect(knopfBezahlen().hitTestable(), findsOneWidget, reason: 'Knopf „Bezahlen“');
-    final zr = tester.getRect(knopfZurueck());
     final bz = tester.getRect(knopfBezahlen());
-    for (final (name, r) in <(String, Rect)>[('Zurück', zr), ('Bezahlen', bz)]) {
-      expect(r.height, closeTo(96 * skala, 1), reason: 'Knopf „$name“ 96 hoch');
-      expect(
-        r.bottom,
-        closeTo(hoehe - 40 * skala, 1),
-        reason: 'Knopf „$name“ endet 40 über dem unteren Rand',
-      );
-    }
-    expect(zr.left, closeTo(34 * skala, 1), reason: '„Zurück“ 34 vom linken Rand');
+    expect(bz.height, closeTo(96 * skala, 1), reason: 'Kassen-Knopf 96 hoch');
+    expect(
+      bz.bottom,
+      closeTo(hoehe - 40 * skala, 1),
+      reason: 'Kassen-Knopf endet 40 über dem unteren Rand',
+    );
+    expect(
+      bz.left,
+      greaterThanOrEqualTo(34 * skala - 1),
+      reason: 'Kassen-Knopf beginnt innerhalb des 34er-Rands',
+    );
     expect(
       bz.right,
-      closeTo(breite - 34 * skala, 1),
-      reason: '„Bezahlen“ 34 vom rechten Rand',
+      lessThanOrEqualTo(breite - 34 * skala + 1),
+      reason: 'Kassen-Knopf endet innerhalb des 34er-Rands',
+    );
+    // Unveränderte Größe aus dem früheren Zwei-Knopf-Layout („Bezahlen“
+    // trug 1,6 von 2,6 Teilen der Innenbreite): gut die Hälfte der Breite,
+    // Touchfläche bleibt groß.
+    expect(
+      bz.width / breite,
+      inInclusiveRange(0.45, 0.7),
+      reason: 'Kassen-Knopf behält seine Breite (gut die Hälfte des Bildschirms)',
     );
     expect(
-      bz.left - zr.right,
-      closeTo(20 * skala, 1),
-      reason: 'Lücke 20 zwischen den Knöpfen',
-    );
-    expect(
-      bz.width / zr.width,
-      closeTo(1.6, 0.05),
-      reason:
-          'Breiten-Verhältnis „Zurück“ : „Bezahlen“ = 1 : 1,6 (Entwurf flex 1 / 1.6)',
-    );
-    final zurueckText = find.descendant(
-      of: knopfZurueck(),
-      matching: find.byType(Text),
+      (bz.center.dx - breite / 2).abs(),
+      lessThanOrEqualTo(1.5),
+      reason: 'Kassen-Knopf steht allein mittig',
     );
     final bezahlText = find.descendant(
       of: knopfBezahlen(),
       matching: find.byType(Text),
     );
     expect(
-      tester.widgetList<Text>(zurueckText).map((t) => t.data).single,
-      'Zurück',
-      reason: 'Knopf heißt „Zurück“ (Entwurf)',
-    );
-    expect(
       tester.widgetList<Text>(bezahlText).map((t) => t.data).single,
-      'Bezahlen',
-      reason: 'Knopf heißt „Bezahlen“ (Entwurf)',
-    );
-    pruefeSchrift(
-      tester,
-      zurueckText,
-      was: '„Zurück“',
-      familie: 'Fredoka',
-      gewicht: FontWeight.w700,
-      groesse: 34,
-      skala: skala,
-      farbe: BilderbuchFarben.lilaDunkel,
+      wechselgeld ? 'Fertig' : 'Bezahlen',
+      reason: wechselgeld
+          ? 'Beim Wechselgeld-Auftrag heißt der Knopf „Fertig“ (Issue 6)'
+          : 'Beim Kauf heißt der Knopf „Bezahlen“ (Issue 6)',
     );
     pruefeSchrift(
       tester,
       bezahlText,
-      was: '„Bezahlen“',
+      was: wechselgeld ? '„Fertig“' : '„Bezahlen“',
       familie: 'Fredoka',
       gewicht: FontWeight.w700,
       groesse: 34,
@@ -1688,58 +1719,39 @@ void main() {
       farbe: BilderbuchFarben.karte,
     );
     expect(
-      find.descendant(of: knopfZurueck(), matching: find.byType(Icon)),
-      findsOneWidget,
-      reason: '„Zurück“ trägt ein Symbol (Entwurf ICO_ZURUECK)',
-    );
-    expect(
       find.descendant(of: knopfBezahlen(), matching: find.byIcon(Icons.check)),
       findsOneWidget,
-      reason: '„Bezahlen“ trägt den Haken (Entwurf ICO_KASSE)',
-    );
-    await erwarteFarbe(
-      tester,
-      Offset(zr.center.dx, zr.top + 6 * skala),
-      BilderbuchFarben.karte,
-      was: 'Knopf „Zurück“ (weiß)',
+      reason: 'Der Kassen-Knopf trägt den Haken (Entwurf ICO_KASSE)',
     );
     await erwarteFarbe(
       tester,
       Offset(bz.center.dx, bz.top + 6 * skala),
       BilderbuchFarben.mint,
-      was: 'Knopf „Bezahlen“ (Mint)',
+      was: 'Kassen-Knopf (Mint)',
     );
     // Unterrand 8 unter dem Knopf (Bonbon-Knopf, Konvention „Knopf“): hier
     // liegt zusätzlich der weiche Schimmer der Knopffarbe darüber (30 %,
     // Unschärfe 24), daher Toleranz 20 – die Hintergrundfarbe des Tischs
-    // (#C98B54) und die Knopffläche selbst (Weiß) lägen über 30 entfernt.
-    await erwarteFarbe(
-      tester,
-      Offset(zr.center.dx, zr.bottom + 4),
-      knobWeissRand,
-      was: 'Unterrand von „Zurück“ (#D9D2F5)',
-      toleranz: 20,
-    );
+    // (#C98B54) läge über 30 entfernt.
     await erwarteFarbe(
       tester,
       Offset(bz.center.dx, bz.bottom + 4),
       BilderbuchFarben.mintDunkel,
-      was: 'Unterrand von „Bezahlen“ (Mint-Dunkel)',
+      was: 'Unterrand des Kassen-Knopfs (Mint-Dunkel)',
       toleranz: 20,
     );
 
     // Aufbau von oben nach unten: Kopfleiste, Markise, Waren, Balken, Wizzy/
-    // Blase, Tisch, Schlitten, Knöpfe – nichts überlappt, alles vollständig
-    // auf dem Bildschirm.
-    final knopfOben = math.min(zr.top, bz.top);
+    // Blase, Tisch, Schlitten, Knopfzeile – nichts überlappt, alles
+    // vollständig auf dem Bildschirm.
+    final knopfOben = bz.top;
     for (final (name, r) in <(String, Rect)>[
       ('Markise', markiseRect),
       ('Holzbalken', balkenRect),
       ('Wizzy', wizzyRect),
       ('Sprechblase', blaseRect),
       ('Tisch-Karte', tischRect),
-      ('Knopf „Zurück“', zr),
-      ('Knopf „Bezahlen“', bz),
+      ('Kassen-Knopf', bz),
     ]) {
       expect(r.left, greaterThanOrEqualTo(-0.5), reason: '$name beginnt am Bildschirm');
       expect(r.right, lessThanOrEqualTo(breite + 0.5), reason: '$name endet am Bildschirmrand');
@@ -2011,13 +2023,14 @@ void main() {
   }
 
   /// Touch-Ziele im Kassen-Zustand: Kopfleiste, Sprechblase, jedes Geldstück
-  /// des Schlittens, „Zurück“ und „Bezahlen“ plus jede weitere Fläche ≥ 72 dp.
+  /// des Schlittens, der Kassen-Knopf plus jede weitere Fläche ≥ 72 dp; kein
+  /// „Zurück“-Knopf mehr (Issue 6).
   void pruefeTouchZieleKasse(WidgetTester tester, String wann) {
     pruefeGemeinsameZiele(tester, wann);
     for (final (wert, k) in geldStuecke(tester)) {
       pruefeZiel(tester, find.byKey(k), wann, 'Geldstück $wert € ($k)');
     }
-    pruefeZiel(tester, knopfZurueck(), wann, 'markt-zuruecklegen');
+    pruefeKeinZurueckKnopf(tester, wann);
     pruefeZiel(tester, knopfBezahlen(), wann, 'markt-bezahlen');
     pruefeAlleFlaechen(tester, wann);
   }
@@ -2176,10 +2189,10 @@ void main() {
   for (final (name, groesse) in geraete) {
     testWidgets(
       'AP6-1b: Wizzys Satz und Preisschilder lesen → zu wenig Geld: Kasse '
-      'drücken → Hinweis in Orange, derselbe Auftrag → „Zurück“ räumt ab → '
-      'richtiger Betrag → Kasse klingelt → Wechselgeld-Auftrag → Stapel-'
-      'Vergleich mit Antwort-Blasen → Runde zu Ende → „Fertig“ → Home '
-      '($name dp)',
+      'drücken → Hinweis in Orange, derselbe Auftrag → fehlendes Geld '
+      'dazulegen (kein „Zurück“-Knopf mehr) → Kasse klingelt → Wechselgeld-'
+      'Auftrag mit „Fertig“ → Stapel-Vergleich mit Antwort-Blasen → Runde zu '
+      'Ende → „Fertig“ → Home ($name dp)',
       (tester) async {
         await starteApp(tester, groesse);
         await oeffneMarkt(tester);
@@ -2194,6 +2207,7 @@ void main() {
         final ziel = kundenZiel(tester, satz);
         expect(ziel, inInclusiveRange(2, 20), reason: 'Start bei Klasse 1: Zahlenraum 20');
         expect(summeText(tester), '0 €', reason: 'Der Tisch ist anfangs leer');
+        expect(knopfText(tester), 'Bezahlen', reason: 'Beim Kauf heißt die Kasse „Bezahlen“');
 
         // Zu wenig: 1 € hinlegen und die Kasse drücken – freundlicher
         // Hinweis in Orange statt der Zeile, die Summe in Orange, derselbe
@@ -2225,35 +2239,45 @@ void main() {
         expect(satzVon(tester), satz, reason: 'Dieselbe Aufgabe bleibt gestellt (kein Punktabzug)');
         expect(lob(), findsNothing, reason: 'Nur der richtige Betrag lässt die Kasse klingeln');
         expect(find.byIcon(Icons.close), findsNothing, reason: 'Kein rotes X, keine Bestrafung');
+        // Kein „Zurück“-Knopf, der dem Kind das Geld wegnehmen würde (Issue
+        // 6) – auch im Hinweis-Zustand nicht.
+        pruefeKeinZurueckKnopf(tester, 'Hinweis-Zustand ($name dp)');
+        expect(knopfText(tester), 'Bezahlen', reason: 'Die Kasse heißt weiter „Bezahlen“');
         // Die Münze auf dem Tisch dekodieren lassen, bevor das Foto entsteht.
         await ladeBilder(tester);
         await bildschirmfoto(tester, 'ap6-markt-hinweis-$name');
 
-        // „Zurück“ räumt den Tisch ab – ein freundlicher Neustart.
-        await tippeZurueck(tester);
-        expect(summeText(tester), '0 €', reason: '„Zurück“ räumt den Tisch ab');
-        expect(
-          find.descendant(of: tisch(), matching: find.byType(Image)),
-          findsNothing,
-          reason: 'Nach „Zurück“ liegt kein Geld mehr auf dem Tisch',
-        );
-        expect(hinweis(), findsNothing, reason: 'Der Hinweis verschwindet mit dem zurückgelegten Geld');
-        expect(find.text('Auf dem Tisch'), findsOneWidget);
-
-        // Richtiger Betrag: gierig legen wie ein Kind, die Summe wächst mit
-        // jedem Stück (jedes als Spielgeld-Grafik in Legereihenfolge auf dem
-        // Tisch – der Entwurfs-Stand 13 € steht in AP6-2); dann die Kasse –
-        // das Lob, danach der nächste Auftrag.
-        final gelegt = await legeBetragHin(tester, ziel);
+        // Das Kind legt das fehlende Geld dazu: Die 1 € bleiben liegen, die
+        // Summe wächst mit jedem Stück bis zum Ziel; der Hinweis weicht der
+        // Zeile „Auf dem Tisch“, sobald ein neues Stück liegt (jedes als
+        // Spielgeld-Grafik in Legereihenfolge – der Entwurfs-Stand 13 €
+        // steht in AP6-2); dann die Kasse – das Lob, danach der nächste
+        // Auftrag.
+        final gelegt = await legeRestHin(tester, ziel);
         expect(summeText(tester), '$ziel €', reason: 'Die Tisch-Summe zeigt den gelegten Betrag');
+        expect(
+          hinweis(),
+          findsNothing,
+          reason: 'Der Hinweis weicht dem neu gelegten Geld',
+        );
+        expect(spielText('Auf dem Tisch'), findsOneWidget);
         await ladeBilder(tester);
         final tischGeld = find.descendant(of: tisch(), matching: find.byType(Image));
-        expect(tischGeld, findsNWidgets(gelegt.length), reason: 'Jedes gelegte Stück liegt als Grafik auf dem Tisch');
+        expect(
+          tischGeld,
+          findsNWidgets(gelegt.length + 1),
+          reason: 'Jedes gelegte Stück liegt als Grafik auf dem Tisch',
+        );
+        expect(
+          assetVon(tester.widget<Image>(tischGeld.at(0))),
+          euroAsset[1],
+          reason: 'Die 1-€-Münze des Fehlversuchs liegt noch',
+        );
         for (var i = 0; i < gelegt.length; i++) {
           expect(
-            assetVon(tester.widget<Image>(tischGeld.at(i))),
+            assetVon(tester.widget<Image>(tischGeld.at(i + 1))),
             euroAsset[gelegt[i]],
-            reason: 'Gelegtes Stück ${i + 1} ist die echte ${gelegt[i]}-€-Grafik',
+            reason: 'Gelegtes Stück ${i + 2} ist die echte ${gelegt[i]}-€-Grafik',
           );
         }
         await tippeBezahlen(tester);
@@ -2283,6 +2307,15 @@ void main() {
           contains('${wechsel!.group(3)} €'),
           reason: 'Der Schein, mit dem gezahlt wird, ist im Satz hervorgehoben',
         );
+        // Issue 6: Beim Wechselgeld heißt der grüne Knopf „Fertig“ – das
+        // Kind kassiert hier nicht.
+        expect(
+          knopfText(tester),
+          'Fertig',
+          reason: 'Beim Verkäufer-Auftrag („Wie viel Wechselgeld bekomme ich?“) '
+              'heißt der grüne Knopf „Fertig“',
+        );
+        expect(spielText('Bezahlen'), findsNothing, reason: 'Hier steht nirgends „Bezahlen“');
         await ladeBilder(tester);
         await pruefeMarktKasse(
           tester,
@@ -2299,6 +2332,7 @@ void main() {
           findsOneWidget,
           reason: 'Der dritte Auftrag ist der Stapel-Vergleich mit Antwort-Blasen',
         );
+        expect(knopfBezahlen(), findsNothing, reason: 'Antwort-Blasen statt Kasse: kein grüner Knopf');
         await ladeBilder(tester);
         await bildschirmfoto(tester, 'ap6-markt-vergleich-$name');
         await pruefeVergleich(tester, groesse: groesse);
@@ -2349,8 +2383,8 @@ void main() {
     testWidgets(
       'AP6-2: Geld-Schlitten zeigt Spielgeld-Grafiken (1 €, 2 € als Münzen, '
       '5/10/20 € als Scheine, keine gemalten Chips) → 10 €, 2 €, 1 € legen → '
-      'Tisch zeigt „13 €“ mit Schein und Münzen als Grafiken → „Zurück“ '
-      'leert den Tisch ($name dp)',
+      'Tisch zeigt „13 €“ mit Schein und Münzen als Grafiken; kein „Zurück“-'
+      'Knopf, das Geld bleibt liegen ($name dp)',
       (tester) async {
         await starteApp(tester, groesse);
         await oeffneMarkt(tester);
@@ -2414,10 +2448,11 @@ void main() {
           wechselgeld: false,
         );
 
-        // „Zurück“: Tisch leer, Summe 0 €, kein Geld mehr als Grafik.
-        await tippeZurueck(tester);
-        expect(summeText(tester), '0 €');
-        expect(tischGeld, findsNothing, reason: 'Nach „Zurück“ liegt kein Geld auf dem Tisch');
+        // Kein „Zurück“-Knopf (Issue 6): Das Geld bleibt liegen, die Summe
+        // steht weiter – das Kind spielt den Rest dazu.
+        pruefeKeinZurueckKnopf(tester, 'Tisch mit 13 € ($name dp)');
+        expect(summeText(tester), '13 €', reason: 'Das gelegte Geld bleibt auf dem Tisch');
+        expect(tischGeld, findsNWidgets(3));
         expect(tester.takeException(), isNull);
       },
       timeout: const Timeout(Duration(minutes: 5)),
@@ -2527,10 +2562,10 @@ void main() {
   for (final (name, groesse) in geraete) {
     testWidgets(
       'AP6-4: Home-Karte, Zurück-Knopf, Lautsprecher, Sprechblase, Geld-'
-      'Stücke, „Zurück“/„Bezahlen“, Antwort-Blasen und alle Touch-Flächen des '
+      'Stücke, Kassen-Knopf, Antwort-Blasen und alle Touch-Flächen des '
       'Mathe-Markts sind bei $name dp mindestens 72 dp groß – frisch, im '
       'Hinweis-Zustand, im Lob-Zustand, beim Stapel-Vergleich und am '
-      'Rundenende',
+      'Rundenende; kein „Zurück“-Knopf in keinem Zustand',
       (tester) async {
         await starteApp(tester, groesse);
         pruefeZiel(tester, find.byKey(homeMarkt).hitTestable(), 'Home', 'home-markt');
@@ -2550,15 +2585,16 @@ void main() {
         await tippeBezahlen(tester);
         expect(hinweis(), findsOneWidget);
         pruefeTouchZieleKasse(tester, 'Hinweis-Zustand ($name)');
-        await tippeZurueck(tester);
 
-        // Richtiger Betrag: Lob-Zustand (Tisch leer, Kasse klingelt).
+        // Richtiger Betrag (das fehlende Geld dazu): Lob-Zustand (Tisch
+        // leer, Kasse klingelt).
         final ziel = kundenZiel(tester, satzVon(tester));
-        await legeBetragHin(tester, ziel);
+        await legeRestHin(tester, ziel);
+        expect(summeText(tester), '$ziel €');
         await tippeBezahlen(tester);
         expect(lob(), findsOneWidget);
         pruefeGemeinsameZiele(tester, 'Lob-Zustand ($name)');
-        pruefeZiel(tester, knopfZurueck(), 'Lob-Zustand ($name)', 'markt-zuruecklegen');
+        pruefeKeinZurueckKnopf(tester, 'Lob-Zustand ($name)');
         pruefeZiel(tester, knopfBezahlen(), 'Lob-Zustand ($name)', 'markt-bezahlen');
         pruefeAlleFlaechen(tester, 'Lob-Zustand ($name)');
         await tester.pump(lobDauer);

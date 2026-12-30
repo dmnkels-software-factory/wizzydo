@@ -1129,6 +1129,110 @@ Future<void> legeBetragHin(WidgetTester tester, int ziel) async {
   }
 }
 
+/// Die Summe auf dem Tisch, wie das Kind sie liest („13 €“ → 13).
+int marktTischSumme(WidgetTester tester) {
+  final text = tester.widget<Text>(find.byKey(MarktKeys.summe)).data!;
+  final m = RegExp(r'^(\d+) €$').firstMatch(text);
+  expect(m, isNotNull, reason: 'Die Tisch-Summe steht als „N €“ da: „$text“');
+  return int.parse(m!.group(1)!);
+}
+
+/// Der Zielbetrag des stehenden Auftrags – selbst gerechnet wie ein Kind:
+/// Satz lesen, die Zahlen von den Preisschildern nehmen (+ − × ÷). Für
+/// Kassen-Aufträge der Betrag, den das Kind hinlegt; für Blasen-Aufträge
+/// (Vergleich, Teilen) die Zahl auf der richtigen Blase.
+int marktZiel(WidgetTester tester) {
+  final satz = marktSatzVon(tester);
+  final kunde = kundenSatz.firstMatch(satz);
+  if (kunde != null) {
+    return preisDerWare(tester, kunde.group(2)!) +
+        preisDerWare(tester, kunde.group(4)!);
+  }
+  final wechsel = wechselSatz.firstMatch(satz);
+  if (wechsel != null) {
+    return int.parse(wechsel.group(3)!) -
+        preisDerWare(tester, wechsel.group(2)!);
+  }
+  final vielfach = vielfachSatz.firstMatch(satz);
+  if (vielfach != null) {
+    return int.parse(vielfach.group(1)!) * int.parse(vielfach.group(3)!);
+  }
+  final vergleich = vergleichSatz.firstMatch(satz);
+  if (vergleich != null) {
+    return int.parse(schildZahl(tester, MarktKeys.stapelA)) -
+        int.parse(schildZahl(tester, MarktKeys.stapelB));
+  }
+  final teilen = teilSatz.firstMatch(satz);
+  if (teilen != null) {
+    return int.parse(schildZahl(tester, MarktKeys.teilenAepfel)) ~/
+        int.parse(schildZahl(tester, MarktKeys.teilenTueten));
+  }
+  fail('Unbekannter Auftragstext in der Sprechblase: „$satz“');
+}
+
+/// Seit Issue 6 gibt es im Mathe-Markt keinen „Zurück“-Knopf mehr (er nahm
+/// dem Kind das Geld weg, ohne dass es das verstand): Kein Widget trägt den
+/// Key des früheren Knopfs, nirgends im Markt steht „Zurück“ – das Geld, das
+/// auf dem Tisch liegt, bleibt liegen.
+void erwarteKeinZurueckKnopf(WidgetTester tester, String wo) {
+  expect(
+    imMarkt(find.byKey(MarktKeys.zuruecklegen)),
+    findsNothing,
+    reason:
+        '$wo: Kein Knopf mit dem Key des früheren „Zurück“ '
+        '(markt-zuruecklegen) – Issue 6',
+  );
+  expect(
+    imMarkt(find.text('Zurück')),
+    findsNothing,
+    reason: '$wo: Im Mathe-Markt steht nirgends „Zurück“ – Issue 6',
+  );
+  expect(
+    imMarkt(find.text('Zurücklegen')),
+    findsNothing,
+    reason: '$wo: Im Mathe-Markt steht nirgends „Zurücklegen“ – Issue 6',
+  );
+}
+
+/// Das Kind legt das fehlende Geld dazu, bis [ziel] auf dem Tisch liegt: Das
+/// liegende Geld bleibt liegen (seit Issue 6 gibt es keinen „Zurück“-Knopf
+/// mehr – eine zu hohe Summe ließe sich sonst nicht mehr verringern), gelegt
+/// wird nur die Differenz.
+Future<void> legeRestHin(WidgetTester tester, int ziel) async {
+  final liegt = marktTischSumme(tester);
+  expect(
+    liegt,
+    lessThanOrEqualTo(ziel),
+    reason:
+        'Das liegende Geld ($liegt €) darf den Zielbetrag ($ziel €) nicht '
+        'übersteigen – ohne „Zurück“-Knopf (Issue 6) ließe sich der Auftrag '
+        'sonst nicht mehr lösen',
+  );
+  await legeBetragHin(tester, ziel - liegt);
+  expect(
+    marktTischSumme(tester),
+    ziel,
+    reason: 'Mit dem dazugelegten Rest liegt der Zielbetrag ($ziel €) auf dem '
+        'Tisch',
+  );
+}
+
+/// Löst den stehenden Kassen-Auftrag vom liegenden Geld aus, wie es seit
+/// Issue 6 der einzige Weg ist: Das Kind legt den Rest bis zum Zielbetrag
+/// [ziel] hin und bezahlt → Lob, das verstreicht. Danach steht der nächste
+/// Auftrag (oder die Runde ist zu Ende).
+Future<void> loeseMarktAuftragVonTisch(WidgetTester tester, int ziel) async {
+  await legeRestHin(tester, ziel);
+  await tippeBezahlen(tester);
+  await tester.pump(const Duration(milliseconds: 120));
+  expect(
+    find.text('Super! Die Kasse klingelt!').hitTestable(),
+    findsOneWidget,
+    reason: 'Der gelöste Auftrag wird gefeiert (Lob-Zeile)',
+  );
+  await tester.pump(const Duration(milliseconds: 1900));
+}
+
 /// Die Antwort-Blasen (Vergleich/Teilen) mit ihrer Zahl: (Index, Zahl).
 List<(int, int)> marktAntworten(WidgetTester tester) {
   final liste = <(int, int)>[];

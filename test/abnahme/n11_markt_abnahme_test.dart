@@ -34,9 +34,16 @@ import 'abnahme_helfer.dart';
 /// XP-Badge unter `markt-xp`, der Münz-Badge „+7“ mit Münz-Grafik unter
 /// `markt-muenzen` (statt „+7 Münzen für den Geldbeutel“), die Sticker-Karte
 /// „Neuer Sticker“ mit dem Motiv-Namen unter `markt-sticker-name` (statt
-/// „Neuer Markt-Sticker: …“); die Zeile „N von 5 Aufträgen geschafft“ ist
+/// „Neuer Markt-Sticker: …“); die Zeile „N von 5 Aufträge geschafft“ ist
 /// entfallen. Die Spiellogik (Sterne, XP, Münz-Bonus, Sticker-Reihenfolge)
 /// ist unverändert.
+///
+/// STAND (Test-Lauf zu PR #23, Issue 6 AP1): Der Knopf „Zurück“ der Kasse ist
+/// weg (er nahm dem Kind das Geld weg, ohne dass es das verstand); der grüne
+/// Knopf steht allein und liest „Bezahlen“ (Kunde) bzw. „Fertig“ (Verkäufer).
+/// Liegendes Geld bleibt liegen – das Kind legt den Rest dazulegen, statt
+/// abzuräumen. N11-1 und N11-3 spielen das so; in beiden wird geprüft, dass
+/// kein „Zurück“-Knopf (Key `markt-zuruecklegen` oder Text) im Markt steht.
 ///
 /// Alle Tests starten die **echte App-Wurzel** (`LernolinoApp` aus
 /// `main.dart`) und spielen den Markt so, wie ein Kind ihn erlebt: Einstieg
@@ -387,10 +394,52 @@ void main() {
     }
   }
 
-  /// „Zurücklegen“ räumt den Tisch ab.
-  Future<void> tippeZuruecklegen(WidgetTester tester) async {
-    await tester.tap(inScreen(find.byKey(MarktKeys.zuruecklegen)).hitTestable());
-    await tester.pump(const Duration(milliseconds: 80));
+  /// Die Zahl auf dem Tisch („8 €“ → 8).
+  int summeZahl(WidgetTester tester) =>
+      int.parse(RegExp(r'^(\d+) €$').firstMatch(summeVon(tester))!.group(1)!);
+
+  /// Seit Issue 6 gibt es im Mathe-Markt keinen „Zurück“-Knopf mehr (er
+  /// nahm dem Kind das Geld weg, ohne dass es das verstand): kein Widget
+  /// trägt seinen Key, nirgends im Markt steht „Zurück“ – das liegende Geld
+  /// bleibt liegen.
+  void erwarteKeinZurueckKnopf(WidgetTester tester, String wann) {
+    expect(
+      inScreen(find.byKey(MarktKeys.zuruecklegen)),
+      findsNothing,
+      reason: '$wann: Kein Knopf mit dem Key des früheren „Zurück“ '
+          '(markt-zuruecklegen) – Issue 6',
+    );
+    expect(
+      inScreen(find.text('Zurück')),
+      findsNothing,
+      reason: '$wann: Im Mathe-Markt steht nirgends „Zurück“ – Issue 6',
+    );
+    expect(
+      inScreen(find.text('Zurücklegen')),
+      findsNothing,
+      reason: '$wann: Im Mathe-Markt steht nirgends „Zurücklegen“ – Issue 6',
+    );
+  }
+
+  /// Das Kind legt das fehlende Geld dazu, bis [ziel] auf dem Tisch liegt:
+  /// Das liegende Geld bleibt liegen (seit Issue 6 gibt es keinen
+  /// „Zurück“-Knopf mehr – eine zu hohe Summe ließe sich sonst nicht mehr
+  /// verringern), gelegt wird nur die Differenz.
+  Future<void> legeRestHin(WidgetTester tester, int ziel) async {
+    final liegt = summeZahl(tester);
+    expect(
+      liegt,
+      lessThanOrEqualTo(ziel),
+      reason: 'Das liegende Geld ($liegt €) darf den Zielbetrag ($ziel €) '
+          'nicht übersteigen – ohne „Zurück“-Knopf (Issue 6) ließe sich der '
+          'Auftrag sonst nicht mehr lösen',
+    );
+    await legeBetragHin(tester, ziel - liegt);
+    expect(
+      summeVon(tester),
+      '$ziel €',
+      reason: 'Mit dem dazugelegten Rest liegt der Zielbetrag auf dem Tisch',
+    );
   }
 
   /// Die Kasse drücken – sie prüft den Betrag.
@@ -437,9 +486,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1900));
   }
 
-  /// Spielt die laufende Runde komplett richtig zu Ende.
-  Future<void> spieleRunde(WidgetTester tester) async {
-    for (var i = 0; i < 5; i++) {
+  /// Spielt die laufende Runde komplett richtig zu Ende – [bereitsGeloest]
+  /// Aufträge sind schon gelöst (der Test hat sie selbst bezahlt).
+  Future<void> spieleRunde(WidgetTester tester, {int bereitsGeloest = 0}) async {
+    for (var i = bereitsGeloest; i < 5; i++) {
       await loeseAuftrag(tester);
     }
     await tester.pump(const Duration(milliseconds: 300));
@@ -562,12 +612,18 @@ void main() {
         reason: 'Die Tisch-Summe wächst mit jedem Geldstück sichtbar',
       );
 
-      // „Zurücklegen“ räumt den Tisch ab – ein freundlicher Neustart.
-      await tippeZuruecklegen(tester);
-      expect(summeVon(tester), '0 €', reason: 'Zurücklegen räumt den Tisch ab');
+      // Seit Issue 6 gibt es keinen „Zurück“-Knopf mehr, der das Geld wieder
+      // wegnehmen würde: Das Geld bleibt liegen, das Kind legt den Rest dazulegen.
+      erwarteKeinZurueckKnopf(tester, 'Tisch mit 3 €');
+      expect(
+        summeVon(tester),
+        '3 €',
+        reason: 'Ohne „Zurück“-Knopf bleibt das Geld auf dem Tisch (Issue 6)',
+      );
 
-      // Passend bezahlen löst den Auftrag: kurzes Lob, dann geht es weiter.
-      await legeBetragHin(tester, a + b);
+      // Den Rest dazulegen und passend bezahlen löst den Auftrag: kurzes
+      // Lob, dann geht es weiter.
+      await legeRestHin(tester, a + b);
       expect(summeVon(tester), '${a + b} €');
       await tippeBezahlen(tester);
       expect(
@@ -651,11 +707,21 @@ void main() {
         reason: 'Kein rotes X, keine Bestrafung',
       );
 
-      // Neuer Versuch: zurücklegen, richtig bezahlen – dann alles lösen.
-      await tippeZuruecklegen(tester);
-      expect(summeVon(tester), '0 €');
+      // Neuer Versuch (seit Issue 6 ohne „Zurück“-Knopf): Die 1 € bleibt
+      // liegen, das Kind legt den Rest des richtigen Betrags dazulegen und
+      // bezahlt – dann die übrigen Aufträge lösen.
+      erwarteKeinZurueckKnopf(tester, 'Nach dem Hinweis');
+      expect(summeVon(tester), '1 €', reason: 'Ohne „Zurück“ bleibt die Münze liegen');
+      await legeRestHin(tester, zielBetragVon(tester, satz));
+      await tippeBezahlen(tester);
+      expect(
+        find.text('Super! Die Kasse klingelt!').hitTestable(),
+        findsOneWidget,
+        reason: 'Der richtig bezahlte Auftrag wird gefeiert',
+      );
+      await tester.pump(const Duration(milliseconds: 1900));
 
-      await spieleRunde(tester);
+      await spieleRunde(tester, bereitsGeloest: 1);
 
       // Kein Abzug: alle 5 Aufträge zählen voll – XP und Münz-Bonus
       // ungeschmälert trotz des einen Fehlversuchs.
