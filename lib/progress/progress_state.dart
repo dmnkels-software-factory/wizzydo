@@ -131,7 +131,8 @@ class ProgressState {
   /// Bisher gelöste Puzzles: 0..[totalPuzzles].
   final int solvedPuzzles;
 
-  /// Gesammelte XP über alle Spiele (N10-4).
+  /// Gesammelte XP über alle Spiele (N10-4) – der Stern-Zähler oben; seit
+  /// Issue 5 auch 1 je gelöstem Puzzle ([registerSolvedPuzzle]).
   final int xp;
 
   /// Freigeschaltete Schatz-Sticker: 0..[schatzStickerCount] (N10-4, ein
@@ -247,9 +248,11 @@ class ProgressState {
   /// Teil des aktuellen Stickers frei. Bei vollem Buch (Anforderung 6) wird
   /// nichts mehr vergeben – der Zustand bleibt unverändert.
   ///
-  /// Geändert wird nur [solvedPuzzles] (und damit der daraus abgeleitete
-  /// Sticker-Fortschritt); XP, Münzen, Liga, Urkunden, Schatz- und Markt-
-  /// Sticker sowie der Lernstand bleiben unverändert.
+  /// Geändert werden nur [solvedPuzzles] (und damit der daraus abgeleitete
+  /// Sticker-Fortschritt) und [xp]: Jedes gelöste Puzzle gibt genau 1 Stern
+  /// (`xp + 1`), wie es die Belohnung „+1“ mit Stern verspricht – `xp` ist
+  /// der Stern-Zähler oben (Issue 5). Münzen, Liga, Urkunden, Schatz- und
+  /// Markt-Sticker sowie der Lernstand bleiben unverändert.
   ProgressState registerSolvedPuzzle() {
     if (bookComplete) return this;
     final neu = solvedPuzzles + 1;
@@ -260,7 +263,11 @@ class ProgressState {
       );
       neueSlots = _erweitereSlots(neueSlots, wunschSlot);
     }
-    return copyWith(solvedPuzzles: neu, weltStickerSlots: neueSlots);
+    return copyWith(
+      solvedPuzzles: neu,
+      xp: xp + 1,
+      weltStickerSlots: neueSlots,
+    );
   }
 
   /// Meldet eine Mathe-Antwort an den gemeinsamen Lernstand (N10-3,

@@ -1378,6 +1378,29 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP1 – Stern-Zähler nach Puzzle erhöhen und Punkte-Badge entfernen**
+  (30.12.2026, Issue #5 „Puzzle-Belohnung verspricht ‚+1 Stern, +10 Punkte’,
+  die Zähler bleiben gleich“): Was die Belohnung nennt, erscheint jetzt im
+  Zähler oben. `ProgressState.registerSolvedPuzzle()`
+  (`lib/progress/progress_state.dart`) ergänzt im `copyWith` `xp: xp + 1` –
+  `xp` ist der Stern-Zähler der Kopfleiste; bei vollem Buch bleibt alles
+  unverändert, alle übrigen Felder ändern sich nicht. Das Badge „+10 Punkte“
+  ist aus `PuzzleBelohnung`
+  (`lib/ui/screens/puzzle_done/puzzle_belohnung.dart`) vollständig entfernt
+  (mit seiner Row und dem Lücken-Abstand); „+1“ mit Stern steht allein und
+  mittig, alles andere am Fenster ist unverändert. Keine neuen Pakete, keine
+  Änderung an `lib/app_theme.dart` (die Konstante `belohnungBadgeGap` ist
+  dadurch ungenutzt). Tests auf das neue Verhalten umgestellt:
+  `test/progress/progress_state_fortschritt_test.dart`,
+  `test/progress/puzzle_screen_fortschritt_test.dart`,
+  `test/progress/progress_state_uebergaenge_test.dart`,
+  `test/progress_state_test.dart` (zusätzlich „1 Stern je Lösung“),
+  `test/ui/puzzle_bilderbuch_test.dart`, `test/ui/home_screen_test.dart`.
+  Die beiden Belohnungs-Goldens `test/abnahme/goldens/ap2_puzzle_geschafft_*.png`
+  zeigen noch das alte Badge (24 statt 25 Sterne) und werden mit
+  `flutter test --dart-define=GOLDENS=1 --update-goldens test/abnahme/ap2_puzzle_abnahme_test.dart`
+  neu erzeugt (die Goldens `ap2_puzzle_*` bleiben dabei identisch).
+
 - **AP1 – Rundenende: Sticker-Name, Vorlesetext und Bild zeigen dasselbe
   Motiv** (29.12.2026, Issue #4 „Rundenende: Sticker-Name passt nicht zum
   Bild (‚Glücks-Apfel‘ zeigt einen Lastwagen)“): Am Rundenende von
@@ -4204,7 +4227,8 @@ Owner es umbenennt (bestehende Links leiten um).
   Ablage-Reihen (Teile ≥ 72 dp) hineinpassen. Nach dem Erfolgsmoment erscheint
   `PuzzleBelohnung` (Entwurf `03_puzzle_geschafft`): „Super gemacht!“, großer
   Sticker auf Lichtschein, drei Teile-Balken, „Sticker komplett!“ bzw. „Noch N
-  Puzzles bis zum Sticker!“, Badges „+1“/„+10 Punkte“, Mint-Knopf „Weiter →“; die
+  Puzzles bis zum Sticker!“, Badge „+1“ mit Stern (das Badge „+10 Punkte“ des
+  Entwurfs ist seit Issue 5 weg), Mint-Knopf „Weiter →“; die
   Fortschritts-Karte zeigt während der Belohnung das neue Teil, die untere
   Navigation bleibt bedienbar. Texte damit: „Sticker 1 · Teil 0 von 3“ statt
   „Sticker 1: 0/3 Teile“, „Super gemacht!“ statt „Geschafft!“ – eigene Tests

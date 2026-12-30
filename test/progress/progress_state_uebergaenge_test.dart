@@ -299,11 +299,15 @@ void main() {
         'xp',
         'duellSiege',
       }, () => controller.onDuellRundeAbgeschlossen(sieg: true));
-      schritt({'solvedPuzzles'}, () => controller.onPuzzleSolved());
+      schritt({
+        'solvedPuzzles',
+        'xp',
+      }, () => controller.onPuzzleSolved());
 
       expect(notifications, 5);
       expect(controller.solvedPuzzles, 5);
-      expect(controller.xp, 50);
+      // 37 + 6 + 4 + 3 (Duell) + 1 Stern für das Puzzle (Issue 5).
+      expect(controller.xp, 51);
       expect(controller.muenzen, 44);
       expect(controller.schatzSticker, 3);
       expect(controller.marktSticker, 4);

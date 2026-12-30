@@ -5,32 +5,30 @@ import 'package:lernolino/progress/progress_state.dart';
 
 import 'fortschritt_helfer.dart';
 
-/// AP1 – Puzzle lösen ohne Fortschrittsverlust: `registerSolvedPuzzle` darf
-/// nur `solvedPuzzles` (und den daraus abhängigen Sticker-Fortschritt)
-/// ändern; XP, Münzen, Liga, Urkunden, Schatz- und Markt-Sticker sowie die
+/// AP1 – Puzzle lösen ohne Fortschrittsverlust: `registerSolvedPuzzle` ändert
+/// nur `solvedPuzzles` (und den daraus abhängigen Sticker-Fortschritt) sowie
+/// `xp` – seit Issue 5 genau +1 Stern je Puzzle, wie die Belohnung „+1“
+/// verspricht. Münzen, Liga, Urkunden, Schatz- und Markt-Sticker sowie die
 /// Klasse bleiben. Der Ablauf „Mathe-Belohnungen sammeln, dann ein Puzzle
 /// lösen“ entspricht dem Abnahmetest auf Logikebene.
 void main() {
   group('ProgressState – Puzzle lösen ohne Fortschrittsverlust (AP1)', () {
-    test(
-      'registerSolvedPuzzle ändert nur solvedPuzzles, alles andere bleibt',
-      () {
-        final nach = vollerStand.registerSolvedPuzzle();
+    test('registerSolvedPuzzle ändert nur solvedPuzzles und xp (+1), alles andere bleibt', () {
+      final nach = vollerStand.registerSolvedPuzzle();
 
-        expectErhalten(vollerStand, nach, geaendert: {'solvedPuzzles'});
-        expect(nach.solvedPuzzles, 5);
-        expect(nach.xp, 37);
-        expect(nach.muenzen, 41);
-        expect(nach.duellLiga, 2);
-        expect(nach.duellLigaWert, DuellLiga.silber);
-        expect(nach.duellSiege, 1);
-        expect(nach.duellUrkunden, 2);
-        expect(nach.schatzSticker, 2);
-        expect(nach.marktSticker, 3);
-        expect(nach.klasse, 3);
-        expect(nach.lernstand, equals(vollerStand.lernstand));
-      },
-    );
+      expectErhalten(vollerStand, nach, geaendert: {'solvedPuzzles', 'xp'});
+      expect(nach.solvedPuzzles, 5);
+      expect(nach.xp, 38, reason: 'Genau 1 Stern dazu (Issue 5)');
+      expect(nach.muenzen, 41);
+      expect(nach.duellLiga, 2);
+      expect(nach.duellLigaWert, DuellLiga.silber);
+      expect(nach.duellSiege, 1);
+      expect(nach.duellUrkunden, 2);
+      expect(nach.schatzSticker, 2);
+      expect(nach.marktSticker, 3);
+      expect(nach.klasse, 3);
+      expect(nach.lernstand, equals(vollerStand.lernstand));
+    });
 
     test(
       'der direkt abhängige Sticker-Fortschritt rückt mit dem Teil weiter',
@@ -53,11 +51,11 @@ void main() {
         for (var i = 0; i < 3; i++) {
           final vorher = stand;
           stand = stand.registerSolvedPuzzle();
-          expectErhalten(vorher, stand, geaendert: {'solvedPuzzles'});
+          expectErhalten(vorher, stand, geaendert: {'solvedPuzzles', 'xp'});
         }
 
         expect(stand.solvedPuzzles, 7);
-        expect(stand.xp, 37);
+        expect(stand.xp, 40, reason: 'Drei Puzzles: 3 × 1 Stern dazu');
         expect(stand.muenzen, 41);
         expect(stand.duellUrkunden, 2);
         expect(stand.klasse, 3);
@@ -104,9 +102,9 @@ void main() {
 
       final nach = gesammelt.registerSolvedPuzzle();
 
-      expectErhalten(gesammelt, nach, geaendert: {'solvedPuzzles'});
+      expectErhalten(gesammelt, nach, geaendert: {'solvedPuzzles', 'xp'});
       expect(nach.solvedPuzzles, 1);
-      expect(nach.xp, gesammelt.xp);
+      expect(nach.xp, gesammelt.xp + 1, reason: 'Ein Stern für das Puzzle');
       expect(nach.muenzen, gesammelt.muenzen);
       expect(nach.duellLiga, gesammelt.duellLiga);
       expect(nach.duellUrkunden, gesammelt.duellUrkunden);
@@ -126,10 +124,18 @@ void main() {
       controller.onPuzzleSolved();
 
       expect(notifications, 1);
-      expectErhalten(gesammelt, controller.state, geaendert: {'solvedPuzzles'});
+      expectErhalten(
+        gesammelt,
+        controller.state,
+        geaendert: {'solvedPuzzles', 'xp'},
+      );
       expect(controller.solvedPuzzles, 1);
       expect(controller.partsOfCurrent, 1);
-      expect(controller.xp, 22);
+      expect(
+        controller.xp,
+        23,
+        reason: '22 gesammelte + 1 Stern für das Puzzle',
+      );
       expect(controller.muenzen, ProgressState.startMuenzen + 7);
       expect(controller.duellLigaWert, DuellLiga.bronze);
       expect(controller.duellUrkunden, 1);
@@ -165,7 +171,7 @@ void main() {
         verloreneFelder(
           vollerStand,
           vollerStand.registerSolvedPuzzle(),
-          geaendert: {'solvedPuzzles'},
+          geaendert: {'solvedPuzzles', 'xp'},
         ),
         isEmpty,
       );
