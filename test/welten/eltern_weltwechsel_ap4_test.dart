@@ -789,6 +789,10 @@ void main() {
           'Grundschule': inSheet(
             find.byKey(ElternKeys.rechenStartTouch(RechenStart.grundschule)),
           ),
+          // Stufen-Knöpfe „Stufe 1“ bis „Stufe 4“ (Issue #8 AP2, bei
+          // „Grundschule“ unter den Karten): ganze Zeile ist Touch-Ziel.
+          for (var stufe = 1; stufe <= Lernstand.maxKlasse; stufe++)
+            'Stufe $stufe': inSheet(find.byKey(ElternStufeKeys.touch(stufe))),
         };
         final rechtecke = <String, Rect>{};
         for (final eintrag in ziele.entries) {

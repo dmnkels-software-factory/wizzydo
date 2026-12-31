@@ -54,7 +54,13 @@ Anfang an in der Einstiegsstufe beginnen, wählen Eltern im Eltern-Bereich
 Erwachsenen-Sperre – einer Rechenaufgabe für Erwachsene; Abschnitt
 „Rechen-Start“: Karte „Vorschule“ statt „Grundschule“); die Wahl gilt für alle drei Mathe-Spiele,
 wird dauerhaft gespeichert und überlebt Neustart und Taskkill –
-„Nochmal von vorn“ setzt auch sie zurück.
+„Nochmal von vorn“ setzt auch sie zurück. Seit Issue #8 AP2 steht im
+Eltern-Bereich bei gewählter „Grundschule“ darunter die Reihe „Stufe“ mit
+vier Knöpfen „Stufe 1“ bis „Stufe 4“ (die aktuelle mit weißem Häkchen): Ein
+Tipp stellt die Klasse direkt ein – das Antwortfenster wird geleert, der
+Fehlerzähler steht auf 0, die Wahl gilt sofort für alle Mathe-Spiele,
+wird dauerhaft gespeichert und überlebt den Neustart („Nochmal von vorn“
+stellt wieder Stufe 1 ein); bei „Vorschule“ erscheint die Reihe nicht.
 Belohnungen sind XP, Sterne, Münzen und Spiel-Sticker. Die App läuft vollständig
 offline; Stickerbuch, Ligen, Urkunden, Lernstand, XP und Münzen werden dauerhaft
 lokal in einer versionierten SQLite-Datenbank (`fortschritt.db`, drift,
@@ -737,7 +743,15 @@ lib/ui/screens/parents/     Eltern-Bereich 11_eltern (AP10; Issue #38 AP4): elte
                                sofortiger SQLite-Speicherung über `WeltZustand` und Bestätigungszeile
                                „Die Sticker deines Kindes bleiben erhalten.“ sowie Touch-Mindesthöhe 72 dp
                                in Hoch- und Querformat; seit AP5b der Abschnitt „Rechen-Start“ mit den
-                               Karten Vorschule/Grundschule (`ElternStartKarte`)),
+                               Karten Vorschule/Grundschule (`ElternStartKarte`); seit Issue #8 AP2
+                               darunter bei „Grundschule“ die Stufen-Zeile „Stufe 1“ bis „Stufe 4“
+                               (`ElternStufeKnopf`, Keys `ElternStufeKeys`, auf schmalen Bildschirmen
+                               Beschriftung über der Reihe); seit dem Review zu PR #26 fester Kopf
+                               `ElternKopfZeile` – Griff und Titelzeile stehen außerhalb der
+                               Scroll-Ansicht `ElternKeys.sheet` (Griff 20 unter der Sheet-Oberkante,
+                               die Scroll-Ansicht behält den Innenabstand 20/44/54), ein Zug am
+                               Griff oder an der Titelzeile schließt das Sheet, ein Zug am Inhalt
+                               scrollt),
                                eltern_regler.dart (Bilderbuch-Regler, 72 dp hohe Touch-Fläche, `Clip.none`
                                am Stack gegen Abschneiden des Daumens an den Bahn-Enden), eltern_keys.dart
                                (u. a. `ElternKeys.weltTouch`, `ElternKeys.weltBestaetigung`,
@@ -962,7 +976,20 @@ test/ui/                       Tests des Bilderbuch-Stils (AP1a/AP2b/AP3a/AP4): 
                                Bildschirmfotos `build/abnahme-bilder/ap3-muenzen-*.png`),
                                Rechen-Start im Eltern-Bereich (eltern_rechen_start_test, AP5b:
                                Karten „Vorschule“/„Grundschule“ in beiden Zielgrößen, Wahl mit
-                               Ringwechsel und Stufen-Pille auf dem Home, erster Start, Neustart),
+                               Ringwechsel und Stufen-Pille auf dem Home, erster Start, Neustart;
+                               seit Issue #8 AP2 die Gruppe der Stufen-Knöpfe „Stufe 1“ bis
+                               „Stufe 4“: vier Knöpfe unter „Grundschule“ in beiden Zielgrößen
+                               und auf Phone-Breite (412×915, 360×800), Häkchen auf der aktuellen
+                               Stufe, jede Fläche ≥ 72 dp, Texte einzeilig, kein Überlauf, nach
+                               Scrollen treffbar; „Stufe 3“ tippen, „Vorschule“ ohne Knöpfe,
+                               Darstellung ohne Rückruf), Sheet-Höhe des Eltern-Bereichs
+                               (eltern_sheet_hoehe_test, Issue #8 AP2: freier Raum unter Wizzys
+                               Begrüßung, auf 600×960 und 800×1280 unter der Begrüßung und unter
+                               80 % der Höhe, „Stufe 3“ nach Scrollen bedienbar, im Stickerbuch
+                               so hoch wie der Inhalt; seit dem Review zu PR #26 der feste Kopf – Griff 20
+                               unter der Sheet-Oberkante, Scroll-Ansicht erst unter der Titelzeile,
+                               Zug am Griff oder an der Titelzeile schließt das Sheet über dem
+                               Home, Zug am Inhalt scrollt),
                                Eltern-Bereich hinter der Erwachsenen-Sperre (eltern_sperre_test,
                                Issue #85 AP2: langer Druck 0,5 s auf den Lautsprecher öffnet die
                                Sperre statt des Sheets – auf dem Home, im Stickerbuch, im Puzzle und
@@ -1065,7 +1092,17 @@ test/welten/                   Tests der Sticker-Welten (Issue #38 AP1–AP4): `
                                Umschalten im Eltern-Bereich inkl. SQLite-Neustart ohne erneute
                                Auswahl, Fortschrittserhalt 7/15 hin & zurück + Weiterzählen + 15/15-
                                Feierwechsel, Design-Regeln in 4 Formaten, Offline & Sentry-Datenschutz)
-test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern)
+test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern); aus Issue #8:
+                               issue8_ap1_aufstieg_abnahme_test.dart (AP1: 15/16 richtige, volles
+                               Fenster, Abstieg; Bilder `build/abnahme-bilder/issue8-ap1-*.png`),
+                               issue8_ap2_stufenwahl_abnahme_test.dart (AP2, 5 Tests mit echter
+                               App-Wurzel und Fortschritt aus der SQLite-Datei: AP2-4 je
+                               Zielgerät – vier Knöpfe unter „Grundschule“, Häkchen genau einmal,
+                               bei „Vorschule“ keine; AP2-5 je Zielgerät – „Stufe 3“ tippen →
+                               Klasse 3, Fenster leer, fehlerInFolge 0, gespeichert, Duell mit
+                               Klasse 3; AP2-6 auf 800×1280 – Wahl überlebt den Neustart; 8 Bilder
+                               `build/abnahme-bilder/issue8-ap2-*.png`); ap10_eltern_abnahme_test.dart
+                               (AP10, Eltern-Bereich inkl. Stufen-Zeile; Stand im Changelog)
 test/spielstand_hinweis_dialog_test.dart  Hinweis-Dialog beim Start (Issue #87 AP2): Aufbau und Maße,
                                keine Unterstreichung (Material in der Route), Bedienung (Weiter, Tipp
                                außen, Zurück-Taste), Bewegung, Startfluss nur bei
@@ -1101,7 +1138,12 @@ test/progress/                 Fortschritt ohne Verlust (AP1/AP2 „Puzzle lösc
                                issue5_stern_zaehler_test.dart (Issue 5: Puzzle gibt genau +1 Stern
                                und der Stern überlebt Speichern und Neuladen aus der SQLite-Datei),
                                rechen_start_test.dart (AP5b: Rechen-Start „Vorschule“/
-                               „Grundschule“ auf Lernstand-, State-, Controller- und SQLite-Ebene)
+                               „Grundschule“ auf Lernstand-, State-, Controller- und SQLite-Ebene),
+                               stufen_wahl_test.dart (Issue #8 AP2: `waehleStufe(n)` auf State-,
+                               Controller- und SQLite-Ebene – Klasse n, leeres Fenster,
+                               fehlerInFolge 0, alles andere unverändert, danach 16 von 20 und
+                               Abstieg wie bisher, 0/5/negativ sind kein Argument, Speichern,
+                               Neustart)
 test/tool/                     Opt-in-Werkzeuge: `generate_assets_test.dart` erzeugt nur noch die
                                5 Sticker-PNGs aus der Malerei (die Puzzle-Motive sind seit Issue #44
                                Owner-Bilder und werden nicht mehr geschrieben),
@@ -1390,6 +1432,132 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP2 – Eltern wählen die Stufe 1 bis 4** (31.12.2026, Issue #8
+  „Schwierigkeit springt schnell – Eltern können die Stufe nicht wählen“):
+  Eltern stellen im Eltern-Bereich bei gewählter „Grundschule“ die Klasse
+  direkt ein. `ProgressState.waehleStufe(int)`
+  (`lib/progress/progress_state.dart`) setzt den Lernstand auf Stufe n =
+  Klasse n (1..4, sonst `RangeError`), leert das Antwortfenster, setzt
+  `fehlerInFolge` auf 0 und lässt alles andere (Stickerbuch, Ligen,
+  Urkunden, XP, Münzen) unverändert; `ProgressController.waehleStufe(int)`
+  (`lib/progress/progress_controller.dart`) benachrichtigt und speichert über
+  den bestehenden Weg (`_apply`), bei schon passendem Stand passiert nichts.
+  `lib/ui/screens/parents/eltern_sheet.dart`: `ElternBereichInhalt` erhält
+  `klasse` und `onStufe`; bei „Grundschule“ steht 13 dp unter den Karten des
+  Rechen-Starts die Zeile „Stufe“ (Beschriftung wie bei den Reglerzeilen
+  „Musik“/„Effekte“ links neben der Reihe, 150 breit und 18 Lücke, damit das
+  Sheet nur um die 72-dp-Zeile wächst) mit vier gleich breiten Knöpfen
+  `ElternStufeKnopf` „Stufe 1“ bis „Stufe 4“: Touch-Zeile 72 dp mit mittiger
+  Pille 56 hoch, Radius 16, Rand 2; gewählt Lila mit weißem Häkchen
+  (`Icons.check`, 18) und Fredoka 600/16 in Weiß, ungewählt durchsichtiger
+  Grund mit Lila-Rand und -Schrift; bei „Vorschule“ erscheint die Reihe
+  nicht (ihr Platz bleibt reserviert, damit das Sheet beim Wechsel
+  Vorschule/Grundschule nicht springt). Auf schmalen Bildschirmen (Phone-
+  Breite ab etwa 412 dp, z. B. Pixel 7 Pro) rückt die Beschriftung über die
+  Reihe, damit die vier Knöpfe mindestens 72 dp breit bleiben
+  (`LayoutBuilder` in `_stufeZeile`). Keys `ElternStufeKeys` (in
+  `eltern_sheet.dart`): `eltern-stufe-<n>`, `touch-eltern-stufe-<n>`,
+  `eltern-stufe-haekchen-<n>`. `lib/app_theme.dart`: Farben
+  `elternStufeAktiv/AktivText/Rand/Text/Aus`, Radius `elternStufe`, Maße
+  `elternStufeOben/Hoehe/Rand/Gap/Icon/IconGap`, Schrift `elternStufe`.
+  Keine neuen Pakete. Das Sheet bleibt dabei unter Wizzys Begrüßung des
+  Home (AP10-Regel „Kopfleiste und Begrüßung frei über dem Sheet“):
+  `ElternBereichSheet.freierRaumUnterBegruessung(context)` misst die
+  Unterkante der sichtbaren Wizzy-Sprechblase, wenn sie im Kopfbereich endet
+  (bis `BilderbuchMasse.elternBegruessungBisAnteil`, 0,4 der Bildschirmhöhe;
+  verdeckte Blasen im `IndexedStack` der Shell und Blasen weiter unten –
+  Stickerbuch, Mathe-Markt, Ligen – zählen nicht, der Systemrand unten kommt
+  dazu), `showElternBereich` reicht den Wert als `maxHoehe` ans Sheet. Passt
+  der Inhalt nicht hinein, scrollt das Sheet innen: Auf 800×1280 ist alles
+  sichtbar (10,5 dp Scrollbereich), auf 600×960 ist das Sheet 717 dp hoch
+  und die Stufen-Zeile zu 33 von 72 dp sichtbar – durch Scrollen vollständig
+  sichtbar und bedienbar; im Stickerbuch und in den Spielen bleibt das Sheet
+  so hoch wie sein Inhalt. Seit dem Review zu PR #26 hat das Sheet einen
+  festen Kopf (`ElternKopfZeile`: Griff und Titelzeile „Für Eltern“ mit
+  Badge) außerhalb der Scroll-Ansicht `ElternKeys.sheet`: Der Kopf trägt den
+  oberen Rand 20 (Griff 20 unter der Sheet-Oberkante), die Scroll-Ansicht der
+  Abschnitte (`ElternBereichInhalt`) behält den Innenabstand des Sheets
+  (20 oben, 44 seitlich, 54 unten + Systemrand – AP10-Vertrag; die 20 oben
+  sind der erste Teil des 30-Abstands unter der Titelzeile, die übrigen 10
+  stehen im Inhalt) und bekommt den Rest der Höhe, wann immer die Spalte eine
+  Höhe-Grenze hat (`LayoutBuilder`: Höchstmaß oder Bildschirm –
+  `showModalBottomSheet` begrenzt auch ohne `maxHoehe` auf die
+  Bildschirmhöhe, sonst liefe der Inhalt etwa auf 600 dp hohen Bildschirmen
+  über), nur wirklich unbegrenzt steht sie ohne Flex in der Spalte). Grund:
+  Seit dem inneren Scrollen gewann die Scroll-Ansicht den Vertikal-Zug gegen
+  das Bottom-Sheet – Ziehen am Griff schloss den Eltern-Bereich über dem
+  Home nicht mehr (600×960 und 800×1280). Jetzt schließt ein Zug am Griff
+  oder an der Titelzeile das Sheet wieder, ein Zug am Inhalt scrollt, und
+  der Titel bleibt beim Scrollen sichtbar; im unscrolten Zustand ist das
+  Layout pixelgleich (die vier Pixel-Goldens `ap10_eltern_*.png`
+  unverändert). Tests im Repo: neu
+  `test/progress/stufen_wahl_test.dart`
+  (8 Tests: Übergang lässt alles andere unverändert, Stufe n = Klasse n
+  1..4, dasselbe Klasse mit vollem Fenster leert es, danach gelten weiter
+  16 von 20 und drei Fehler in Folge, 0/5/- sind kein Argument; Controller
+  benachrichtigt genau einmal, speichert, überlebt den Neustart, ohne
+  Store; drift-Roundtrip), neu `test/ui/eltern_sheet_hoehe_test.dart`
+  (12 Tests: Messung der Begrüßung inkl. IndexedStack und Systemrand; das
+  Sheet der echten App auf 600×960 und 800×1280 unter der Begrüßung und
+  unter 80 % der Höhe mit festem Kopf – Griff 20 unter der Oberkante, die
+  Scroll-Ansicht beginnt erst unter der Titelzeile und reicht bis zum
+  unteren Rand, „Stufe 3“ nach Scrollen bedienbar, das Sheet springt nicht;
+  800×1280 alles ohne Scrollen sichtbar; Zug am Griff und an der Titelzeile
+  schließt das Sheet über dem Home, Zug am Inhalt scrollt und lässt Sheet
+  und Kopf stehen; im Stickerbuch so hoch wie der Inhalt) und in
+  `test/ui/eltern_rechen_start_test.dart`
+  die Gruppe „Issue #8 AP2“ (6 Tests: vier Knöpfe unter „Grundschule“ in
+  beiden Zielgrößen mit Häkchen auf der aktuellen Stufe, jede Fläche
+  ≥ 72 dp, die Reihe im Scroll-Inhalt und nach dem Scrollen vollständig
+  sichtbar und treffbar, kein Überlauf; „Stufe 3“ tippen → Häkchen wandert,
+  Klasse 3, Home „Stufe 3“, „Vorschule“ → keine Knöpfe, das Sheet springt
+  beim Wechsel nicht; Darstellung ohne Rückruf; auf Phone-Breite 412×915
+  und 360×800 dp steht „Stufe“ über der Reihe, die vier Knöpfe teilen sich
+  die Breite, je ≥ 72 dp, Texte einzeilig, nach Scrollen treffbar – dazu
+  verkleinert `FittedBox(scaleDown)` in `ElternStufeKnopf` den Pille-Inhalt
+  ab etwa 360 dp etwas, statt die Beschriftung abzuschneiden; auf den
+  Zielgrößen bleibt alles in Originalgröße).
+  Angepasst, nicht abgeschwächt (sie schrieben den Eltern-Bereich ohne
+  Stufen-Knöpfe fest): `test/ui/eltern_bereich_test.dart` (AP10-4: das
+  Sheet beginnt unter der Kopfleiste des Home und bleibt unter 85 % der
+  Höhe; die vier Stufen-Flächen kommen in die 72-dp- und
+  Überlappungsprüfung) und `test/welten/eltern_weltwechsel_ap4_test.dart`
+  (Kriterium 18 analog, dazu die vier Stufen-Flächen in der 72-dp- und
+  Überlappungsprüfung; die ursprüngliche Prüfung „Sheet überdeckt Wizzys
+  Sprechblase nicht“ – `sheetRect.top >= blaseRect.bottom` – besteht wieder,
+  das Sheet steht unter der Begrüßung).
+  `test/abnahme/ap38_ap4_eltern_weltwechsel_abnahme_test.dart` (AP4-18a:
+  Sheet unter Wizzys Sprechblase) besteht unverändert. Abnahmetests der
+  Rolle Test: neu `test/abnahme/issue8_ap2_stufenwahl_abnahme_test.dart`
+  (5 Tests mit echter App-Wurzel, Fortschritt aus der SQLite-Datei,
+  Erwachsenen-Sperre per Bildschirm): AP2-4 auf 600×960 und 800×1280 –
+  frischer Start, Lautsprecher lange drücken, Eltern-Bereich: unter der
+  gewählten Karte „Grundschule“ vier Knöpfe „Stufe 1“ bis „Stufe 4“ (je
+  ≥ 72 dp, auf 600×960 nach dem Ziehen vollständig sichtbar und antippbar),
+  Häkchen genau einmal auf „Stufe 1“, Lila/Weiß am Pixel; „Vorschule“
+  tippen → keine Stufen-Knöpfe, kein Häkchen, Home „Zählen bis 10“;
+  „Grundschule“ tippen → Knöpfe wieder da, Häkchen auf „Stufe 1“; AP2-5 auf
+  600×960 und 800×1280 – Kind in „Stufe 2“ (aus der Datei geladen) tippt im
+  Duell zweimal daneben (Fenster [falsch, falsch], 2 Fehler in Folge,
+  gespeichert), Elternteil tippt „Stufe 3“ → Häkchen und Home „Stufe 3“,
+  Klasse 3, Fenster leer, 0 Fehler in Folge, eine frische Verbindung liest
+  Klasse 3 aus der Datei, das Duell stellt danach Aufgaben der Klasse 3;
+  AP2-6 auf 800×1280 – „Stufe 3“ gewählt, App geschlossen (Widget-Baum weg,
+  Datenbank zu), neu gestartet → Home „Stufe 3“, Eltern-Bereich zeigt
+  „Stufe 3“ mit Häkchen, das Duell rechnet mit Klasse 3. Acht
+  Bildschirmfotos `build/abnahme-bilder/issue8-ap2-*.png`: Eltern-Bereich
+  mit „Grundschule“/„Stufe 1“ und mit „Vorschule“ ohne Stufen je auf
+  600×960 und 800×1280, Eltern-Bereich „Stufe 3“ gewählt, Home „Stufe 3“,
+  Duell Klasse 3 und Eltern-Bereich „Stufe 3“ nach dem Neustart je auf
+  800×1280. `test/abnahme/ap10_eltern_abnahme_test.dart` ist an die
+  Stufen-Zeile angepasst (AP10-1a/1b prüfen den Vertrag der Stufen-Zeile
+  statt „54 unter den Karten“ und das Zieh-Scrollen auf 600×960; 12 Tests,
+  vier Pixel-Goldens `test/abnahme/goldens/ap10_eltern_*.png` neu erzeugt)
+  und besteht mit dem festen Kopf vollständig (12/12, mit GOLDENS=1): Die
+  Scroll-Ansicht trägt weiter den Innenabstand 20 oben / 44 seitlich / 54
+  unten, die vier Pixel-Goldens sind unverändert. Keine Abnahme-Datei ist
+  als überholt geführt. `flutter analyze` ohne Befunde; `flutter test`
+  komplett am Dateistand: 1904 bestanden, 2 übersprungen, 0 fehlgeschlagen.
 - **AP1 – Aufstieg erst nach 16 von 20** (31.12.2026, Issue #8
   „Schwierigkeit springt schnell (bis ‚62 − 35') …“): Kinder steigen im
   gemeinsamen Lernstand von Schatzsuche, Mathe-Markt und Rechen-Duell erst

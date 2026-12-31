@@ -99,8 +99,17 @@ import 'abnahme_helfer.dart';
 ///   Innenabstand 18, Kachel 80, 12 zum Namen in Fredoka 700/28 Tinte,
 ///   Erklärung Nunito 700/21 in 80 % Tinte 4 darunter, 18 zwischen den
 ///   Karten); die zum Stand des Kindes passende Karte trägt den Ring 5 (ein
-///   Kind ab „Stufe 1“: „Grundschule“ in Lila), 54 unter den Karten der
-///   Sheet-Rand.
+///   Kind ab „Stufe 1“: „Grundschule“ in Lila).
+/// - Seit Issue #8 AP2 folgt unter den Karten des Rechen-Starts bei
+///   gewählter „Grundschule“ die Stufen-Zeile: Beschriftung „Stufe“ links
+///   (Nunito 800/24 Tinte, 150 breit, 18 Lücke, wie die Reglerzeilen), rechts
+///   vier gleich breite Knöpfe „Stufe 1“ … „Stufe 4“ (Fredoka 600/16) in
+///   einer 72 dp hohen Touch-Zeile, 13 unter den Karten, 8 zwischen den
+///   Knöpfen, die aktuelle Stufe mit weißem Häkchen auf Lila; die Zeile ist
+///   der letzte Inhalt, der Sheet-Rand (54) liegt unter ihr. Das Sheet bleibt
+///   unter Wizzys Begrüßung: Auf 800×1280 passt alles, auf 600×960 scrollt es
+///   innen (die Zeile beginnt sichtbar und ist nach dem Ziehen vollständig
+///   sichtbar).
 ///
 /// Sichtbarkeit wird am gerenderten Bild geprüft (Farbe am Bildschirmpunkt
 /// aus der Wurzel-Ebene, Muster `captureImage`), nicht nur an Widget-
@@ -1195,8 +1204,9 @@ void main() {
 
     // Karten „Vorschule“ (Ring Gelb-Dunkel, wenn gewählt) und „Grundschule“:
     // 14 unter der Überschrift, 18 Lücke, Radius 30, Innenabstand 18,
-    // Kachel 80, 12 zum Namen; gleiche Maße wie die Sticker-Welt-Karten;
-    // 54 unter den Karten der Sheet-Rand (padding-bottom:54px).
+    // Kachel 80, 12 zum Namen; gleiche Maße wie die Sticker-Welt-Karten.
+    // Seit Issue #8 AP2 folgt unter den Karten die Stufen-Zeile (unten), der
+    // Sheet-Rand (padding-bottom:54px) liegt unter ihr.
     final vKarte = startKarte('Vorschule');
     final gKarte = startKarte('Grundschule');
     expect(vKarte, findsOneWidget);
@@ -1218,10 +1228,170 @@ void main() {
     );
     expect(vRect.height, closeTo(116 * skala, 1.5));
     expect(gsRect.height, closeTo(116 * skala, 1.5));
+
+    // Stufen-Zeile (Issue #8 AP2): Unter den Karten des Rechen-Starts – seit
+    // diesem Paket nicht mehr die letzte Zeile – steht bei gewählter
+    // „Grundschule“ die Zeile „Stufe“: Beschriftung links wie bei den
+    // Reglerzeilen (150 breit, 18 Lücke), rechts vier gleich breite Knöpfe
+    // „Stufe 1“ … „Stufe 4“ in einer 72 dp hohen Touch-Zeile (8 Lücke,
+    // rechts bündig mit den Karten), die Zeile 13 unter den Karten; die
+    // aktuelle Stufe trägt das Häkchen. Die Zeile ist der letzte Inhalt des
+    // Sheets, der Sheet-Rand (padding-bottom:54px) liegt unter ihr.
+    final stufeLabel = inSheet(find.text(ElternTexte.stufe));
+    expect(stufeLabel, findsOneWidget, reason: 'Beschriftung „Stufe“');
+    pruefeSchrift(
+      tester,
+      stufeLabel,
+      was: '„Stufe“',
+      familie: 'Nunito',
+      gewicht: FontWeight.w800,
+      groesse: 24,
+      skala: skala,
+      farbe: BilderbuchFarben.ink,
+    );
+    final stufeLabelRect = tester.getRect(stufeLabel);
+    expect(stufeLabelRect.left, closeTo(44 * skala, 1));
+    final stufenTouch = <Rect>[
+      for (var stufe = Lernstand.startStufe; stufe <= Lernstand.maxKlasse; stufe++)
+        tester.getRect(inSheet(find.byKey(ElternStufeKeys.touch(stufe)))),
+    ];
+    for (var stufe = Lernstand.maxKlasse; stufe >= Lernstand.startStufe; stufe--) {
+      expect(
+        inSheet(find.text('Stufe $stufe')),
+        findsOneWidget,
+        reason: 'Knopf „Stufe $stufe“ im Eltern-Bereich',
+      );
+    }
+    final stufenZeile = Rect.fromLTRB(
+      stufenTouch.first.left,
+      stufenTouch.first.top,
+      stufenTouch.last.right,
+      stufenTouch.first.bottom,
+    );
     expect(
-      sRect.bottom - vRect.bottom,
-      closeTo(54 * skala, 1.5),
-      reason: '54 unter den Karten (padding-bottom:54px)',
+      stufenZeile.top - gsRect.bottom,
+      closeTo(BilderbuchMasse.elternStufeOben * skala, 1.5),
+      reason: 'Stufen-Zeile 13 unter den Karten des Rechen-Starts',
+    );
+    expect(
+      stufenZeile.height,
+      closeTo(BilderbuchMasse.touchMin, 0.5),
+      reason: 'Touch-Zeile der Stufen-Knöpfe 72 dp hoch',
+    );
+    expect(
+      stufenZeile.right,
+      closeTo(breite - 44 * skala, 1),
+      reason: 'Stufen-Knöpfe rechts bündig mit den Karten',
+    );
+    expect(
+      stufenZeile.left - stufeLabelRect.left,
+      closeTo(
+        (BilderbuchMasse.elternReglerLabel + BilderbuchMasse.elternReglerGap) *
+            skala,
+        1.5,
+      ),
+      reason: 'Beschriftung „Stufe“ 150 breit, 18 Lücke (wie die Reglerzeilen)',
+    );
+    // Die aktuelle Stufe des Kindes – die Stufen-Pille des Home dahinter
+    // (frisch „Stufe 1“, Entwurfsstand „Stufe 4“) – ist die markierte.
+    final pille = tester.widget<Text>(
+      find.descendant(
+        of: find.byType(Kopfleiste),
+        matching: find.textContaining(RegExp(r'^Stufe \d$')),
+      ),
+    );
+    final aktuelleStufe = int.parse(pille.data!.substring('Stufe '.length));
+    for (var i = 0; i < stufenTouch.length; i++) {
+      final r = stufenTouch[i];
+      expect(r.width, closeTo(stufenTouch.first.width, 0.5),
+          reason: 'Stufen-Knöpfe gleich breit (Knopf ${i + 1})');
+      expect(r.width, greaterThanOrEqualTo(72),
+          reason: 'Stufen-Knopf ${i + 1} mindestens 72 dp breit');
+      expect(r.top, closeTo(stufenZeile.top, 0.01));
+      expect(r.bottom, closeTo(stufenZeile.bottom, 0.01));
+      if (i > 0) {
+        expect(
+          r.left - stufenTouch[i - 1].right,
+          closeTo(BilderbuchMasse.elternStufeGap * skala, 1),
+          reason: '8 zwischen „Stufe $i“ und „Stufe ${i + 1}“',
+        );
+      }
+      // Fredoka 600/16 unskaliert (Erwachsenen-Bedienelement): weiß auf der
+      // gewählten Stufe, Lila auf den übrigen.
+      pruefeSchrift(
+        tester,
+        inSheet(find.text('Stufe ${i + 1}')),
+        was: '„Stufe ${i + 1}“',
+        familie: 'Fredoka',
+        gewicht: FontWeight.w600,
+        groesse: 16,
+        skala: 1,
+        farbe: i + 1 == aktuelleStufe
+            ? BilderbuchFarben.elternStufeAktivText
+            : BilderbuchFarben.elternStufeText,
+      );
+    }
+    // Die Zeile ist der letzte Inhalt: Der Inhalt endet mit ihr, der
+    // Sheet-Rand (54, padding-bottom:54px) liegt unter ihr.
+    final inhaltRect = tester.getRect(inSheet(find.byType(ElternBereichInhalt)));
+    expect(
+      inhaltRect.bottom,
+      closeTo(stufenZeile.bottom, 0.5),
+      reason: 'Die Stufen-Zeile ist die letzte Zeile des Sheet-Inhalts',
+    );
+    expect(
+      tester
+          .widget<SingleChildScrollView>(inSheet(find.byKey(ElternKeys.sheet)))
+          .padding,
+      EdgeInsets.fromLTRB(
+        BilderbuchMasse.elternPaddingHorizontal * skala,
+        BilderbuchMasse.elternPaddingOben * skala,
+        BilderbuchMasse.elternPaddingHorizontal * skala,
+        BilderbuchMasse.elternPaddingUnten * skala,
+      ),
+      reason: 'Sheet-Innenabstand 20 oben / 44 seitlich / 54 unten '
+          '(padding-bottom:54px unter der Stufen-Zeile)',
+    );
+    // Die aktuelle Stufe ist markiert: genau ein Häkchen im Sheet, auf ihrem
+    // Knopf; die anderen drei ohne. Bedienungshilfen: „selected“ nur auf ihr.
+    expect(
+      inSheet(find.byIcon(Icons.check)),
+      findsOneWidget,
+      reason: 'Genau ein Häkchen im Eltern-Bereich (Markierung der Stufe)',
+    );
+    for (var stufe = Lernstand.startStufe; stufe <= Lernstand.maxKlasse; stufe++) {
+      expect(
+        inSheet(find.byKey(ElternStufeKeys.haekchen(stufe))),
+        stufe == aktuelleStufe ? findsOneWidget : findsNothing,
+        reason: stufe == aktuelleStufe
+            ? 'Das Häkchen markiert die aktuelle Stufe $stufe'
+            : '„Stufe $stufe“ ist nicht die aktuelle Stufe – kein Häkchen',
+      );
+      final semantik = tester.widget<Semantics>(
+        inSheet(find.byKey(ElternStufeKeys.semantik(stufe))),
+      );
+      expect(semantik.properties.button, isTrue);
+      expect(semantik.properties.label, 'Stufe $stufe');
+      expect(semantik.properties.selected, stufe == aktuelleStufe);
+    }
+    // Sichtbar: Die gewählte Stufe in Lila, eine andere mit durchsichtigem
+    // Grund auf dem weißen Sheet (Punkte in der Pille links neben dem Text;
+    // bei 600×960 ohne Scrollen im sichtbaren Teil der Zeile).
+    Offset pillePunkt(Rect r) => Offset(r.left + 8 * skala, r.top + 16);
+    await erwarteFarbe(
+      tester,
+      pillePunkt(stufenTouch[aktuelleStufe - 1]),
+      BilderbuchFarben.elternStufeAktiv,
+      was: 'Knopf „Stufe $aktuelleStufe“ gewählt (Lila)',
+    );
+    final andere = aktuelleStufe == Lernstand.startStufe
+        ? Lernstand.startStufe + 1
+        : Lernstand.startStufe;
+    await erwarteFarbe(
+      tester,
+      pillePunkt(stufenTouch[andere - 1]),
+      BilderbuchFarben.karte,
+      was: 'Knopf „Stufe $andere“ nicht gewählt (weißes Sheet)',
     );
     // Die ganze Karte ist das Touch-Ziel (Ink-Fläche füllt sie).
     for (final start in RechenStart.values) {
@@ -1425,12 +1595,16 @@ void main() {
       tester,
       Offset(breite - 20 * skala, hoehe - 20 * skala),
       BilderbuchFarben.karte,
-      was: 'Sheet (weiß) unter den Karten',
+      was: 'Sheet (weiß) am unteren Rand rechts',
     );
 
     // Aufbau von oben nach unten: nichts überlappt, alles vollständig auf
     // dem Bildschirm (der Daumen der Regler ragt 11 über bzw. unter die
-    // Bahn, bleibt aber im Sheet).
+    // Bahn, bleibt aber im Sheet). Die Stufen-Zeile (Issue #8 AP2) folgt
+    // unten: Seit dem Paket bleibt das Sheet unter Wizzys Begrüßung und
+    // scrollt innen, wenn der Inhalt in den Raum darunter nicht passt – auf
+    // 800×1280 passt alles, auf 600×960 beginnt die Stufen-Zeile im
+    // sichtbaren Bereich und ist durch Scrollen vollständig erreichbar.
     for (final (name, r) in <(String, Rect)>[
       ('Griff', gRect),
       ('Titel „Für Eltern“', tRect),
@@ -1459,6 +1633,29 @@ void main() {
       expect(r.top, greaterThanOrEqualTo(-0.5), reason: '$name am Bildschirm');
       expect(r.bottom, lessThanOrEqualTo(hoehe + 0.5), reason: '$name am Bildschirm');
     }
+    for (final (name, r) in <(String, Rect)>[
+      ('Beschriftung „Stufe“', stufeLabelRect),
+      ('Stufen-Zeile', stufenZeile),
+      for (var i = 0; i < stufenTouch.length; i++)
+        ('Knopf „Stufe ${i + 1}“', stufenTouch[i]),
+    ]) {
+      expect(r.left, greaterThanOrEqualTo(sRect.left - 0.5), reason: '$name im Sheet');
+      expect(
+        r.right,
+        lessThanOrEqualTo(sRect.right + 0.5),
+        reason: '$name im Sheet',
+      );
+      expect(r.top, greaterThanOrEqualTo(sRect.top - 0.5), reason: '$name im Sheet');
+      // Die Zeile beginnt im sichtbaren Sheet (das Scrollen erschließt den
+      // Rest, siehe unten); über den unteren Bildschirmrand reicht nichts.
+      expect(r.top, greaterThanOrEqualTo(-0.5), reason: '$name am Bildschirm');
+    }
+    expect(
+      stufenZeile.top,
+      lessThan(sRect.bottom),
+      reason: 'Die Stufen-Zeile beginnt im sichtbaren Teil des Sheets – ein '
+          'Elternteil sieht, dass es dort weitergeht',
+    );
     expect(bRect.left, greaterThanOrEqualTo(tRect.right), reason: 'Titel vor Badge');
     expect(lRect.top, greaterThanOrEqualTo(bRect.bottom - 1));
     expect(stdRect.top, greaterThanOrEqualTo(lRect.bottom - 1));
@@ -1472,6 +1669,11 @@ void main() {
     expect(slRect.top, greaterThanOrEqualTo(bHinweisRect.bottom - 0.5),
         reason: '„Rechen-Start“ unter der Bestätigungszeile');
     expect(vRect.top, greaterThanOrEqualTo(slRect.bottom - 1));
+    expect(
+      stufenZeile.top,
+      greaterThanOrEqualTo(gsRect.bottom - 0.5),
+      reason: 'Stufen-Zeile unter den Karten des Rechen-Starts',
+    );
     expect(pRect.overlaps(fRect), isFalse);
     expect(musikRect.overlaps(effRect), isFalse);
     expect(stdRect.overlaps(kgRect), isFalse);
@@ -1482,6 +1684,83 @@ void main() {
             reason: 'Die Karten des Rechen-Starts liegen unter den Sticker-Welt-Karten');
       }
     }
+    for (final karte in <Rect>[vRect, gsRect, pRect, fRect]) {
+      expect(karte.overlaps(stufenZeile), isFalse,
+          reason: 'Die Stufen-Zeile überlappt keine Karte');
+    }
+    expect(stufeLabelRect.overlaps(stufenZeile), isFalse,
+        reason: 'Beschriftung „Stufe“ neben der Knopfreihe');
+    for (var i = 0; i < stufenTouch.length; i++) {
+      for (var j = i + 1; j < stufenTouch.length; j++) {
+        expect(stufenTouch[i].overlaps(stufenTouch[j]), isFalse,
+            reason: 'Knopf „Stufe ${i + 1}“ überlappt „Stufe ${j + 1}“ nicht');
+      }
+    }
+
+    // Sichtbarkeit der Stufen-Zeile: Auf 800×1280 steht sie ohne Scrollen
+    // vollständig im Sheet. Passt der Inhalt nicht in den Raum unter der
+    // Begrüßung (600×960: Die Zeile ragt ohne Scrollen über den unteren
+    // Sheet-Rand hinaus), scrollt das Sheet innen: Ein Elternteil zieht den
+    // Inhalt nach oben – danach ist die Zeile vollständig sichtbar, mit dem
+    // Sheet-Rand (54, padding-bottom:54px) darunter, ohne Überlauf.
+    if (groesse == grossGeraet) {
+      expect(
+        stufenZeile.bottom,
+        lessThanOrEqualTo(sRect.bottom + 0.5),
+        reason: 'Auf 800×1280 ist die Stufen-Zeile ohne Scrollen vollständig '
+            'im Sheet (Sheet unten ${sRect.bottom}, Zeile unten '
+            '${stufenZeile.bottom})',
+      );
+    }
+    Rect zeile() => tester.getRect(
+      inSheet(find.byKey(ElternStufeKeys.touch(Lernstand.maxKlasse))),
+    );
+    final scrollView = inSheet(find.byKey(ElternKeys.sheet));
+    // Wie viel vom Inhalt-Ende (Zeile + 54 Rand) ohne Scrollen abgeschnitten
+    // ist – so weit scrollt ein Elternteil (mindestens über die Tipp-Toleranz
+    // hinaus, damit die Geste als Zug erkannt wird).
+    final schnitt = stufenZeile.bottom + 54 * skala - sRect.bottom;
+    if (schnitt > 0.5) {
+      expect(
+        stufenZeile.top,
+        lessThan(sRect.bottom),
+        reason: 'Ohne Scrollen beginnt die Stufen-Zeile schon im sichtbaren '
+            'Sheet',
+      );
+      for (var i = 0; i < 8; i++) {
+        final rest = zeile().bottom + 54 * skala - sRect.bottom;
+        if (rest <= 0.5) break;
+        await tester.drag(
+          scrollView,
+          Offset(0, -math.max(60.0, rest + 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      final sichtbar = zeile();
+      expect(
+        sichtbar.bottom,
+        lessThanOrEqualTo(sRect.bottom + 0.5),
+        reason: 'Nach dem Scrollen ist die Stufen-Zeile vollständig im Sheet '
+            '(vorher ${stufenZeile.bottom - sRect.bottom} dp abgeschnitten)',
+      );
+      expect(
+        sichtbar.top,
+        greaterThanOrEqualTo(sRect.top - 0.5),
+        reason: 'Nach dem Scrollen bleibt die Stufen-Zeile im Sheet',
+      );
+      expect(sheet(), findsOneWidget,
+          reason: 'Das Ziehen am Inhalt scrollt das Sheet, statt es zu '
+              'schließen');
+    }
+    // Nach dem Scrollen (bzw. wenn nichts zu scrollen ist): 54 unter der
+    // Stufen-Zeile bis zum Sheet-Rand – der Rand ist der Rest des Inhalts.
+    final zeileDanach = zeile();
+    expect(
+      sRect.bottom - zeileDanach.bottom,
+      closeTo(54 * skala, 1.5),
+      reason: '54 unter der Stufen-Zeile (padding-bottom:54px) – nach dem '
+          'Scrollen vollständig sichtbar',
+    );
 
     // Keine Texte des früheren Ton-Panels (N9) mehr.
     expect(find.text('Kindergarten-Modus'), findsNothing);
@@ -1998,6 +2277,16 @@ void main() {
         );
         final vorschule = tester.getRect(startKarteVon(RechenStart.vorschule));
         final grundschule = tester.getRect(startKarteVon(RechenStart.grundschule));
+        // Stufen-Knöpfe (Issue #8 AP2): die vier Touch-Zeilen überlappen
+        // einander und die Karten nicht (auf 600×960 ragt die Zeile ohne
+        // Scrollen über den Sheet-Rand – die Treffbarkeit nach dem Scrollen
+        // prüft die Abnahme Issue #8 AP2).
+        final stufen = <String, Rect>{
+          for (var stufe = Lernstand.startStufe; stufe <= Lernstand.maxKlasse; stufe++)
+            'Stufe $stufe': tester.getRect(
+              inSheet(find.byKey(ElternStufeKeys.touch(stufe))),
+            ),
+        };
         final flaechen = <String, Rect>{
           'Musik': musik,
           'Effekte': effekte,
@@ -2007,6 +2296,7 @@ void main() {
           'Fahrzeuge': fahrzeuge,
           'Vorschule': vorschule,
           'Grundschule': grundschule,
+          ...stufen,
         };
         final liste = flaechen.values.toList();
         for (var i = 0; i < liste.length; i++) {

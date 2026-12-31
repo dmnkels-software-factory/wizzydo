@@ -182,6 +182,16 @@ class ProgressController extends ChangeNotifier {
     _apply(_state.waehleRechenStart(start));
   }
 
+  /// Eltern-Bereich (Issue #8 AP2): Eltern wählen die Stufe 1 bis 4 direkt
+  /// (Stufe n = Klasse n). Die Wahl gilt app-weit für die drei Mathe-Spiele,
+  /// wird sofort sichtbar und dauerhaft gespeichert: Der Lernstand steht in
+  /// der gewählten Klasse, das Antwortfenster ist leer, der Fehlerzähler 0
+  /// (`ProgressState.waehleStufe`). Liegt der Stand schon so, bleibt alles
+  /// unverändert (keine Benachrichtigung, kein Speichern).
+  void waehleStufe(int stufe) {
+    _apply(_state.waehleStufe(stufe));
+  }
+
   /// Schreibt eine abgeschlossene Schatzsuche-Runde ein (N10-4): XP dazu und
   /// das nächste Schatz-Sticker-Motiv frei (max. 4).
   void onSchatzRundeAbgeschlossen({required int xp}) {

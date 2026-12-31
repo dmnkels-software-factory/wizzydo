@@ -485,6 +485,17 @@ class BilderbuchFarben {
   /// „Grundschule“ daneben nutzt Lila-Hell mit Lila-Ring und Lila-Kachel.
   static const Color elternStartVorschule = Color(0xFFFFF8DF);
 
+  /// Stufen-Knöpfe „Stufe 1“ bis „Stufe 4“ unter den Karten des Rechen-Starts
+  /// (Issue #8 AP2, nur bei gewählter Grundschule): Die gewählte Stufe steht
+  /// in Lila mit weißer Schrift und weißem Häkchen, die übrigen mit
+  /// durchsichtigem Grund, Rand und Schrift in Lila – dieselbe Farbe, die
+  /// auch die gewählte Karte „Grundschule“ trägt.
+  static const Color elternStufeAktiv = lila;
+  static const Color elternStufeAktivText = karte;
+  static const Color elternStufeRand = lila;
+  static const Color elternStufeText = lila;
+  static const Color elternStufeAus = durchsichtig;
+
   /// Sticker-Welten (12_sticker_welten): Farbverläufe der beiden Karten
   /// (Prinzessinnen Rosa → Lila, Fahrzeuge Hellblau → Blau) und ihre
   /// Unterränder; der Pfeil-Knopf trägt die Unterrand-Farbe.
@@ -708,6 +719,10 @@ class BilderbuchRadien {
   static const double elternKachel = 30;
   static const double elternGriff = 5;
   static const double elternReglerBahn = 9;
+
+  /// Stufen-Knöpfe „Stufe 1“ bis „Stufe 4“ (Issue #8 AP2): Pille mit Radius
+  /// 16 (Entwurf: Erwachsenen-Knopf, kleiner als die Karten mit 30).
+  static const double elternStufe = 16;
 
   /// Erwachsenen-Sperre (Issue #85): Dialog (20), Aufgabenkarte,
   /// Anzeigefeld und Zifferntasten (12).
@@ -1428,6 +1443,33 @@ class BilderbuchMasse {
   static const double elternWeltHinweisIcon = 22;
   static const double elternWeltHinweisGap = 8;
   static const double elternFliesstextMin = 16;
+
+  /// Stufen-Knöpfe „Stufe 1“ bis „Stufe 4“ unter den Karten des Rechen-Starts
+  /// (Issue #8 AP2), nur bei gewählter Grundschule: Zeile 13 unter den Karten
+  /// (wie die Bestätigungszeile unter den Sticker-Welt-Karten) – links die
+  /// Beschriftung „Stufe“ (150 breit, 18 Lücke, wie die Reglerzeilen
+  /// [elternReglerLabel]/[elternReglerGap]), rechts vier gleich breite Knöpfe
+  /// mit 8 zwischeneinander. Die Pille ist 56 hoch mit Rand 2, das Häkchen 18
+  /// und 6 davor zum Text. Eltern bedienen sie: Wie die 72-dp-Reglerzeilen
+  /// skalieren Pille, Rand und Häkchen nicht (Schrift mindestens 16 sp), und
+  /// die Touch-Zeile ist [touchMin] hoch mit mittiger Pille – so bleibt das
+  /// Touch-Ziel nie unter 72 dp.
+  static const double elternStufeOben = 13;
+  static const double elternStufeHoehe = 56;
+  static const double elternStufeRand = 2;
+  static const double elternStufeGap = 8;
+  static const double elternStufeIcon = 18;
+  static const double elternStufeIconGap = 6;
+
+  /// Höchstmaße des Sheets (AP10: „Das Sheet lässt den Home-Screen sichtbar –
+  /// Kopfleiste und Wizzys Begrüßung stehen frei über ihm“): Das Sheet reicht
+  /// höchstens bis zur Unterkante einer sichtbaren Wizzy-Begrüßung, die
+  /// innerhalb dieses Anteils der Bildschirmhöhe endet (Kopfbereich des
+  /// Home-Screens). Seit Issue #8 AP2 (Stufen-Knöpfe) ist der Inhalt auf
+  /// 600×960 dafür zu hoch – das Sheet scrollt dann innen, statt die Begrüßung
+  /// zu verdecken. Begrüßungen weiter unten (Stickerbuch, Mathe-Markt,
+  /// Ligen) begrenzen das Sheet nicht.
+  static const double elternBegruessungBisAnteil = 0.4;
 
   /// Schritt der Bedienung ohne Regler (Bedienungshilfen: lauter/leiser).
   static const double elternReglerSchritt = 0.05;
@@ -2376,6 +2418,18 @@ class BilderbuchSchrift {
     letterSpacing: 0,
     height: _zeile,
     color: BilderbuchFarben.ink2,
+  );
+
+  /// Stufen-Knöpfe „Stufe 1“ … „Stufe 4“ (Issue #8 AP2): Fredoka 600/16 –
+  /// halbfett wie die Badge des Sheets, unskaliert (Erwachsenen-Bedienelement,
+  /// nie unter 16 sp). Die Farbe setzt der Knopf (weiß gewählt, Lila sonst).
+  static const TextStyle elternStufe = TextStyle(
+    fontFamily: fredoka,
+    fontWeight: FontWeight.w600,
+    fontSize: 16,
+    letterSpacing: 0,
+    height: _zeile,
+    color: BilderbuchFarben.karte,
   );
 
   /// Erwachsenen-Sperre (Issue #85, Entwurf Abschnitt 5): Titel Fredoka
