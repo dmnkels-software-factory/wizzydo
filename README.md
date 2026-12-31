@@ -1433,7 +1433,9 @@ Owner es umbenennt (bestehende Links leiten um).
 Änderungen (neueste oben):
 
 - **AP2 – Eltern wählen die Stufe 1 bis 4** (31.12.2026, Issue #8
-  „Schwierigkeit springt schnell – Eltern können die Stufe nicht wählen“):
+  „Schwierigkeit springt schnell – Eltern können die Stufe nicht wählen“;
+  vollständig, PR #26 ist gemergt – der Zusatz „Teil 1“ im Titel stammte aus
+  einem Zwischenstand, weitere Teile folgten nicht):
   Eltern stellen im Eltern-Bereich bei gewählter „Grundschule“ die Klasse
   direkt ein. `ProgressState.waehleStufe(int)`
   (`lib/progress/progress_state.dart`) setzt den Lernstand auf Stufe n =
@@ -1558,6 +1560,12 @@ Owner es umbenennt (bestehende Links leiten um).
   unten, die vier Pixel-Goldens sind unverändert. Keine Abnahme-Datei ist
   als überholt geführt. `flutter analyze` ohne Befunde; `flutter test`
   komplett am Dateistand: 1904 bestanden, 2 übersprungen, 0 fehlgeschlagen.
+  Am gemergten Stand (Hauptzweig nach PR #26) nochmals geprüft, gleiches
+  Ergebnis: `flutter analyze` ohne Befunde, 1904 bestanden, 2 übersprungen,
+  0 fehlgeschlagen – die vier automatisch geprüften Kriterien des Pakets
+  sind erfüllt (Knöpfe bei „Grundschule“, Wirkung von „Stufe 3“, Neustart,
+  grüne Prüfungen); das fünfte Kriterium (diese README) prüft der Owner
+  von Hand.
 - **AP1 – Aufstieg erst nach 16 von 20** (31.12.2026, Issue #8
   „Schwierigkeit springt schnell (bis ‚62 − 35') …“): Kinder steigen im
   gemeinsamen Lernstand von Schatzsuche, Mathe-Markt und Rechen-Duell erst
