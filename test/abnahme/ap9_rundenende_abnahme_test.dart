@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:lernolino/app_theme.dart';
 import 'package:lernolino/games/duell/duell_screen.dart';
+import 'package:lernolino/games/duell/runde.dart';
 import 'package:lernolino/games/markt/stand_screen.dart';
 import 'package:lernolino/games/schatzsuche/runde.dart';
 import 'package:lernolino/games/schatzsuche/welt.dart';
@@ -686,11 +687,32 @@ void main() {
   }
 
   /// Das Kind tippt nicht: Funki tippt allein (Seed 154: fünfmal richtig).
+  ///
+  /// Obere Grenze (Issue #9 AP1): fünfmal Funkis Bedenkzeit aus der Formel des
+  /// Duells (Klasse 1, Holz-Liga – seit Issue #9 12 s statt 8 s) plus das
+  /// kurze Feiern je Treffer, mit 10 s Marge für den Öffnen-Übergang und die
+  /// 500-ms-Schritte; der Wert wird abgelesen, nicht fest eingeschrieben.
   Future<void> warteBisFunkiGewonnen(WidgetTester tester) async {
+    final funkiSiegeHoechstens = Duration(
+      milliseconds:
+          ((DuellRunde.drachenVerzoegerung(klasse: 1, ligaIndex: 0) +
+                      DuellRunde.erfolgDauer) *
+                  DuellRunde.punkteZiel *
+                  1000)
+              .round() +
+          10000,
+    );
+    final halbeSekundenHoechstens = funkiSiegeHoechstens.inMilliseconds ~/ 500;
     var halbeSekunden = 0;
     while (ap9RundenEnde().evaluate().isEmpty) {
       await tester.pump(const Duration(milliseconds: 500));
-      if (++halbeSekunden > 120) fail('Funki gewinnt auch nach 60 s nicht.');
+      if (++halbeSekunden > halbeSekundenHoechstens) {
+        fail(
+          'Funki gewinnt auch nach ${funkiSiegeHoechstens.inSeconds} s nicht '
+          '(5 × (${DuellRunde.drachenVerzoegerung(klasse: 1, ligaIndex: 0)} s '
+          'Bedenkzeit + ${DuellRunde.erfolgDauer} s Feiern) + 10 s Marge).',
+        );
+      }
       // Murmelt Funki daneben, bleibt die Aufgabe – dann tippt das Kind
       // richtig, damit das Duell vorankommt (kommt mit Seed 154 nicht vor).
       final wahl = imDuell(find.byKey(DuellKeys.dracheWahl));

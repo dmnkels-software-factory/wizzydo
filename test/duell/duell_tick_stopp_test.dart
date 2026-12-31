@@ -141,8 +141,9 @@ void main() {
     'Kriterium 9 (Niederlage): Auch wenn Funki gewinnt, endet der Ticker mit '
     'der Runde',
     (tester) async {
-      // Funki trifft immer und holt jeden Stern nach seiner Zeit (8 s je
-      // Aufgabe in Klasse 1, Holz-Liga), das Feiern läuft über den Ticker.
+      // Funki trifft immer und holt jeden Stern nach seiner Zeit (12 s je
+      // Aufgabe in Klasse 1, Holz-Liga – Issue 9 AP1), das Feiern läuft über
+      // den Ticker.
       final (duell, _) = await pumpeMitPausenScope(
         tester,
         duell: DuellRunde(
@@ -152,9 +153,16 @@ void main() {
           antwortMelder: controller.erfasseMatheAntwort,
         ),
       );
-      await warteSekunden(tester, 60);
+      // 5 Sterne je Bedenkzeit + Feiern, mit Marge, aus der Formel abgelesen.
+      final dauer =
+          (DuellRunde.punkteZiel *
+                  (DuellRunde.drachenVerzoegerung(klasse: 1, ligaIndex: 0) +
+                      DuellRunde.erfolgDauer))
+              .ceil() +
+          5;
+      await warteSekunden(tester, dauer);
       expect(duell.phase, DuellPhase.abgeschlossen,
-          reason: 'Funki gewinnt von selbst (5 × 8 s + Feiern < 60 s)');
+          reason: 'Funki gewinnt von selbst (5 × 12 s + Feiern < $dauer s)');
       expect(duell.ergebnis?.sieg, isFalse);
       expect(find.text('Knapp!'), findsOneWidget);
       final screen = zaehler(tester);

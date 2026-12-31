@@ -90,28 +90,48 @@ class _SeedRng implements math.Random {
 }
 
 void main() {
+  /// Funkis Bedenkzeit in Klasse 1, Holz-Liga – über die Formel abgelesen
+  /// statt fest eingeschrieben (Issue 9 AP1: `max(8 s, [12, 12, 14, 18]
+  /// [Stufe − 1] − Liga)`, hier 12 s; vorher 8 s). Die Ablauf-Tests ticken
+  /// bis „kurz vor“ bzw. „genau“ diesen Zeitpunkt.
+  final funkiZeit = DuellRunde.drachenVerzoegerung(klasse: 1, ligaIndex: 0);
+
   group('Formeln (Entwurf Abschnitt 4)', () {
-    test('Drachen-Verzögerung: max(3, 9 − Klasse − 0,5 · LigaIndex)', () {
+    test(
+        'Drachen-Verzögerung: max(8 s, [12, 12, 14, 18] je Stufe − LigaIndex)',
+        () {
       expect(
         DuellRunde.drachenVerzoegerung(klasse: 1, ligaIndex: 0),
-        8.0,
+        12.0,
         reason: 'Klasse 1 in der Holz-Liga',
       );
-      expect(DuellRunde.drachenVerzoegerung(klasse: 2, ligaIndex: 1), 6.5);
-      expect(DuellRunde.drachenVerzoegerung(klasse: 3, ligaIndex: 2), 5.0);
+      expect(DuellRunde.drachenVerzoegerung(klasse: 2, ligaIndex: 1), 11.0);
+      expect(DuellRunde.drachenVerzoegerung(klasse: 3, ligaIndex: 2), 12.0);
       expect(
         DuellRunde.drachenVerzoegerung(klasse: 4, ligaIndex: 3),
-        3.5,
-        reason: 'Klasse 4 in der Gold-Liga ist am schnellsten',
+        15.0,
+        reason: 'Klasse 4 in der Gold-Liga denkt am längsten',
       );
-      // Monoton: schneller mit Klasse und Liga.
+      // Nie unter 8 s; mit der Klasse nie kürzer, mit der Liga nie länger.
       for (var klasse = 1; klasse <= 4; klasse++) {
         for (var liga = 0; liga < 4; liga++) {
           final wert = DuellRunde.drachenVerzoegerung(
             klasse: klasse,
             ligaIndex: liga,
           );
-          expect(wert, greaterThanOrEqualTo(3.0));
+          expect(wert, greaterThanOrEqualTo(8.0));
+          if (klasse > 1) {
+            expect(
+              wert,
+              greaterThanOrEqualTo(
+                DuellRunde.drachenVerzoegerung(
+                  klasse: klasse - 1,
+                  ligaIndex: liga,
+                ),
+              ),
+              reason: 'Mit der Klasse nie kürzer (Klasse $klasse, Liga $liga)',
+            );
+          }
           if (liga > 0) {
             expect(
               wert,
@@ -606,7 +626,7 @@ void main() {
       );
 
       // Eine Sekunde vor dem Tippen des Drachen: noch nichts passiert.
-      duell.tick(7.0);
+      duell.tick(funkiZeit - 1.0);
       expect(duell.dracheWahl, isNull);
       expect(duell.phase, DuellPhase.frage);
 
@@ -629,7 +649,7 @@ void main() {
         rng: _KonstanterRng(0.99), // immer über der Trefferquote
       );
       final frage = duell.aufgabe!;
-      duell.tick(8.0);
+      duell.tick(funkiZeit);
       expect(duell.dracheWahl, isNotNull);
       expect(
         duell.dracheWahl,
@@ -650,7 +670,7 @@ void main() {
         ligaIndex: 0,
         rng: _KonstanterRng(0.99),
       );
-      duell.tick(8.0);
+      duell.tick(funkiZeit);
       final wahl = duell.dracheWahl;
       duell.tick(5.0);
       expect(
@@ -667,11 +687,11 @@ void main() {
         rng: _KonstanterRng(0.1), // Drache trifft immer
       );
       for (var i = 0; i < 4; i++) {
-        duell.tick(8.0);
+        duell.tick(funkiZeit);
         duell.tick(DuellRunde.erfolgDauer);
       }
       expect(duell.dracheSterne, 4);
-      duell.tick(8.0);
+      duell.tick(funkiZeit);
       expect(duell.phase, DuellPhase.drache);
       duell.tick(DuellRunde.erfolgDauer);
       expect(duell.phase, DuellPhase.abgeschlossen);
@@ -730,7 +750,8 @@ void main() {
         ligaIndex: 0,
         rng: _KonstanterRng(0.1),
       );
-      duell.tick(7.5);
+      // Halbsekunde vor Funkis Tippen.
+      duell.tick(funkiZeit - 0.5);
       expect(duell.dracheRest, moreOrLessEquals(0.5));
 
       duell.sichereMindestWartezeit(2.0);
@@ -754,13 +775,14 @@ void main() {
         rng: _KonstanterRng(0.1),
       );
       duell.tick(1.0);
-      expect(duell.dracheRest, moreOrLessEquals(7.0));
+      expect(duell.dracheRest, moreOrLessEquals(funkiZeit - 1.0));
 
       duell.sichereMindestWartezeit(2.0);
       expect(
         duell.dracheRest,
-        moreOrLessEquals(7.0),
-        reason: '7 s Restzeit bleibt erhalten (wird nicht auf 2 s gekürzt)',
+        moreOrLessEquals(funkiZeit - 1.0),
+        reason: '${funkiZeit - 1.0} s Restzeit bleibt erhalten '
+            '(wird nicht auf 2 s gekürzt)',
       );
     });
 
@@ -771,7 +793,7 @@ void main() {
         ligaIndex: 0,
         rng: _KonstanterRng(0.99),
       );
-      gemurmelt.tick(8.0);
+      gemurmelt.tick(funkiZeit);
       expect(gemurmelt.dracheHatGetippt, isTrue);
       final restGemurmelt = gemurmelt.dracheRest;
       gemurmelt.sichereMindestWartezeit(2.0);
@@ -783,7 +805,7 @@ void main() {
         ligaIndex: 0,
         rng: _KonstanterRng(0.1),
       );
-      erfolg.tick(7.5);
+      erfolg.tick(funkiZeit - 0.5);
       erfolg.debugAntworteRichtig();
       expect(erfolg.phase, DuellPhase.erfolg);
       final restErfolg = erfolg.dracheRest;
@@ -796,7 +818,7 @@ void main() {
         ligaIndex: 0,
         rng: _KonstanterRng(0.1),
       );
-      drache.tick(8.0);
+      drache.tick(funkiZeit);
       expect(drache.phase, DuellPhase.drache);
       final restDrache = drache.dracheRest;
       drache.sichereMindestWartezeit(2.0);
@@ -822,7 +844,8 @@ void main() {
         ligaIndex: 0,
         rng: _KonstanterRng(0.1),
       );
-      neutral.tick(7.8);
+      // Zwei Zehntel vor Funkis Tippen.
+      neutral.tick(funkiZeit - 0.2);
       neutral.sichereMindestWartezeit(0);
       neutral.sichereMindestWartezeit(-1);
       expect(neutral.dracheRest, moreOrLessEquals(0.2));

@@ -50,8 +50,10 @@ import 'runde.dart';
 /// Serie als Flammen-Badge (×2 ab 3, ×3 ab 5 richtigen in Folge) und die
 /// Punkte als 10 Basis × Multiplikator.
 ///
-/// Funki tippt nach `max(3 s, 9 s − Klasse − 0,5 · LigaIndex)` eine mit der
-/// Liga oft richtige Antwort an – liegt er daneben, murmelt er freundlich
+/// Funki tippt nach `max(8 s, [12, 12, 14, 18][Stufe − 1] − Liga)` (Issue 9
+/// AP1: nie unter 8 Sekunden, je Stufe 1–4 der Grundwert 12/12/14/18 s minus
+/// Liga-Index) eine mit der Liga oft richtige Antwort an – liegt er daneben,
+/// murmelt er freundlich
 /// („Hmm … vielleicht 28?“) und das Kind rechnet in Ruhe weiter. Eine falsche
 /// Antwort des Kindes kostet die laufende Aufgabe (AP3, Issue 37): Funki holt
 /// den Stern, dargestellt genau wie sein Treffer nach Time-out (`drache_freut`,

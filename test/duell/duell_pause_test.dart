@@ -146,18 +146,25 @@ void main() {
     return duell;
   }
 
-  /// Lässt 1 s verstreichen (Restzeit 8 s − 0,3 s − 1 s = 6,7 s) und prüft
-  /// den Ausgangszustand: Funki rechnet, niemand hat einen Stern.
+  /// Funkis Bedenkzeit im Duell dieser Tests (Klasse 1, Holz-Liga) – über
+  /// die Formel abgelesen statt fest eingeschrieben, seit Issue 9 AP1
+  /// (`max(8 s, [12, 12, 14, 18][Stufe − 1] − Liga)`): 12 s, vorher 8 s.
+  final funkiZeit = DuellRunde.drachenVerzoegerung(klasse: 1, ligaIndex: 0);
+
+  /// Lässt 1 s verstreichen (Restzeit = Bedenkzeit − 0,3 s − 1 s, heute
+  /// 10,7 s) und prüft den Ausgangszustand: Funki rechnet, niemand hat einen
+  /// Stern.
   Future<double> startposition(WidgetTester tester, DuellRunde duell) async {
     await warteSekunden(tester, 1);
     expect(duell.phase, DuellPhase.frage);
-    expect(duell.dracheRest, closeTo(6.7, 0.05));
+    expect(duell.dracheRest, closeTo(funkiZeit - 1.3, 0.05));
     return duell.dracheRest;
   }
 
-  /// Lässt die Drachen-Zeit fast ablaufen (0,7 s Rest): 7 s nach dem Start.
+  /// Lässt die Drachen-Zeit fast ablaufen (0,7 s Rest): heute 11 s nach dem
+  /// Start (Bedenkzeit 12 s − 0,3 s Anlauf − 11 s).
   Future<double> knappeRestzeit(WidgetTester tester, DuellRunde duell) async {
-    await warteSekunden(tester, 7);
+    await warteSekunden(tester, funkiZeit.round() - 1);
     expect(duell.dracheRest, closeTo(0.7, 0.05));
     expect(duell.dracheWahl, isNull);
     return duell.dracheRest;
@@ -267,7 +274,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1100));
       expect(duell.phase, DuellPhase.frage);
       expect(duell.level, 2);
-      expect(duell.dracheRest, closeTo(8.0, 0.05),
+      expect(duell.dracheRest, closeTo(funkiZeit, 0.05),
           reason: 'Die neue Aufgabe startet mit voller Antwortzeit');
     });
 
@@ -370,7 +377,9 @@ void main() {
         mitLifecycleBeobachter: true,
       );
       await tester.pump(const Duration(milliseconds: 500));
-      expect(duell.dracheRest, closeTo(7.2, 0.05));
+      // 0,3 s Anlauf + 0,5 s: Bedenkzeit − 0,8 s (heute 11,2 s).
+      final nachStart = funkiZeit - 0.8;
+      expect(duell.dracheRest, closeTo(nachStart, 0.05));
 
       tester.binding.handleAppLifecycleStateChanged(
         AppLifecycleState.inactive,
@@ -380,12 +389,12 @@ void main() {
       await tester.pump();
       expect(steuerung.aktiveGruende, {PausenGrund.hintergrund});
       await warteSekunden(tester, 30);
-      erwarteEingefroren(tester, duell, 7.2);
+      erwarteEingefroren(tester, duell, nachStart);
 
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       expect(steuerung.aktiveGruende, isEmpty);
-      await erwarteWeiterlaufMitRest(tester, duell, mindestRest: 7.2);
+      await erwarteWeiterlaufMitRest(tester, duell, mindestRest: nachStart);
     });
 
     testWidgets('Knappe Restzeit im Hintergrund: nach Rückkehr mindestens 2 s '
@@ -495,10 +504,11 @@ void main() {
     testWidgets('Eltern-Bereich bei knapper Restzeit: nach dem Schließen 2 s '
         'Schonfrist statt sofortigem Treffer', (tester) async {
       final duell = await pumpeIsoliert(tester);
-      // 6 s spielen (1,7 s Rest): Beim Öffnen der Sperre ist die Restzeit
-      // kürzer als die Schonfrist – nach dem Schließen müsste Funki ohne
-      // Schonfrist sofort treffen.
-      await warteSekunden(tester, 6);
+      // Bis auf 1,7 s Rest spielen (Bedenkzeit − 0,3 s Anlauf − 2 s, heute
+      // 10 s): Beim Öffnen der Sperre ist die Restzeit kürzer als die
+      // Schonfrist – nach dem Schließen müsste Funki ohne Schonfrist sofort
+      // treffen.
+      await warteSekunden(tester, funkiZeit.round() - 2);
       expect(duell.dracheRest, closeTo(1.7, 0.05));
 
       await tester.longPress(find.byKey(touchKey('ton')));
