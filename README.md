@@ -1094,11 +1094,14 @@ test/welten/                   Tests der Sticker-Welten (Issue #38 AP1–AP4): `
                                Feierwechsel, Design-Regeln in 4 Formaten, Offline & Sentry-Datenschutz)
 test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern); aus Issue #8:
                                issue8_ap1_aufstieg_abnahme_test.dart (AP1: 15/16 richtige, volles
-                               Fenster, Abstieg; Bilder `build/abnahme-bilder/issue8-ap1-*.png`);
-                               eine Abnahme-Datei für AP2 (Kriterien 4–6, vorgesehen als
-                               issue8_ap2_stufenwahl_abnahme_test.dart) liegt im Repo nicht vor –
-                               die Stufenwahl decken bislang nur die Entwicklungs-Tests in test/ui/
-                               und test/progress/stufen_wahl_test.dart; ap10_eltern_abnahme_test.dart
+                               Fenster, Abstieg; Bilder `build/abnahme-bilder/issue8-ap1-*.png`),
+                               issue8_ap2_stufenwahl_abnahme_test.dart (AP2, 5 Tests mit echter
+                               App-Wurzel und Fortschritt aus der SQLite-Datei: AP2-4 je
+                               Zielgerät – vier Knöpfe unter „Grundschule“, Häkchen genau einmal,
+                               bei „Vorschule“ keine; AP2-5 je Zielgerät – „Stufe 3“ tippen →
+                               Klasse 3, Fenster leer, fehlerInFolge 0, gespeichert, Duell mit
+                               Klasse 3; AP2-6 auf 800×1280 – Wahl überlebt den Neustart; 8 Bilder
+                               `build/abnahme-bilder/issue8-ap2-*.png`); ap10_eltern_abnahme_test.dart
                                (AP10, Eltern-Bereich inkl. Stufen-Zeile; Stand im Changelog)
 test/spielstand_hinweis_dialog_test.dart  Hinweis-Dialog beim Start (Issue #87 AP2): Aufbau und Maße,
                                keine Unterstreichung (Material in der Route), Bedienung (Weiter, Tipp
@@ -1525,22 +1528,36 @@ Owner es umbenennt (bestehende Links leiten um).
   das Sheet steht unter der Begrüßung).
   `test/abnahme/ap38_ap4_eltern_weltwechsel_abnahme_test.dart` (AP4-18a:
   Sheet unter Wizzys Sprechblase) besteht unverändert. Abnahmetests der
-  Rolle Test: `test/abnahme/ap10_eltern_abnahme_test.dart` ist an die
+  Rolle Test: neu `test/abnahme/issue8_ap2_stufenwahl_abnahme_test.dart`
+  (5 Tests mit echter App-Wurzel, Fortschritt aus der SQLite-Datei,
+  Erwachsenen-Sperre per Bildschirm): AP2-4 auf 600×960 und 800×1280 –
+  frischer Start, Lautsprecher lange drücken, Eltern-Bereich: unter der
+  gewählten Karte „Grundschule“ vier Knöpfe „Stufe 1“ bis „Stufe 4“ (je
+  ≥ 72 dp, auf 600×960 nach dem Ziehen vollständig sichtbar und antippbar),
+  Häkchen genau einmal auf „Stufe 1“, Lila/Weiß am Pixel; „Vorschule“
+  tippen → keine Stufen-Knöpfe, kein Häkchen, Home „Zählen bis 10“;
+  „Grundschule“ tippen → Knöpfe wieder da, Häkchen auf „Stufe 1“; AP2-5 auf
+  600×960 und 800×1280 – Kind in „Stufe 2“ (aus der Datei geladen) tippt im
+  Duell zweimal daneben (Fenster [falsch, falsch], 2 Fehler in Folge,
+  gespeichert), Elternteil tippt „Stufe 3“ → Häkchen und Home „Stufe 3“,
+  Klasse 3, Fenster leer, 0 Fehler in Folge, eine frische Verbindung liest
+  Klasse 3 aus der Datei, das Duell stellt danach Aufgaben der Klasse 3;
+  AP2-6 auf 800×1280 – „Stufe 3“ gewählt, App geschlossen (Widget-Baum weg,
+  Datenbank zu), neu gestartet → Home „Stufe 3“, Eltern-Bereich zeigt
+  „Stufe 3“ mit Häkchen, das Duell rechnet mit Klasse 3. Acht
+  Bildschirmfotos `build/abnahme-bilder/issue8-ap2-*.png`: Eltern-Bereich
+  mit „Grundschule“/„Stufe 1“ und mit „Vorschule“ ohne Stufen je auf
+  600×960 und 800×1280, Eltern-Bereich „Stufe 3“ gewählt, Home „Stufe 3“,
+  Duell Klasse 3 und Eltern-Bereich „Stufe 3“ nach dem Neustart je auf
+  800×1280. `test/abnahme/ap10_eltern_abnahme_test.dart` ist an die
   Stufen-Zeile angepasst (AP10-1a/1b prüfen den Vertrag der Stufen-Zeile
   statt „54 unter den Karten“ und das Zieh-Scrollen auf 600×960; 12 Tests,
   vier Pixel-Goldens `test/abnahme/goldens/ap10_eltern_*.png` neu erzeugt)
   und besteht mit dem festen Kopf vollständig (12/12, mit GOLDENS=1): Die
   Scroll-Ansicht trägt weiter den Innenabstand 20 oben / 44 seitlich / 54
-  unten, die vier Pixel-Goldens sind unverändert. Eine Abnahme-Datei für
-  die Kriterien 4–6 (Knöpfe, Häkchen, Wahl, Neustart; vorgesehen
-  `test/abnahme/issue8_ap2_stufenwahl_abnahme_test.dart`) liegt im Repo
-  nicht vor. `flutter analyze` ohne Befunde; `flutter test`: Die volle Suite
-  lief am Stand vor der letzten Runde (Scroll-Ansicht ohne oberen Rand) mit
-  1895 bestanden, 2 übersprungen und nur den vier ap10-Läufen AP10-1a/1b
-  rot; nach der Umstellung bestehen `ap10_eltern_abnahme_test.dart` (12),
-  `ap38_ap4_eltern_weltwechsel_abnahme_test.dart`, `ap37_ap10_testsuite_abnahme_test.dart`
-  (AP10-24a: `eltern` weiter genau eine Golden-Suite) und die betroffenen
-  UI- und Pause-Tests gezielt grün.
+  unten, die vier Pixel-Goldens sind unverändert. Keine Abnahme-Datei ist
+  als überholt geführt. `flutter analyze` ohne Befunde; `flutter test`
+  komplett am Dateistand: 1904 bestanden, 2 übersprungen, 0 fehlgeschlagen.
 - **AP1 – Aufstieg erst nach 16 von 20** (31.12.2026, Issue #8
   „Schwierigkeit springt schnell (bis ‚62 − 35') …“): Kinder steigen im
   gemeinsamen Lernstand von Schatzsuche, Mathe-Markt und Rechen-Duell erst
