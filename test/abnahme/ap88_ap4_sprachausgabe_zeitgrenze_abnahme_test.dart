@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:lernolino/games/duell/runde.dart';
 import 'package:lernolino/main.dart';
 import 'package:lernolino/ui/screens/duel/duell_keys.dart';
 import 'package:lernolino/vorlesen/geraete_vorleser.dart';
@@ -91,10 +92,12 @@ void _komplettiere(Completer<Object?> completer, Object? wert) {
 /// Stimme). Die Zeit wird in feinen 100-ms-Schritten verstreichen lassen
 /// (ein Sprung über 2 s gilt im Duell als Zeitsprung und tickt nicht).
 ///
-/// Die Zeitgrenze beträgt 3 s (Annahme der Spezifikation), Funkis Antwortzeit
-/// in Klasse 1, Holz-Liga, 8 s (max(3 s, 9 s − Klasse)). Stünden die
-/// Antwort-Timer dauerhaft still, käme Funkis Antwort nie und das kurze
-/// Feiern liefe nie ab – beides hat in den Tests eine harte Obergrenze.
+/// Die Zeitgrenze beträgt 3 s (Annahme der Spezifikation); Funkis Antwortzeit
+/// in Klasse 1, Holz-Liga, wird aus `DuellRunde.drachenVerzoegerung` abgelesen
+/// (seit Issue #9 AP1 `max(8 s, [12, 12, 14, 18][Stufe − 1] − Liga)`, also
+/// 12 s – vorher 8 s) und nicht fest eingeschrieben. Stünden die Antwort-Timer
+/// dauerhaft still, käme Funkis Antwort nie und das kurze Feiern liefe nie
+/// ab – beides hat in den Tests eine harte Obergrenze.
 ///
 /// Die Schriften Fredoka und Nunito werden geladen, damit Text und Ziffern auf
 /// den gespeicherten Bildschirmfotos lesbar sind.
@@ -110,8 +113,26 @@ void main() {
   /// Zeitgrenze des gesamten Einrichtens (Annahme der Spezifikation: 3 s).
   const zeitgrenze = GeraeteVorleser.standardZeitgrenze;
 
-  /// Funkis Antwortzeit in Klasse 1, Holz-Liga: max(3 s, 9 s − 1 s) = 8 s.
-  const funkiAntwortzeit = Duration(seconds: 8);
+  /// Funkis Antwortzeit in Klasse 1, Holz-Liga – aus der Formel des Duells
+  /// abgeleitet (Issue #9 AP1: 12 s), damit der Test die Zeit nicht festschreibt
+  /// und mit einer erneuten Änderung der Formel nicht veraltet.
+  final funkiAntwortzeit = Duration(
+    milliseconds: (DuellRunde.drachenVerzoegerung(
+      klasse: 1,
+      ligaIndex: 0,
+    ) * 1000).round(),
+  );
+  test(
+    'Funkis Antwortzeit in Klasse 1, Holz-Liga kommt aus der Formel des '
+    'Duell-Timers und liegt nie unter 8 s (Issue #9 AP1)',
+    () {
+      expect(
+        funkiAntwortzeit,
+        greaterThanOrEqualTo(const Duration(seconds: 8)),
+        reason: 'Drachen-Bedenkzeit nie unter 8 s – gelesen: $funkiAntwortzeit',
+      );
+    },
+  );
 
   /// Feiner Frame-Schritt für alle Wartezeiten (unter der 2-s-Schwelle).
   const schritt = Duration(milliseconds: 100);
@@ -260,7 +281,8 @@ void main() {
           'Kind öffnet das Duell und löst die erste Aufgabe (Stern zählt '
           'sofort) → nach der Zeitgrenze erscheint „Vorlesen geht auf diesem '
           'Tablet nicht.“, nichts wird gesprochen → Feiern endet, nächste '
-          'Aufgabe → Funki antwortet nach seiner Antwortzeit (8 s) → Kind '
+          'Aufgabe → Funki antwortet nach seiner Antwortzeit '
+          '(${funkiAntwortzeit.inSeconds} s) → Kind '
           'gewinnt das Duell → Fertig → Home',
           (tester) async {
             final kanal = Sprachkanal(tester)..sprachpruefungHaengt = true;
@@ -339,8 +361,9 @@ void main() {
               'ap88-ap4-01-duell-hinweis-vorlesen-geht-nicht$suffix',
             );
 
-            // Antwort-Timer: Funki antwortet nach seiner Antwortzeit (8 s in
-            // Klasse 1, Holz-Liga) – gemessen vom Erscheinen der Aufgabe.
+            // Antwort-Timer: Funki antwortet nach seiner Antwortzeit (aus der
+            // Formel, Klasse 1, Holz-Liga) – gemessen vom Erscheinen der
+            // Aufgabe.
             expect(funkiHatGeantwortet(), isFalse);
             final zeitBisFunki = await warteBis(
               tester,
@@ -428,7 +451,8 @@ void main() {
         'AP4-1c (800x1280 dp): Die Bindung an die Engine hängt (Sprachprüfung '
         'antwortet) → Kind öffnet das Duell und wartet → nach der Zeitgrenze '
         'der Hinweis, kein speak → Funki antwortet genau seine Antwortzeit '
-        '(8 s) nach der Zeitgrenze → Kind tippt die richtige Blase → Stern → '
+        '(${funkiAntwortzeit.inSeconds} s) nach der Zeitgrenze → Kind tippt '
+        'die richtige Blase → Stern → '
         'nächste Aufgabe steht → zurück zum Home',
         (tester) async {
           final kanal = Sprachkanal(tester)..bindungHaengt = true;
@@ -473,7 +497,8 @@ void main() {
               funkiAntwortzeit - const Duration(milliseconds: 500),
               funkiAntwortzeit + const Duration(seconds: 1),
             ),
-            reason: 'Funki antwortet seine Antwortzeit (8 s) nach der '
+            reason: 'Funki antwortet seine Antwortzeit '
+                '(${funkiAntwortzeit.inSeconds} s) nach der '
                 'Zeitgrenze: Der Timer stand während des Hängers still und '
                 'lief danach normal weiter',
           );
