@@ -457,11 +457,15 @@ void main() {
     test('AP10-24b: Text-Prüfungen von README.md, pubspec.yaml und '
         'build.gradle(.kts) stehen über das gesamte test/-Verzeichnis (inkl. '
         'test/abnahme/) ausschließlich auf der Nutzwert-Whitelist', () {
-      // Einzige erlaubte README-Textprüfungen: Datenschutz-Wachtest und
-      // Datenschutz-Abnahme (AP6, Kriterium 17).
+      // Erlaubte README-Textprüfungen – nur mit echtem Nutzen:
+      // - Datenschutz-Wachtest und Datenschutz-Abnahme (AP6, Kriterium 17).
+      // - Bedenkzeit-Abnahme (Issue #9 AP1, Kriterium 3): Die README muss die
+      //   neue Drachen-Formel beschreiben, die alte Formel darf in keiner
+      //   Schreibweise mehr vorkommen – genau das liest dieser Test am Text.
       const readmeWhitelist = <String>{
         'test/fehlerberichte/datenschutz_wachtest_test.dart',
         'test/abnahme/ap37_ap6_sentry_datenschutz_abnahme_test.dart',
+        'test/abnahme/rechen_duell_bedenkzeit_test.dart',
       };
       for (final pflicht in readmeWhitelist) {
         expect(

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:lernolino/app_theme.dart';
+import 'package:lernolino/games/duell/runde.dart';
 import 'package:lernolino/games/duell/liga_screen.dart';
 import 'package:lernolino/main.dart';
 import 'package:lernolino/mathe/lernstand.dart';
@@ -67,13 +68,28 @@ class _SteuerbarerVorleser implements Vorleser {
 /// Sichtbaren (Funkis Grafik und Sprechblase, Spruch-/Lob-Band, Sterne,
 /// bedienbare Antwort-Blasen, Rundenende, Home-Rückkehr). Interne Felder der
 /// Duell-Logik werden nicht gelesen – die normale Antwortzeit ohne Pause wird
-/// stattdessen im echten Kontrolllauf am Bildschirm gemessen.
+/// stattdessen im echten Kontrolllauf am Bildschirm gemessen. Nur Obergrenzen
+/// von Warteschleifen und der Vorlauf in AP7-18e (dort hält das Vorlesen die
+/// Duell-Uhr an, ein Kontrolllauf wäre nicht vergleichbar) leiten sich aus der
+/// Bedenkzeit-Formel ab (`DuellRunde.drachenVerzoegerung`, Issue #9 AP1:
+/// Klasse 1/Holz-Liga 12 s, Klasse 4/Gold-Liga 15 s – vorher 8 s bzw. 3,5 s).
 ///
 /// Die Schriften Fredoka und Nunito werden geladen, damit Text und Ziffern auf
 /// den gespeicherten Bildschirmfotos lesbar sind.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(ladeBilderbuchSchriften);
+
+  /// Funkis Bedenkzeit aus der Formel (Issue #9 AP1) – für Obergrenzen von
+  /// Warteschleifen und Vorläufe, nicht fest eingeschrieben.
+  Duration funkiBedenkzeit({int klasse = 1, int ligaIndex = 0}) => Duration(
+    milliseconds: (DuellRunde.drachenVerzoegerung(
+      klasse: klasse,
+      ligaIndex: ligaIndex,
+    ) *
+        Duration.millisecondsPerSecond)
+        .round(),
+  );
 
   const geraete = <(String, Size)>[
     ('600x960', kleinGeraet),
@@ -192,11 +208,14 @@ void main() {
   }
 
   /// Wartet in 100-ms-Schritten, bis Funki antwortet (`duell-drache-wahl`
-  /// sichtbar), und gibt die verstrichene Dauer zurück.
+  /// sichtbar), und gibt die verstrichene Dauer zurück. Ohne [hoechstens]
+  /// gilt die Bedenkzeit des langsamsten Drachen (Klasse 4, Holz-Liga, 18 s)
+  /// plus 5 s Marge.
   Future<Duration> missZeitBisFunkiAntwortet(
     WidgetTester tester, {
-    Duration hoechstens = const Duration(seconds: 12),
+    Duration? hoechstens,
   }) async {
+    hoechstens ??= funkiBedenkzeit(klasse: 4) + const Duration(seconds: 5);
     var verstrichenMs = 0;
     const schrittMs = 100;
     while (imDuell(find.byKey(DuellKeys.dracheWahl)).evaluate().isEmpty) {
@@ -450,12 +469,12 @@ void main() {
 
       testWidgets(
         'AP7-18c (800x1280 dp): Längere Restzeit bleibt nach Rückkehr erhalten '
-        '(wird nicht auf 2 s verkürzt) UND schnellster Drache (Klasse 4, '
+        '(wird nicht auf 2 s verkürzt) UND stärkster Drache (Klasse 4, '
         'Gold-Liga) wartet bei knapper Restzeit dennoch mindestens 2 s',
         (tester) async {
           resetLifecycle(tester);
 
-          // ---- Teil 1: Lange Restzeit (Klasse 1, Holz-Liga, ~8 s) ----
+          // ---- Teil 1: Lange Restzeit (Klasse 1, Holz-Liga, 12 s) ----
           await starteAppFuerDuell(tester, groesse: grossGeraet);
           await oeffneDuell(tester);
           final zeitLangOhnePause = await missZeitBisFunkiAntwortet(tester);
@@ -485,9 +504,12 @@ void main() {
             zeitpunkt: '4,5 s nach Rückkehr bei langer Restzeit',
             aufgabe: aufgabe1,
           );
+          // Die Restzeit vor dem Hintergrund (rund 10,5 s bei 12 s Bedenkzeit)
+          // ist die harte Obergrenze: Nach 4,5 s Warten bleiben Funki noch
+          // die restlichen rund 6 s.
           final restLang = await missZeitBisFunkiAntwortet(
             tester,
-            hoechstens: const Duration(seconds: 5),
+            hoechstens: erwarteteRestzeit,
           );
           expect(
             const Duration(milliseconds: 4500) + restLang,
@@ -498,7 +520,9 @@ void main() {
           );
           await duellZurueckLaufend(tester);
 
-          // ---- Teil 2: Schnellster Drache (Klasse 4, Gold-Liga, 3,5 s) ----
+          // ---- Teil 2: Stärkster Drache (Klasse 4, Gold-Liga, 15 s) ----
+          // Seit Issue #9 AP1 denkt Funki auch hier 15 s (vorher 3,5 s); die
+          // Restzeit vor dem Hintergrund ist mit 0,4 s trotzdem knapp.
           ProgressController erstelleGoldStand() {
             final c = ProgressController(
               initialState: const ProgressState(
@@ -528,8 +552,12 @@ void main() {
           final zeitGoldOhnePause = await missZeitBisFunkiAntwortet(tester);
           expect(
             zeitGoldOhnePause,
-            lessThanOrEqualTo(const Duration(seconds: 4)),
-            reason: 'Kontrolle: In Klasse 4 Gold-Liga ist Funki schnell',
+            greaterThanOrEqualTo(
+              funkiBedenkzeit(klasse: 4, ligaIndex: 3) -
+                  const Duration(seconds: 2),
+            ),
+            reason: 'Kontrolle: Auch in Klasse 4 Gold-Liga denkt Funki lang '
+                '(Issue #9 AP1: 15 s, vorher 3,5 s)',
           );
 
           await starteAppFuerDuell(
@@ -781,12 +809,19 @@ void main() {
           );
 
           // ---- 2) Nach abgeschlossenem Vorlesen kurz vor Funkis Antwort ----
-          // Jetzt bis kurz vor Ende der regulären Antwortzeit warten (1 s + 4 s
-          // Rest auf ~8 s), dann nochmals 30 s Hintergrund.
-          await lasseZeitVergehen(tester, const Duration(milliseconds: 5000));
+          // Die Duell-Uhr läuft erst seit der Rückkehr (vorher stand sie während
+          // des Vorlesens still): Nach 2,5 s + weitere 8,5 s (12 s Bedenkzeit
+          // abzüglich 2,5 s und 1 s Rest) bleiben rund 1 s bis zu Funkis
+          // Antwort. Dann nochmals 30 s Hintergrund.
+          final bisKurzVorAntwort =
+              funkiBedenkzeit(klasse: 1) -
+              const Duration(milliseconds: 2500) -
+              const Duration(seconds: 1);
+          await lasseZeitVergehen(tester, bisKurzVorAntwort);
           erwarteFunkiDenktNoch(
             tester,
-            zeitpunkt: 'Kurz vor Funkis Antwort nach Ende des Vorlesens',
+            zeitpunkt: 'Kurz vor Funkis Antwort nach Ende des Vorlesens '
+                '(rund 1 s Rest)',
             aufgabe: aufgabe1,
           );
 
