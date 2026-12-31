@@ -1142,7 +1142,13 @@ void main() {
       'Rechen-Duell: Funki tippt erst, nachdem die Aufgabe vorgelesen ist; seine Blase wird vorgelesen',
       (tester) async {
         final vorleser = AufzeichnenderVorleser();
-        // Klasse 4: Funki tippt nach 5 s (max(3 s, 9 s − Klasse)).
+        // Klasse 4: Funki tippt nach 18 s (Issue 9 AP1:
+        // max(8 s, [12, 12, 14, 18][Stufe − 1] − Liga)) – aus der Formel
+        // abgelesen, nicht fest eingeschrieben.
+        final funkiZeit = duell.DuellRunde.drachenVerzoegerung(
+          klasse: 4,
+          ligaIndex: 0,
+        ).ceil();
         final controller = ProgressController(
           initialState: const ProgressState(lernstand: Lernstand(klasse: 4)),
         );
@@ -1169,13 +1175,13 @@ void main() {
         vorleser.offen!.complete();
         vorleser.offen = null;
         await tester.pump();
-        for (var i = 0; i < 6; i++) {
+        for (var i = 0; i < funkiZeit; i++) {
           await tester.pump(const Duration(seconds: 1));
         }
         expect(
           find.byKey(DuellKeys.dracheWahl),
           findsOneWidget,
-          reason: 'Nach dem Vorlesen tippt Funki nach 5 s',
+          reason: 'Nach dem Vorlesen tippt Funki nach $funkiZeit s',
         );
         expect(
           vorleser.gesprochen.last,

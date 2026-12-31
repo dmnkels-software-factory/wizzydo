@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:lernolino/games/duell/runde.dart' as duell;
 import 'package:lernolino/main.dart';
 import 'package:lernolino/ui/screens/duel/duell_keys.dart';
 import 'package:lernolino/vorlesen/geraete_vorleser.dart';
@@ -428,8 +429,13 @@ void main() {
       (tester) async {
         final kanal = Sprachkanal(tester)..sprachpruefungHaengt = true;
         final gemeldet = <Object>[];
-        // Klasse 1 (frischer Fortschritt): Funki tippt nach 8 s
-        // (max(3 s, 9 s − Klasse)).
+        // Klasse 1 (frischer Fortschritt): Funki tippt nach 12 s (Issue 9
+        // AP1: max(8 s, [12, 12, 14, 18][Stufe − 1] − Liga)) – aus der Formel
+        // abgelesen, nicht fest eingeschrieben.
+        final funkiZeit = duell.DuellRunde.drachenVerzoegerung(
+          klasse: 1,
+          ligaIndex: 0,
+        );
         spiel.stelleGroesseEin(tester, spiel.grossGeraet);
         await tester.pumpWidget(
           LernolinoApp(
@@ -467,8 +473,13 @@ void main() {
         expect(spiel.duellSpruchVon(tester), isNot(ersteAufgabe));
         expect(spiel.imDuell(find.byKey(DuellKeys.dracheWahl)), findsNothing);
 
-        // Antwort-Timer laufen weiter: Funki tippt nach seiner Restzeit.
-        await lasseZeitVergehen(tester, const Duration(seconds: 9));
+        // Antwort-Timer laufen weiter: Funki tippt nach seiner Restzeit
+        // (volle Bedenkzeit der neuen Aufgabe plus einer halben Sekunde).
+        await lasseZeitVergehen(
+          tester,
+          Duration(milliseconds: (funkiZeit * 1000).round()) +
+              const Duration(milliseconds: 500),
+        );
         expect(
           spiel.imDuell(find.byKey(DuellKeys.dracheWahl)),
           findsOneWidget,

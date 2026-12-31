@@ -21,7 +21,10 @@ höchstens sechs Tipps lösbar ist. Seit N12 rechnet das Kind im
 Wette: Wer zuerst 5 Sterne hat, gewinnt; Punkte laufen mit Streak-
 Multiplikator (×2 ab 3, ×3 ab 5 richtigen in Folge), und drei Siege je Liga
 steigen über Holz → Bronze → Silber → Gold und schalten Urkunden-Sticker
-frei. Seit N13 wählt das Kind alle vier Spiele über einen Home-Screen
+frei. Funki denkt je Aufgabe 12, 12, 14 bzw. 18 Sekunden in Stufe 1–4 minus
+Liga-Index, nie unter 8 Sekunden (seit Issue #9 AP1 `max(8 s, [12, 12, 14, 18]
+je Stufe − Liga)` – genug Zeit für Aufgaben wie „340 · 7“). Seit N13 wählt
+das Kind alle vier Spiele über einen Home-Screen
 (2×2-Karten, ganze Karte tappbar; seit AP1b im Bilderbuch-Stil mit
 Illustration, Sternen und Fortschrittszähler). Falsche Antworten sind in
 der Schatzsuche und im Mathe-Markt nur ein freundlicher Anreiz ohne Abzug;
@@ -606,7 +609,10 @@ lib/games/markt/               Spiel 2 „Mathe-Markt“ (N11): runde.dart (rein
                                (`MarktStapelErgebnis`), `vergleichsSchritt` und `stapelwahlOffen`,
                                markt_sticker.dart (4 Waren-Motive + Malerei + Markt-Farben)
 lib/games/duell/               Spiel 3 „Blitz-Rechen-Duell“ (N12): runde.dart (reine Duell-Logik,
-                               Drachen-Timer/Treffer-/Streak-Formeln, tick-getrieben; seit AP3
+                               Drachen-Timer/Treffer-/Streak-Formeln, tick-getrieben; seit
+                               Issue #9 AP1 `drachenVerzoegerung` =
+                               `max(8 s, [12, 12, 14, 18] s je Stufe 1–4 − Liga)` – nie unter
+                               8 Sekunden; seit AP3
                                kostet eine falsche Antwort die Aufgabe – Funki holt den Stern wie
                                nach einem Time-out; seit AP5 zieht das Duell eine Aufgabe, die
                                der vorigen gleicht, neu – nie dieselbe Aufgabe zweimal
@@ -1432,6 +1438,38 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP1 – Drachen-Bedenkzeit im Rechen-Duell verlängern** (31.12.2026, Issue #9
+  „Rechen-Duell: in höheren Stufen zu wenig Zeit“; Teil 1 – Code, Unit- und
+  Widget-Tests sowie README stehen. Volllauf der Factory: `flutter test` mit
+  1897 bestanden, 2 übersprungen, 7 fehlgeschlagen – alle 7 in drei
+  Abnahmetests der Rolle Test, die die alte 8-s-Bedenkzeit festschreiben
+  (`ap37_ap7_duell_hintergrund_abnahme_test.dart` AP7-18c/18e,
+  `ap88_ap4_sprachausgabe_zeitgrenze_abnahme_test.dart` AP4-1a/1b/1c,
+  `ap9_rundenende_abnahme_test.dart` AP9-3b; gemeldet als überholt, die Rolle
+  Test stellt sie um). Die Duell-Goldens (`test/golden/duell_golden_test.dart`,
+  Rundenverlust in beiden Zielgrößen) bestehen unverändert – der Screen zeigt
+  keine Restzeit, die Optik ist gleich): `DuellRunde.drachenVerzoegerung` in
+  `lib/games/duell/runde.dart` liefert jetzt
+  `math.max(8.0, const [12.0, 12.0, 14.0, 18.0][stufe - 1] - ligaIndex)` –
+  je Stufe 1–4 der Grundwert 12/12/14/18 s minus Liga-Index (0–3), nie unter
+  8 s; in der Gold-Liga 9/9/11/15 s (vorher 3 bis 8,5 s, in Stufe 4 der
+  Gold-Liga 3,5 s). Die Stufe wird wie bisher auf 1–4 begrenzt (Einstiegsstufe
+  0 rechnet wie Stufe 1); der Liga-Index wird direkt abgezogen, der bisherige
+  Clamp auf 0–3 entfällt (die einzige Aufrufstelle übergibt immer
+  `liga.index` aus 0–3, im Spiel ändert sich dadurch nichts). Keine neuen
+  Pakete, keine Farben/Maße. Tests: neu
+  `test/abnahme/rechen_duell_bedenkzeit_test.dart` (11 Tests: Raster
+  Stufe 1–4 × Liga 0–20 exakt, Stützwerte Liga 0/3/4/10, nie unter 8 s, mit
+  Stufe nie kürzer, länger als bisher, README nennt die neue Formel und keine
+  alte Schreibweise; in der README-Whitelist des Wachtests AP10-24b
+  eingetragen). Angepasst, nicht abgeschwächt (sie schrieben die alte
+  Bedenkzeit fest): `test/duell/runde_test.dart`,
+  `test/duell/duell_screen_test.dart`,
+  `test/duell/duell_pause_test.dart`, `test/duell/duell_tick_stopp_test.dart`,
+  `test/golden/duell_golden_test.dart`,
+  `test/vorlesen/vorlesen_test.dart`,
+  `test/vorlesen/sprachausgabe_zeitgrenze_test.dart` – die Zeiten werden aus
+  der Formel abgelesen statt fest eingeschrieben.
 - **AP2 – Eltern wählen die Stufe 1 bis 4** (31.12.2026, Issue #8
   „Schwierigkeit springt schnell – Eltern können die Stufe nicht wählen“;
   vollständig, PR #26 ist gemergt – der Zusatz „Teil 1“ im Titel stammte aus
@@ -4811,8 +4849,10 @@ Laufzeitcode, nichts davon landet in der APK).
   Sterne“ unerreichbar wäre, da jede richtige Antwort den Stern gibt;
   bewusste Kleinkorrektur, dokumentiert im Code), Streak als Flammen-Badge
   und das Frage-Level, das im Verlauf steigt (N12-2). Der Drache tippt nach
-  `max(3 s, 9 s − Klasse − 0,5 · LigaIndex)` eine mit der Liga oft richtige
-  Antwort (Trefferquote 0,35–0,8) an – liegt er daneben, murmelt er und das
+  `max(8 s, [12, 12, 14, 18] s je Stufe 1–4 − Liga)` eine mit der Liga oft
+  richtige Antwort (Trefferquote 0,35–0,8) an (so seit Issue #9 AP1; N12
+  startete mit kürzeren, mit der Stufe sinkenden Werten) – liegt er
+  daneben, murmelt er und das
   Kind rechnet in Ruhe weiter; eine falsche Antwort des Kindes wobbeln
   orange ohne jeden Abzug, nur die Serie beginnt von vorn (N12-1). Ligen
   Holz → Bronze → Silber → Gold über `lib/progress`: 3 Siege je Liga =

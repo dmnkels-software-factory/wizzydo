@@ -67,6 +67,19 @@ String? _assetVon(Image image) {
   return null;
 }
 
+/// Funkis Bedenkzeit in Klasse [klasse], Liga [ligaIndex] – über die Formel
+/// abgelesen statt fest eingeschrieben (Issue 9 AP1:
+/// `max(8 s, [12, 12, 14, 18][Stufe − 1] − Liga)`: Klasse 1 in der Holz-Liga
+/// 12 s, Klasse 4 in der Gold-Liga 15 s; vorher 8 s bzw. 3,5 s).
+double funkiZeit(int klasse, int ligaIndex) =>
+    DuellRunde.drachenVerzoegerung(klasse: klasse, ligaIndex: ligaIndex);
+
+/// Ganze Sekunden, die nach dem Start eines Duells (0,3 s Anlauf beim Pumpen
+/// des Screens) vergehen müssen, bis von Funkis Bedenkzeit noch etwa [rest]
+/// Sekunden übrig sind (Klasse 1, Holz-Liga, 0,7 s Rest: 11 s).
+int sekundenBisRest(double rest, {int klasse = 1, int ligaIndex = 0}) =>
+    (funkiZeit(klasse, ligaIndex) - 0.3 - rest).round();
+
 /// Widget-Tests des Blitz-Rechen-Duells (N12): Erreichbarkeit über den
 /// Home-Screen, Arena mit Drache und Antwort-Bubbles, falsche Antwort kostet
 /// die Aufgabe und wird wie Funkis Treffer nach Time-out dargestellt (AP3),
@@ -346,7 +359,7 @@ void main() {
         antwortMelder: controller.erfasseMatheAntwort,
       );
       await pumpeFrisch(tester, perZeit);
-      await warteSekunden(tester, 8);
+      await warteSekunden(tester, sekundenBisRest(0));
       await tester.pump(const Duration(milliseconds: 120));
       expect(
         perZeit.phase,
@@ -388,7 +401,7 @@ void main() {
     (tester) async {
       final duell = await pumpe(tester, rng: _KonstanterRng(0.99));
       final frage = duell.aufgabe!;
-      await warteSekunden(tester, 9);
+      await warteSekunden(tester, sekundenBisRest(0) + 1);
       expect(
         find.byKey(dracheWahlKey),
         findsOneWidget,
@@ -436,7 +449,7 @@ void main() {
     (tester) async {
       final duell = await pumpe(tester, rng: _KonstanterRng(0.99));
       final frage = duell.aufgabe!;
-      await warteSekunden(tester, 9);
+      await warteSekunden(tester, sekundenBisRest(0) + 1);
       expect(
         duell.phase,
         DuellPhase.frage,
@@ -535,8 +548,9 @@ void main() {
     final duell = await pumpe(tester, rng: _KonstanterRng(0.1));
     final frage = duell.aufgabe!;
 
-    // Kurz vor der Drachen-Verzögerung (Klasse 1, Holz: 8 s) noch nichts.
-    await warteSekunden(tester, 7);
+    // Kurz vor der Drachen-Verzögerung (Klasse 1, Holz: 12 s, Issue 9 AP1)
+    // noch nichts.
+    await warteSekunden(tester, sekundenBisRest(0.7));
     expect(
       find.byKey(const ValueKey<String>('duell-drache-wahl')),
       findsNothing,
@@ -623,7 +637,7 @@ void main() {
     final duell = await pumpe(tester, rng: _KonstanterRng(0.1));
     // Der Drache trifft immer: 5mal tippen lassen, Duell ist verloren.
     for (var i = 0; i < 5; i++) {
-      duell.tick(8.0);
+      duell.tick(funkiZeit(1, 0));
       await tester.pump(const Duration(milliseconds: 50));
       duell.tick(DuellRunde.erfolgDauer);
       await tester.pump(const Duration(milliseconds: 50));
@@ -898,10 +912,11 @@ void main() {
       'im Hintergrund noch vor 2 s nach Rückkehr, danach normal',
       (tester) async {
         resetLifecycleNachTest(tester);
-        // Klasse 1, Holz-Liga: 8 s Verzögerung; Funki trifft immer (0.0).
+        // Klasse 1, Holz-Liga: 12 s Bedenkzeit (Issue 9 AP1); Funki trifft
+        // immer (0.0).
         final duell = await pumpe(tester, rng: _KonstanterRng(0.0));
-        // Nach pumpe (0,3 s) + 7 s sind nur noch 0,7 s übrig.
-        await warteSekunden(tester, 7);
+        // Nach pumpe (0,3 s) + 11 s sind nur noch 0,7 s übrig.
+        await warteSekunden(tester, sekundenBisRest(0.7));
         expect(duell.dracheRest, closeTo(0.7, 0.05));
         expect(duell.dracheWahl, isNull);
 
@@ -950,13 +965,15 @@ void main() {
     );
 
     testWidgets(
-      '30 s Hintergrund bei langer Restzeit (6,7 s): verbleibende Zeit bleibt '
+      '30 s Hintergrund bei langer Restzeit (10,7 s): verbleibende Zeit bleibt '
       'erhalten (wird nicht auf 2 s verkürzt)',
       (tester) async {
         resetLifecycleNachTest(tester);
         final duell = await pumpe(tester, rng: _KonstanterRng(0.0));
         await warteSekunden(tester, 1);
-        expect(duell.dracheRest, closeTo(6.7, 0.05));
+        // 12 s Bedenkzeit − 0,3 s Anlauf − 1 s.
+        final rest = funkiZeit(1, 0) - 1.3;
+        expect(duell.dracheRest, closeTo(rest, 0.05));
 
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
         await tester.pump(const Duration(seconds: 30));
@@ -964,9 +981,9 @@ void main() {
           AppLifecycleState.resumed,
         );
         await tester.pump();
-        expect(duell.dracheRest, closeTo(6.7, 0.05));
+        expect(duell.dracheRest, closeTo(rest, 0.05));
 
-        await warteSekunden(tester, 6);
+        await warteSekunden(tester, rest.floor());
         expect(
           find.byKey(dracheWahlKey),
           findsNothing,
@@ -983,16 +1000,16 @@ void main() {
       '30 s, Klasse 4 Gold-Liga mit 0,5 s Rest): mindestens 2 s Wartezeit',
       (tester) async {
         resetLifecycleNachTest(tester);
-        // Klasse 4, Gold-Liga: schnellster Drache (3,5 s).
+        // Klasse 4, Gold-Liga: mit 15 s die längste Bedenkzeit (Issue 9 AP1).
         final duell = await pumpe(
           tester,
           klasse: 4,
           ligaIndex: 3,
           rng: _KonstanterRng(0.0),
         );
-        // Nach pumpe (0,3 s) + 2,7 s sind nur noch 0,5 s übrig.
-        await warteSekunden(tester, 2);
-        await tester.pump(const Duration(milliseconds: 700));
+        // Nach pumpe (0,3 s) + 14,2 s sind nur noch 0,5 s übrig.
+        await warteSekunden(tester, sekundenBisRest(0.7, klasse: 4, ligaIndex: 3));
+        await tester.pump(const Duration(milliseconds: 200));
         expect(duell.dracheRest, closeTo(0.5, 0.05));
 
         // Echte Android-Reihenfolge: inactive → hidden → paused, 30 s ohne
@@ -1034,7 +1051,7 @@ void main() {
       (tester) async {
         resetLifecycleNachTest(tester);
         final duell = await pumpe(tester, rng: _KonstanterRng(0.0));
-        await warteSekunden(tester, 7);
+        await warteSekunden(tester, sekundenBisRest(0.7));
         await tester.pump(const Duration(milliseconds: 500));
         expect(duell.dracheRest, closeTo(0.2, 0.05));
 
@@ -1059,7 +1076,7 @@ void main() {
       (tester) async {
         resetLifecycleNachTest(tester);
         final duell = await pumpe(tester, rng: _KonstanterRng(0.0));
-        await warteSekunden(tester, 7);
+        await warteSekunden(tester, sekundenBisRest(0.7));
         expect(duell.dracheRest, closeTo(0.7, 0.05));
 
         // Erster Ausflug in den Hintergrund.
@@ -1096,7 +1113,7 @@ void main() {
       (tester) async {
         resetLifecycleNachTest(tester);
         final duell = await pumpe(tester, rng: _KonstanterRng(0.0));
-        await warteSekunden(tester, 7);
+        await warteSekunden(tester, sekundenBisRest(0.7));
         expect(duell.dracheRest, closeTo(0.7, 0.05));
 
         tester.binding.handleAppLifecycleStateChanged(
@@ -1116,7 +1133,7 @@ void main() {
       'wird abgefangen und sichert mindestens 2 s',
       (tester) async {
         final duell = await pumpe(tester, rng: _KonstanterRng(0.0));
-        await warteSekunden(tester, 7);
+        await warteSekunden(tester, sekundenBisRest(0.7));
         expect(duell.dracheRest, closeTo(0.7, 0.05));
 
         // Einzelner Frame springt um 30 s (z. B. OS-Hänger ohne paused).
@@ -1162,7 +1179,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 1100));
         expect(duell.phase, DuellPhase.frage);
         expect(duell.level, 2);
-        expect(duell.dracheRest, closeTo(8.0, 0.05));
+        expect(duell.dracheRest, closeTo(funkiZeit(1, 0), 0.05));
       },
     );
 
@@ -1190,9 +1207,9 @@ void main() {
       'Rückkehr wird abgefangen und sichert mindestens 2 s',
       (tester) async {
         final duell = await pumpe(tester, rng: _KonstanterRng(0.0));
-        // 6 s warten (1,7 s übrig); der 800-ms-Übergang zur Liga-Übersicht
+        // 10 s warten (1,7 s übrig); der 800-ms-Übergang zur Liga-Übersicht
         // lässt rund 0,9 s Restzeit stehen, bevor TickerMode auf aus geht.
-        await warteSekunden(tester, 6);
+        await warteSekunden(tester, sekundenBisRest(1.7));
         expect(duell.dracheRest, closeTo(1.7, 0.05));
 
         await tester.tap(find.byKey(DuellKeys.ligaInfo));
@@ -1250,7 +1267,7 @@ void main() {
           ),
         );
         await tester.pump(const Duration(milliseconds: 300));
-        await warteSekunden(tester, 7);
+        await warteSekunden(tester, sekundenBisRest(0.7));
         expect(duell.dracheRest, closeTo(0.7, 0.05));
 
         await tester.tap(find.byKey(touchKey('ton')));
@@ -1269,7 +1286,7 @@ void main() {
       (tester) async {
         resetLifecycleNachTest(tester);
         final duell = await pumpe(tester, rng: _KonstanterRng(0.0));
-        await warteSekunden(tester, 7);
+        await warteSekunden(tester, sekundenBisRest(0.7));
         expect(duell.dracheRest, closeTo(0.7, 0.05));
 
         tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);

@@ -201,16 +201,21 @@ void main() {
       final controller = ProgressController();
       addTearDown(controller.dispose);
 
-      // 1) Funki trifft nach Time-out (Klasse 1, Holz-Liga: 8 s) – die
-      // bestehende Darstellung des Rundenverlusts. Seit AP7 fängt der Ticker
-      // Sprünge über 2 s ab, deshalb läuft die Zeit in 1-s-Schritten ab.
+      // 1) Funki trifft nach Time-out (Klasse 1, Holz-Liga: 12 s, Issue 9
+      // AP1) – die bestehende Darstellung des Rundenverlusts. Seit AP7 fängt
+      // der Ticker Sprünge über 2 s ab, deshalb läuft die Zeit in 1-s-Schritten
+      // ab (Bedenkzeit aus der Formel, nicht fest eingeschrieben).
       final perZeit = await pumpeDuell(
         tester,
         groesse: groesse,
         controller: controller,
         rng: _SeedRng(23, treffer: 0.0),
       );
-      for (var i = 0; i < 8; i++) {
+      final bedenkzeit = DuellRunde.drachenVerzoegerung(
+        klasse: 1,
+        ligaIndex: 0,
+      ).ceil();
+      for (var i = 0; i < bedenkzeit; i++) {
         await tester.pump(const Duration(seconds: 1));
       }
       await tester.pump(const Duration(milliseconds: 1000));

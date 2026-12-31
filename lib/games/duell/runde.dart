@@ -156,16 +156,21 @@ class DuellRunde extends ChangeNotifier {
   /// Dauer des kurzen Feierns nach einem Treffer (Kind oder Drache).
   static const double erfolgDauer = 1.4;
 
-  /// Wann der Drache tippt (Entwurf Abschnitt 4):
-  /// `max(3 s, 9 s − Klasse · 1 s − LigaIndex · 0,5 s)` – der Drache wird
-  /// also mit Klassenstufe und Liga schneller.
+  /// Wann der Drache tippt (Issue 9 AP1, „Umsetzung bitte genau so“):
+  /// `max(8 s, [12, 12, 14, 18][Stufe − 1] − Liga)` – je Stufe 1–4 der
+  /// Grundwert 12/12/14/18 s, minus dem Liga-Index (0–3), nie unter 8 s.
+  /// Die Bedenkzeit nimmt mit der Stufe nie ab und liegt selbst für große
+  /// Aufgaben wie „340 · 7“ nie unter 8 Sekunden; in der Gold-Liga (Index 3)
+  /// bleibt Funki mit 9/9/11/15 s der schnellste Gegner. Bisher (N12) sank
+  /// die Bedenkzeit mit Stufe und Liga bis auf 3,5 s (Stufe 4, Gold-Liga).
+  /// Die Stufe wird wie bisher auf 1–4 begrenzt (die Einstiegsstufe 0 rechnet
+  /// wie Stufe 1); der Liga-Index wird direkt abgezogen.
   static double drachenVerzoegerung({
     required int klasse,
     required int ligaIndex,
   }) {
     final stufe = klasse.clamp(1, MatheGenerator.maxKlasse);
-    final liga = ligaIndex.clamp(0, DuellLiga.anzahl - 1);
-    return math.max(3.0, 9 - stufe - 0.5 * liga);
+    return math.max(8.0, const [12.0, 12.0, 14.0, 18.0][stufe - 1] - ligaIndex);
   }
 
   /// Treffer-Wahrscheinlichkeit des Drachen je Liga (0-basiert): In der
