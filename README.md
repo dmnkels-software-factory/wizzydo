@@ -1442,17 +1442,21 @@ Owner es umbenennt (bestehende Links leiten um).
   Sheet beginnt unter der Kopfleiste des Home und bleibt unter 90 % der
   Höhe; die vier Stufen-Flächen kommen in die 72-dp- und
   Überlappungsprüfung) und `test/welten/eltern_weltwechsel_ap4_test.dart`
-  (Kriterium 18 analog). Die Abnahmetests des Eltern-Bereichs
+  (Kriterium 18 analog). Seit AP2 ist das Sheet rund 77 % (800×1280) bzw.
+  rund 83 % (600×960) der Höhe hoch: bei 800×1280 bleibt Wizzys Blase frei,
+  bei 600×960 verdeckt das Sheet die Begrüßung teils; die Kopfleiste des Home
+  bleibt immer frei. Die Abnahmetests des Eltern-Bereichs
   `test/abnahme/ap10_eltern_abnahme_test.dart` (AP10-1a/1b: Sheet unter
-  Wizzys Begrüßung, unter 80 % der Höhe, 54 unter den Karten) und
+  Wizzys Begrüßung, unter 80 % der Höhe, 54 dp unter den Karten) und
   `test/abnahme/ap38_ap4_eltern_weltwechsel_abnahme_test.dart` (AP4-18a:
-  Sheet unter Wizzys Sprechblase) schreiben den Aufbau ohne Stufen-Zeile
-  fest und sind durch Issue #8 AP2 überholt: Seit AP2 ist das Sheet rund
-  77 % (800×1280) bzw. rund 83 % (600×960) der Höhe hoch, bei 800×1280
-  bleibt Wizzys Begrüßung frei, bei 600×960 verdeckt das Sheet sie; die
-  Pixel-Goldens `test/abnahme/goldens/ap10_eltern_*.png` zeigen noch den
-  Stand ohne Knopfreihe. `flutter analyze` ohne Befunde; `flutter test` ist
-  ohne diese beiden Abnahme-Dateien grün.
+  Sheet unter Wizzys Sprechblase) schreiben den Aufbau ohne Stufen-Zeile fest
+  und sind durch Issue #8 AP2 überholt – die Rolle Test passt sie an (dann
+  die Pixel-Goldens `test/abnahme/goldens/ap10_eltern_*.png` mit
+  `flutter test --dart-define=GOLDENS=1 --update-goldens
+  test/abnahme/ap10_eltern_abnahme_test.dart` neu erzeugen; sie zeigen noch
+  den Stand ohne Knopfreihe). Die Abnahme der Kriterien 4–6 (Knöpfe,
+  Häkchen, Wahl, Neustart) liegt bei der Rolle Test. `flutter analyze` ohne
+  Befunde; `flutter test` ist ohne diese beiden Abnahme-Dateien grün.
 - **AP1 – Aufstieg erst nach 16 von 20** (31.12.2026, Issue #8
   „Schwierigkeit springt schnell (bis ‚62 − 35') …“): Kinder steigen im
   gemeinsamen Lernstand von Schatzsuche, Mathe-Markt und Rechen-Duell erst
