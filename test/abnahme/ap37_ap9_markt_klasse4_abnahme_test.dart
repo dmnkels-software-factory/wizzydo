@@ -1376,15 +1376,21 @@ void main() {
         '„Nochmal“ stehen dieselben neun Geldstücke bis 500 € im Schlitten '
         '(kein 1000-€-Schein)',
         (tester) async {
-          // 5 richtige Antworten im Fenster der Klasse 3: eine fehlerfreie
-          // Markt-Runde (5 Aufgaben) bringt 10/10 ≥ 8 → Aufstieg in Klasse 4.
+          // 15 richtige Antworten im Fenster der Klasse 3 (Issue 8: Aufstieg
+          // erst nach 16 von 20): schon die erste richtige Antwort der
+          // fehlerfreien Markt-Runde (5 Aufgaben) bringt 16 → Aufstieg in
+          // Klasse 4; die Runde rechnet zu Ende in Klasse 3 (eingefroren).
           await starteMarktApp(
             tester,
             groesse: grossGeraet,
             marktSeed: 1,
             lernstand: const Lernstand(
               klasse: 3,
-              fenster: <bool>[true, true, true, true, true],
+              fenster: <bool>[
+                true, true, true, true, true, //
+                true, true, true, true, true, //
+                true, true, true, true, true,
+              ],
             ),
           );
           await oeffneMarktMitBildern(tester);

@@ -236,8 +236,8 @@ void main() {
       expect(gesammelt.duellUrkunden, 0, reason: 'Noch keine Urkunde');
       expect(gesammelt.schatzSticker, 1, reason: 'Ein Schatz-Sticker');
       expect(gesammelt.marktSticker, 1, reason: 'Ein Markt-Sticker');
-      // 16 richtige Antworten (5 im Duell, 6 Truhen, 5 Aufträge): nach der
-      // zehnten steigt die Klasse (≥ 8 von 10 richtig).
+      // 16 richtige Antworten (5 im Duell, 6 Truhen, 5 Aufträge): mit der
+      // 16. richtigen steigt die Klasse (Issue 8: 16 von 20).
       expect(
         gesammelt.klasse,
         greaterThanOrEqualTo(2),
@@ -659,9 +659,20 @@ void main() {
         );
         expect(nach.duellUrkunden, 3, reason: 'Die dritte Urkunde');
         expect(nach.xp, vor.xp + 6, reason: 'Zwei Siege × 3 XP');
-        // Zehn richtige Antworten (zwei Duelle): die Klasse steigt auf 4 –
-        // der gemeinsame Lernstand, kein Verlust.
-        expect(nach.klasse, 4);
+        // Zehn richtige Antworten (zwei Duelle) heben die Klasse nicht: Seit
+        // Issue 8 steigt sie erst nach 16 richtigen der letzten 20 – der
+        // gemeinsame Lernstand bleibt bei 3, kein Verlust.
+        expect(
+          nach.klasse,
+          3,
+          reason: 'Zehn richtige (zwei Duelle) heben die Klasse nicht (16 von 20 '
+              'nötig, Issue 8)',
+        );
+        expect(
+          nach.lernstand.richtigeImFenster,
+          10,
+          reason: 'Die zehn richtigen Antworten stehen im Fenster',
+        );
         expect(nach.solvedPuzzles, 4);
         expect(nach.schatzSticker, 1);
         expect(nach.marktSticker, 2);
@@ -670,7 +681,7 @@ void main() {
           tester,
           wo: 'Nach dem zweiten Duell (Aufstieg)',
           erwartet: FortschrittsAnzeige.vonStand(vor).kopie(
-            stufe: '4',
+            stufe: '3',
             sterne: vor.xp + 6,
             urkunden: 3,
             liga: 'Gold-Liga',
@@ -682,14 +693,22 @@ void main() {
 
     testWidgets(
       'AP2-3 Klasse wählen (Aufstieg): Mit gesammeltem Fortschritt (Klasse 3, '
-      'neun von zehn richtigen Antworten) im Duell eine Frage richtig '
+      'fünfzehn von zwanzig richtigen Antworten) im Duell eine Frage richtig '
       'beantworten und zurück gehen → Stufe 4, alles andere bleibt'
       '$suffix',
       (tester) async {
+        // 15 richtige im Fenster (Issue 8: Aufstieg erst nach 16 von 20) –
+        // die eine richtige Antwort im Duell ist die 16.
         final vor = gesammelterStand.copyWith(
           lernstand: const Lernstand(
             klasse: 3,
             fenster: <bool>[
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
               true,
               true,
               true,
@@ -722,7 +741,11 @@ void main() {
           geaendert: {'lernstand'},
           wo: 'Nach der Antwort',
         );
-        expect(nach.klasse, 4, reason: 'Zehn von zehn richtig → Klasse 4');
+        expect(
+          nach.klasse,
+          4,
+          reason: 'Sechzehn von zwanzig richtig (Issue 8) → Klasse 4',
+        );
         expect(
           nach.lernstand.fenster,
           isEmpty,

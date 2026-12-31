@@ -934,9 +934,9 @@ void main() {
       testWidgets(
         'AP5-12e (600x960 dp): Kleines Tablet – Vorschulkind wählt über den '
         'Eltern-Bereich „Vorschule“, Home zeigt „Zählen bis 10“ ohne Überlauf, '
-        'spielt zwei Schatzsuche-Runden fehlerfrei (nur Plus bis 10) → steigt '
-        'aus der Einstiegsstufe in „Stufe 1“ auf und im Eltern-Bereich steht '
-        'der Ring auf „Grundschule“',
+        'spielt drei Schatzsuche-Runden fehlerfrei (nur Plus bis 10) → steigt '
+        'mit der 16. richtigen Antwort aus der Einstiegsstufe in „Stufe 1“ auf '
+        'und im Eltern-Bereich steht der Ring auf „Grundschule“',
         (tester) async {
           await starteApp(tester, groesse: kleinGeraet);
           erwarteStufenPille(tester, 'Home 600x960 vor Wahl', 'Stufe 1');
@@ -958,8 +958,8 @@ void main() {
             nicht: ['Stufe 1'],
           );
 
-          // Runde 1 (6 Truhen Plus bis 10): noch nicht 10 Antworten → bleibt
-          // in „Zählen bis 10“.
+          // Runde 1 (6 Truhen Plus bis 10): noch nicht 16 Antworten → bleibt
+          // in „Zählen bis 10“ (Issue 8: Aufstieg erst nach 16 von 20).
           await oeffneSchatzsuche(tester);
           final runde1 = await spieleSchatzrundeVomBildschirm(
             tester,
@@ -973,14 +973,30 @@ void main() {
             'Zählen bis 10',
           );
 
-          // Runde 2 (weitere 6 Truhen Plus bis 10): nach 10 richtigen Antworten
-          // steigt das Kind regulär in „Stufe 1“ auf.
+          // Runde 2 (weitere 6 Truhen Plus bis 10, 12 richtige): noch nicht
+          // 16 → bleibt in „Zählen bis 10“.
           await oeffneSchatzsuche(tester);
           final runde2 = await spieleSchatzrundeVomBildschirm(
             tester,
             pruefe: pruefePlusBis10,
           );
           expect(runde2, greaterThanOrEqualTo(6));
+          await schatzFertig(tester);
+          erwarteStufenPille(
+            tester,
+            'Home nach Runde 2 in der Einstiegsstufe',
+            'Zählen bis 10',
+            nicht: ['Stufe 1'],
+          );
+
+          // Runde 3 (weitere 6 Truhen Plus bis 10): mit der 16. richtigen
+          // Antwort steigt das Kind regulär in „Stufe 1“ auf.
+          await oeffneSchatzsuche(tester);
+          final runde3 = await spieleSchatzrundeVomBildschirm(
+            tester,
+            pruefe: pruefePlusBis10,
+          );
+          expect(runde3, greaterThanOrEqualTo(6));
           await schatzFertig(tester);
           erwarteStufenPille(
             tester,
@@ -1199,13 +1215,14 @@ void main() {
         'AP5-13e (800x1280 dp): Abgelaufene Zeitfenster zählen auch im '
         'Beobachtungsfenster nicht als Fehler – Kind in „Stufe 1“ löst eine '
         'Schatzsuche fehlerfrei (6 Truhen); in der zweiten Runde laufen an der '
-        'ersten Truhe drei Zeitfenster ab, dann löst es alle Truhen → „Fertig“ '
-        '→ Home zeigt „Stufe 2“ (Aufstieg nicht durch Zeitfenster verhindert)',
+        'ersten Truhe drei Zeitfenster ab, dann löst es alle Truhen, die dritte '
+        'Runde wieder fehlerfrei → „Fertig“ → Home zeigt „Stufe 2“ (Aufstieg '
+        'mit der 16. richtigen Antwort nicht durch Zeitfenster verhindert)',
         (tester) async {
           await starteApp(tester);
           erwarteStufenPille(tester, 'Home vor dem Spielen', 'Stufe 1');
 
-          // Runde 1: 6 richtige Antworten (Fenster noch nicht voll).
+          // Runde 1: 6 richtige Antworten (noch keine 16, Issue 8).
           await oeffneSchatzsuche(tester);
           final (_, truhen1) = await spieleSchatzrundeBisEnde(tester);
           expect(truhen1, 6, reason: 'Runde 1 in Klasse 1 hat 6 Truhen');
@@ -1214,8 +1231,9 @@ void main() {
 
           // Runde 2: An der ersten Truhe laufen drei Zeitfenster ab, danach
           // werden alle 6 Truhen fehlerfrei gelöst. Wären die drei Zeitfenster
-          // als Fehler ins 10er-Fenster gezählt worden, bliebe die Quote bei
-          // höchstens 7/10 und der Aufstieg auf „Stufe 2“ bliebe aus.
+          // als Fehler ins 20er-Fenster gezählt worden, stünden nach der
+          // dritten Runde höchstens 15 von 18 richtig im Fenster und der
+          // Aufstieg auf „Stufe 2“ (16 von 20, Issue 8) bliebe aus.
           await oeffneSchatzsuche(tester);
           final aufgabe2 = zauberspruchVon(tester);
           // Drei Neustarts des Fensters an der ersten Truhe – ohne Hinweis
@@ -1248,6 +1266,20 @@ void main() {
           erwarteStufenPille(
             tester,
             'Home nach zwei Runden mit drei abgelaufenen Zeitfenstern',
+            'Stufe 1',
+            nicht: ['Stufe 2'],
+          );
+
+          // Runde 3: weitere 6 richtige Antworten – die 16. richtige löst den
+          // Aufstieg aus, sofern die drei abgelaufenen Zeitfenster der zweiten
+          // Runde nicht als Fehler im Fenster stehen.
+          await oeffneSchatzsuche(tester);
+          final (_, truhen3) = await spieleSchatzrundeBisEnde(tester);
+          expect(truhen3, 6, reason: 'Runde 3 läuft noch in Klasse 1 (6 Truhen)');
+          await schatzFertig(tester);
+          erwarteStufenPille(
+            tester,
+            'Home nach drei Runden mit drei abgelaufenen Zeitfenstern',
             'Stufe 2',
             nicht: ['Stufe 1'],
           );

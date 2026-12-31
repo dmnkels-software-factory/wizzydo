@@ -986,7 +986,7 @@ void main() {
 
   testWidgets('AP1-2: Erst Mathe-Belohnungen sammeln (dreimal Duell gewonnen → '
       'Bronze-Liga mit Urkunde, Schatzsuche- und Markt-Runde → Sticker und '
-      'Münzen, Klasse 3), dann ein Puzzle lösen → alle bisherigen Werte sind '
+      'Münzen, Klasse 2), dann ein Puzzle lösen → alle bisherigen Werte sind '
       'erhalten (800×1280 dp, echte App)', (tester) async {
     final controller = ProgressController();
     addTearDown(controller.dispose);
@@ -1087,13 +1087,14 @@ void main() {
     expect(gesammelt.duellUrkunden, 1, reason: 'Eine Urkunde');
     expect(gesammelt.schatzSticker, 1, reason: 'Ein Schatz-Sticker');
     expect(gesammelt.marktSticker, 1, reason: 'Ein Markt-Sticker');
-    // 26 richtige Antworten (15 im Duell, 6 Truhen, 5 Aufträge): nach der
-    // 10. und der 20. Antwort steigt die Klasse (≥ 8 von 10 richtig) – bis
-    // Klasse 3.
+    // 26 richtige Antworten (15 im Duell, 6 Truhen, 5 Aufträge): Mit der 16.
+    // Antwort steigt die Klasse (Issue 8: 16 richtige der letzten 20); für den
+    // zweiten Aufstieg fehlen danach 6 richtige – die Klasse steht bei 2.
     expect(
       gesammelt.klasse,
-      3,
-      reason: 'Klasse 3 nach zwei Aufstiegen (je ≥ 8 von 10 Antworten richtig)',
+      2,
+      reason: 'Klasse 2 nach einem Aufstieg (16 von 20 richtige Antworten, '
+          'Issue 8); 26 richtige reichen nicht zum zweiten Aufstieg',
     );
     expect(
       gesammelt.xp,
@@ -1114,11 +1115,11 @@ void main() {
       isEmpty,
       reason: 'Das Sammeln darf das Puzzle-Buch nicht anfassen',
     );
-    // Sichtbar auf dem Home: Stufe 3, 22 Sterne, 27 Münzen.
+    // Sichtbar auf dem Home: Stufe 2, 22 Sterne, 27 Münzen.
     erwarteKopfleiste(
       tester,
       wo: 'Home (gesammelt)',
-      stufe: '3',
+      stufe: '2',
       sterne: 22,
       muenzen: 27,
     );
@@ -1193,7 +1194,7 @@ void main() {
     erwarteKopfleiste(
       tester,
       wo: 'Home nach dem Puzzle',
-      stufe: '3',
+      stufe: '2',
       sterne: 23,
       muenzen: 27,
     );
