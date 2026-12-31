@@ -1461,6 +1461,16 @@ class BilderbuchMasse {
   static const double elternStufeIcon = 18;
   static const double elternStufeIconGap = 6;
 
+  /// Höchstmaße des Sheets (AP10: „Das Sheet lässt den Home-Screen sichtbar –
+  /// Kopfleiste und Wizzys Begrüßung stehen frei über ihm“): Das Sheet reicht
+  /// höchstens bis zur Unterkante einer sichtbaren Wizzy-Begrüßung, die
+  /// innerhalb dieses Anteils der Bildschirmhöhe endet (Kopfbereich des
+  /// Home-Screens). Seit Issue #8 AP2 (Stufen-Knöpfe) ist der Inhalt auf
+  /// 600×960 dafür zu hoch – das Sheet scrollt dann innen, statt die Begrüßung
+  /// zu verdecken. Begrüßungen weiter unten (Stickerbuch, Mathe-Markt,
+  /// Ligen) begrenzen das Sheet nicht.
+  static const double elternBegruessungBisAnteil = 0.4;
+
   /// Schritt der Bedienung ohne Regler (Bedienungshilfen: lauter/leiser).
   static const double elternReglerSchritt = 0.05;
 

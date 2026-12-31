@@ -1427,36 +1427,52 @@ Owner es umbenennt (bestehende Links leiten um).
   `eltern-stufe-haekchen-<n>`. `lib/app_theme.dart`: Farben
   `elternStufeAktiv/AktivText/Rand/Text/Aus`, Radius `elternStufe`, Maße
   `elternStufeOben/Hoehe/Rand/Gap/Icon/IconGap`, Schrift `elternStufe`.
-  Keine neuen Pakete. Tests im Repo: neu `test/progress/stufen_wahl_test.dart`
+  Keine neuen Pakete. Das Sheet bleibt dabei unter Wizzys Begrüßung des
+  Home (AP10-Regel „Kopfleiste und Begrüßung frei über dem Sheet“):
+  `ElternBereichSheet.freierRaumUnterBegruessung(context)` misst die
+  Unterkante der sichtbaren Wizzy-Sprechblase, wenn sie im Kopfbereich endet
+  (bis `BilderbuchMasse.elternBegruessungBisAnteil`, 0,4 der Bildschirmhöhe;
+  verdeckte Blasen im `IndexedStack` der Shell und Blasen weiter unten –
+  Stickerbuch, Mathe-Markt, Ligen – zählen nicht, der Systemrand unten kommt
+  dazu), `showElternBereich` reicht den Wert als `maxHoehe` ans Sheet. Passt
+  der Inhalt nicht hinein, scrollt das Sheet innen: Auf 800×1280 ist alles
+  sichtbar (10,5 dp Scrollbereich), auf 600×960 ist das Sheet 717 dp hoch
+  und die Stufen-Zeile zu 33 von 72 dp sichtbar – durch Scrollen vollständig
+  sichtbar und bedienbar; im Stickerbuch und in den Spielen bleibt das Sheet
+  so hoch wie sein Inhalt. Tests im Repo: neu
+  `test/progress/stufen_wahl_test.dart`
   (8 Tests: Übergang lässt alles andere unverändert, Stufe n = Klasse n
   1..4, dasselbe Klasse mit vollem Fenster leert es, danach gelten weiter
   16 von 20 und drei Fehler in Folge, 0/5/- sind kein Argument; Controller
   benachrichtigt genau einmal, speichert, überlebt den Neustart, ohne
-  Store; drift-Roundtrip) und in `test/ui/eltern_rechen_start_test.dart`
+  Store; drift-Roundtrip), neu `test/ui/eltern_sheet_hoehe_test.dart`
+  (10 Tests: Messung der Begrüßung inkl. IndexedStack und Systemrand, das
+  Sheet der echten App auf 600×960 und 800×1280 unter der Begrüßung und
+  unter 80 % der Höhe, „Stufe 3“ nach Scrollen bedienbar, im Stickerbuch
+  unbegrenzt) und in `test/ui/eltern_rechen_start_test.dart`
   die Gruppe „Issue #8 AP2“ (5 Tests: vier Knöpfe unter „Grundschule“ in
   beiden Zielgrößen mit Häkchen auf der aktuellen Stufe, jede Fläche
-  ≥ 72 dp, kein Überlauf; „Stufe 3“ tippen → Häkchen wandert, Klasse 3,
-  Home „Stufe 3“, „Vorschule“ → keine Knöpfe; Darstellung ohne Rückruf).
+  ≥ 72 dp, die Reihe im Scroll-Inhalt und nach dem Scrollen vollständig
+  sichtbar und treffbar, kein Überlauf; „Stufe 3“ tippen → Häkchen wandert,
+  Klasse 3, Home „Stufe 3“, „Vorschule“ → keine Knöpfe, das Sheet springt
+  beim Wechsel nicht; Darstellung ohne Rückruf).
   Angepasst, nicht abgeschwächt (sie schrieben den Eltern-Bereich ohne
   Stufen-Knöpfe fest): `test/ui/eltern_bereich_test.dart` (AP10-4: das
   Sheet beginnt unter der Kopfleiste des Home und bleibt unter 90 % der
   Höhe; die vier Stufen-Flächen kommen in die 72-dp- und
   Überlappungsprüfung) und `test/welten/eltern_weltwechsel_ap4_test.dart`
-  (Kriterium 18 analog). Seit AP2 ist das Sheet rund 77 % (800×1280) bzw.
-  rund 83 % (600×960) der Höhe hoch: bei 800×1280 bleibt Wizzys Blase frei,
-  bei 600×960 verdeckt das Sheet die Begrüßung teils; die Kopfleiste des Home
-  bleibt immer frei. Die Abnahmetests des Eltern-Bereichs
-  `test/abnahme/ap10_eltern_abnahme_test.dart` (AP10-1a/1b: Sheet unter
-  Wizzys Begrüßung, unter 80 % der Höhe, 54 dp unter den Karten) und
-  `test/abnahme/ap38_ap4_eltern_weltwechsel_abnahme_test.dart` (AP4-18a:
-  Sheet unter Wizzys Sprechblase) schreiben den Aufbau ohne Stufen-Zeile fest
-  und sind durch Issue #8 AP2 überholt – die Rolle Test passt sie an (dann
-  die Pixel-Goldens `test/abnahme/goldens/ap10_eltern_*.png` mit
-  `flutter test --dart-define=GOLDENS=1 --update-goldens
+  (Kriterium 18 analog). `test/abnahme/ap38_ap4_eltern_weltwechsel_abnahme_test.dart`
+  (AP4-18a: Sheet unter Wizzys Sprechblase) besteht unverändert. Nur
+  `test/abnahme/ap10_eltern_abnahme_test.dart` (AP10-1a/1b) scheitert an
+  der einen Erwartung „54 unter den Karten“ – die Karten des Rechen-Starts
+  sind seit Issue #8 AP2 nicht mehr die letzte Zeile; alle übrigen
+  Prüfungen der Datei bestehen. Sie ist damit überholt, die Rolle Test passt
+  sie an (dann die Pixel-Goldens `test/abnahme/goldens/ap10_eltern_*.png`
+  mit `flutter test --dart-define=GOLDENS=1 --update-goldens
   test/abnahme/ap10_eltern_abnahme_test.dart` neu erzeugen; sie zeigen noch
   den Stand ohne Knopfreihe). Die Abnahme der Kriterien 4–6 (Knöpfe,
   Häkchen, Wahl, Neustart) liegt bei der Rolle Test. `flutter analyze` ohne
-  Befunde; `flutter test` ist ohne diese beiden Abnahme-Dateien grün.
+  Befunde; `flutter test` ist ohne diese eine Abnahme-Datei grün.
 - **AP1 – Aufstieg erst nach 16 von 20** (31.12.2026, Issue #8
   „Schwierigkeit springt schnell (bis ‚62 − 35') …“): Kinder steigen im
   gemeinsamen Lernstand von Schatzsuche, Mathe-Markt und Rechen-Duell erst

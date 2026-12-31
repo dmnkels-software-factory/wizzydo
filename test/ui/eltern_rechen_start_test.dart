@@ -119,8 +119,17 @@ void main() {
     expect(sheet(), findsNothing);
   }
 
+  /// Tippt [ziel] wie ein Elternteil: Ist es nicht schon treffbar (seit
+  /// Issue #8 AP2 scrollt das Sheet auf 600×960 unter Wizzys Begrüßung und
+  /// die Stufen-Zeile liegt teilweise unter dem Falz), wird es vorher in den
+  /// sichtbaren Bereich gescrollt – sonst bleibt der Scroll-Offset stehen
+  /// (ein blindes `ensureVisible` würde das Sheet auch bei sichtbarem Ziel
+  /// verschieben).
   Future<void> tippe(WidgetTester tester, Finder ziel) async {
-    await tester.ensureVisible(ziel);
+    if (ziel.hitTestable().evaluate().isEmpty) {
+      await tester.ensureVisible(ziel);
+      await tester.pump();
+    }
     await tester.tap(ziel.hitTestable());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -515,8 +524,13 @@ void main() {
 
   /// Prüft die Knopfreihe unter der Karte „Grundschule“ bei [groesse]: vier
   /// Knöpfe, Häkchen genau einmal auf [aktuell], Beschriftung links, jede
-  /// Fläche ≥ 72 dp, Texte einzeilig (keine Auslassung), kein Überlauf.
-  void pruefeStufenreihe(WidgetTester tester, Size groesse, {required int aktuell}) {
+  /// Fläche ≥ 72 dp, Texte einzeilig (keine Auslassung), kein Überlauf – und
+  /// dass die Reihe vollständig im Sheet liegt und erreichbar ist: Seit
+  /// Issue #8 AP2 bleibt das Sheet unter Wizzys Begrüßung (AP10) und scrollt
+  /// auf 600×960 dafür innen; die Reihe ist dann ohne Scrollen nur teilweise
+  /// im sichtbaren Ausschnitt und wird durch Scrollen vollständig sichtbar
+  /// und treffbar (auf 800×1280 ist sie sofort vollständig sichtbar).
+  Future<void> pruefeStufenreihe(WidgetTester tester, Size groesse, {required int aktuell}) async {
     final s = BilderbuchSkala.fuer(groesse);
     expect(inSheet(find.byType(ElternStufeKnopf)), findsNWidgets(4));
     expect(inSheet(find.text(ElternTexte.stufe)), findsOneWidget);
@@ -525,6 +539,7 @@ void main() {
     final label = tester.getRect(inSheet(find.text(ElternTexte.stufe)));
     expect(label.left, closeTo(44 * s, 1), reason: '„Stufe“ links im Sheet');
     expect(label.width, closeTo(150 * s, 1), reason: 'Beschriftung 150 breit wie die Regler');
+    final inhalt = tester.getRect(find.byType(ElternBereichInhalt));
     final flaechen = <int, Rect>{};
     for (var stufe = 1; stufe <= 4; stufe++) {
       expect(markiert(tester, stufe), stufe == aktuell, reason: '„Stufe $stufe“');
@@ -542,7 +557,9 @@ void main() {
       expect(r.height, closeTo(72, 0.5), reason: 'Touch-Zeile 72 dp');
       expect(r.left, greaterThanOrEqualTo(label.right));
       expect(r.right, lessThanOrEqualTo(groesse.width - 44 * s + 1));
-      expect(r.bottom, lessThanOrEqualTo(groesse.height + 0.5));
+      // Ganz im Scroll-Inhalt des Sheets (nicht abgeschnitten, kein Überlauf).
+      expect(r.top, greaterThanOrEqualTo(inhalt.top - 0.5), reason: '„Stufe $stufe“ im Sheet-Inhalt');
+      expect(r.bottom, lessThanOrEqualTo(inhalt.bottom + 0.5), reason: '„Stufe $stufe“ im Sheet-Inhalt');
       expect(
         tester.widget<Semantics>(find.byKey(ElternStufeKeys.semantik(stufe))).properties.selected,
         stufe == aktuell,
@@ -554,6 +571,22 @@ void main() {
       }
       expect(flaechen[i]!.width, closeTo(flaechen[1]!.width, 1), reason: 'gleich breit');
     }
+    // Erreichbar: Nach dem Scrollen (hier bis zum Ende) steht die ganze Reihe
+    // im sichtbaren Ausschnitt des Sheets und ist treffbar; das Sheet selbst
+    // bleibt unter Wizzys Begrüßung stehen (AP10) – es springt nicht.
+    final sheetVorher = tester.getRect(sheet());
+    await tester.ensureVisible(stufeTouch(4));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.getRect(sheet()), sheetVorher, reason: 'Das Sheet scrollt innen');
+    final sichtbar = tester.getRect(find.byKey(ElternKeys.sheet));
+    for (var stufe = 1; stufe <= 4; stufe++) {
+      final r = tester.getRect(stufeTouch(stufe));
+      expect(r.top, greaterThanOrEqualTo(sichtbar.top - 0.5), reason: '„Stufe $stufe“ sichtbar');
+      expect(r.bottom, lessThanOrEqualTo(sichtbar.bottom + 0.5), reason: '„Stufe $stufe“ sichtbar');
+      expect(r.right, lessThanOrEqualTo(groesse.width + 0.5));
+      expect(stufeTouch(stufe).hitTestable(), findsOneWidget, reason: '„Stufe $stufe“ treffbar');
+    }
     expect(tester.takeException(), isNull, reason: 'Kein Überlauf bei $groesse');
   }
 
@@ -561,11 +594,12 @@ void main() {
     testWidgets(
       'AP2-1 (Issue 8, $name dp): Bei Grundschule zeigt der Eltern-Bereich unter '
       'den Karten „Stufe“ mit vier Knöpfen „Stufe 1“ bis „Stufe 4“, Häkchen auf '
-      'der aktuellen Stufe, jede Fläche ≥ 72 dp, Texte einzeilig, kein Überlauf',
+      'der aktuellen Stufe, jede Fläche ≥ 72 dp, Texte einzeilig, kein Überlauf – '
+      'die Reihe ist (nach Scrollen) vollständig sichtbar und treffbar',
       (tester) async {
         await starteAppKlasse2(tester, groesse);
         await oeffneElternbereich(tester);
-        pruefeStufenreihe(tester, groesse, aktuell: 2);
+        await pruefeStufenreihe(tester, groesse, aktuell: 2);
       },
     );
   }
@@ -577,7 +611,7 @@ void main() {
     (tester) async {
       final controller = await starteApp(tester, grossGeraet);
       await oeffneElternbereich(tester);
-      pruefeStufenreihe(tester, grossGeraet, aktuell: 1);
+      await pruefeStufenreihe(tester, grossGeraet, aktuell: 1);
 
       await tippe(tester, stufeTouch(3));
       expect(controller.klasse, 3);
@@ -607,7 +641,10 @@ void main() {
 
       await tippe(tester, startTouch(RechenStart.grundschule));
       expect(controller.klasse, Lernstand.startStufe);
-      pruefeStufenreihe(tester, grossGeraet, aktuell: 1);
+      // Der Wechsel hat das Sheet nicht verschoben: die Karten stehen noch,
+      // wo sie waren (kein Scroll-Sprung durch den Neuaufbau der Reihe).
+      expect(tester.getRect(startKarte(RechenStart.grundschule)), grundschuleVorher);
+      await pruefeStufenreihe(tester, grossGeraet, aktuell: 1);
       expect(tester.takeException(), isNull);
     },
   );

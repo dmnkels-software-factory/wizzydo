@@ -1,6 +1,7 @@
 import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show RenderIndexedStack, RenderOffstage;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app_theme.dart';
@@ -22,6 +23,7 @@ import '../../widgets/badge.dart';
 import '../../widgets/hintergrund.dart';
 import '../../widgets/ink_flaeche.dart';
 import '../../widgets/skala.dart';
+import '../../widgets/wizzy_sprechblase.dart';
 import 'eltern_keys.dart';
 import 'eltern_regler.dart';
 
@@ -88,6 +90,10 @@ class ElternKanal {
 /// still, Funki kann nicht heimlich gewinnen; nach dem Schließen (auch bei
 /// Abbruch der Sperre) läuft es an gleicher Stelle weiter. Ohne
 /// [PausenScope] am Kontext gibt es nichts zu pausieren.
+///
+/// AP10: Über dem Home-Screen bleibt das Sheet unter Wizzys Begrüßung
+/// (höchstens [ElternBereichSheet.freierRaumUnterBegruessung] hoch, siehe
+/// dort); seit Issue #8 AP2 scrollt es dafür auf 600×960 innen.
 Future<void> showElternBereich(
   BuildContext context, {
   AudioService? audioService,
@@ -111,6 +117,7 @@ Future<void> showElternBereich(
     final welt = stickerWelt ?? StickerWeltScope.maybeOf(context);
     final stand = fortschritt ?? ProgressScope.maybeOf(context);
     final skala = BilderbuchSkala.fuer(MediaQuery.sizeOf(context));
+    final maxHoehe = ElternBereichSheet.freierRaumUnterBegruessung(context);
     // Issue #88 AP1: Über den gemeinsamen Sheet-Einstieg – das offene Sheet
     // meldet zusätzlich den Pausengrund Bottom-Sheet.
     // Mit `await`: Der `finally` (Grund Eltern-Bereich weg) läuft erst, wenn
@@ -134,6 +141,7 @@ Future<void> showElternBereich(
         audioService: audio,
         stickerWelt: welt,
         fortschritt: stand,
+        maxHoehe: maxHoehe,
       ),
     );
   } finally {
@@ -149,13 +157,15 @@ Future<void> showElternBereich(
 /// „Rechen-Start“ mit den Karten Vorschule/Grundschule (seit AP5b) und seit
 /// Issue #8 AP2 darunter bei gewählter Grundschule die Knöpfe „Stufe 1“ bis
 /// „Stufe 4“ ([ElternStufeKnopf]). Der Maßstab folgt der Bildschirmgröße
-/// wie bei den Screens.
+/// wie bei den Screens. Über dem Home-Screen bleibt das Sheet unter Wizzys
+/// Begrüßung ([maxHoehe]); was nicht hineinpasst, scrollt innen.
 class ElternBereichSheet extends StatefulWidget {
   const ElternBereichSheet({
     super.key,
     this.audioService,
     this.stickerWelt,
     this.fortschritt,
+    this.maxHoehe,
   });
 
   /// Der Audio-Dienst der App; `null` = Darstellung mit dem Standard.
@@ -167,6 +177,75 @@ class ElternBereichSheet extends StatefulWidget {
   /// Der Fortschritt der App (AP5b: Lernstand für den Rechen-Start);
   /// `null` = ohne Abschnitt „Rechen-Start“.
   final ProgressController? fortschritt;
+
+  /// Höchstmaße des Sheets in logischen Pixeln (AP10: der Raum unter Wizzys
+  /// Begrüßung des Home-Screens, siehe [freierRaumUnterBegruessung]); reicht
+  /// der Inhalt nicht hinein, scrollt das Sheet innen. `null` = so hoch wie
+  /// der Inhalt (ohne Begrüßung dahinter, etwa im Stickerbuch oder Spiel).
+  final double? maxHoehe;
+
+  /// Der Raum (in logischen Pixeln) zwischen Wizzys Begrüßung und dem
+  /// unteren Bildschirmrand – dort bleibt das Sheet (AP10: „Das Sheet lässt
+  /// den Home-Screen sichtbar – Kopfleiste und Wizzys Begrüßung stehen frei
+  /// über ihm“). Seit Issue #8 AP2 (Stufen-Knöpfe) ist der Inhalt auf 600×960
+  /// dafür zu hoch; das Sheet bleibt trotzdem unter der Begrüßung und
+  /// scrollt innen, statt sie zur Hälfte zu verdecken.
+  ///
+  /// Gemessen wird die untere Kante der sichtbaren [WizzySprechblase] im
+  /// Teilbaum von [kontext], wenn sie im Kopfbereich endet (bis
+  /// [BilderbuchMasse.elternBegruessungBisAnteil] der Bildschirmhöhe) – das
+  /// ist die Begrüßung des Home-Screens. Verdeckte Blasen zählen nicht (der
+  /// Home-Screen liegt in der Shell hinter dem Stickerbuch in einem
+  /// `IndexedStack`), Blasen weiter unten (Stickerbuch, Mathe-Markt, Ligen –
+  /// sie stehen hinter dem Sheet sowieso) ebenso wenig: Dort bleibt das
+  /// Sheet so hoch wie sein Inhalt. Ohne Begrüßung: `null`.
+  ///
+  /// Der Systemrand unten (Navigationsleiste) liegt im Sheet (SafeArea) und
+  /// kommt dazu: Er verschiebt die Oberkante nicht über die Begrüßung
+  /// hinaus, verkleinert aber auch nicht den scrollbaren Inhalt.
+  static double? freierRaumUnterBegruessung(BuildContext kontext) {
+    final hoehe = MediaQuery.sizeOf(kontext).height;
+    final kopfBis = hoehe * BilderbuchMasse.elternBegruessungBisAnteil;
+    double? unterkante;
+    void besuche(Element element) {
+      if (element.widget is WizzySprechblase) {
+        final render = element.renderObject;
+        if (render is RenderBox && render.hasSize && _istGemalt(render)) {
+          final unten = render
+              .localToGlobal(Offset(0, render.size.height))
+              .dy;
+          if (unten <= kopfBis && (unterkante == null || unten > unterkante!)) {
+            unterkante = unten;
+          }
+        }
+        return;
+      }
+      element.visitChildElements(besuche);
+    }
+
+    kontext.visitChildElements(besuche);
+    if (unterkante == null) return null;
+    return hoehe - unterkante! + MediaQuery.paddingOf(kontext).bottom;
+  }
+
+  /// Ob [render] gerade gezeichnet wird: In der Shell liegen die Bereiche
+  /// in einem `IndexedStack`, von dem nur der aktive sichtbar ist; ein
+  /// `Offstage`-Zweig ist es ebenfalls nicht.
+  static bool _istGemalt(RenderObject render) {
+    var kind = render;
+    for (var vater = render.parent; vater != null; vater = kind.parent) {
+      if (vater is RenderIndexedStack) {
+        var angezeigt = vater.firstChild;
+        for (var i = 0; i < (vater.index ?? 0) && angezeigt != null; i++) {
+          angezeigt = vater.childAfter(angezeigt);
+        }
+        if (!identical(angezeigt, kind)) return false;
+      }
+      if (vater is RenderOffstage && vater.offstage) return false;
+      kind = vater;
+    }
+    return true;
+  }
 
   @override
   State<ElternBereichSheet> createState() => _ElternBereichSheetState();
@@ -221,19 +300,26 @@ class _ElternBereichSheetState extends State<ElternBereichSheet> {
           }
           return SizedBox(
             width: double.infinity,
-            child: SafeArea(
-              top: false,
-              child: SingleChildScrollView(
-                key: ElternKeys.sheet,
-                primary: false,
-                padding: EdgeInsets.fromLTRB(
-                  BilderbuchMasse.elternPaddingHorizontal * s,
-                  BilderbuchMasse.elternPaddingOben * s,
-                  BilderbuchMasse.elternPaddingHorizontal * s,
-                  BilderbuchMasse.elternPaddingUnten * s +
-                      MediaQuery.paddingOf(context).bottom,
+            // AP10: höchstens so hoch wie der Raum unter Wizzys Begrüßung
+            // (Issue #8 AP2: auf 600×960 scrollt der Inhalt dafür innen).
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: widget.maxHoehe ?? double.infinity,
+              ),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  key: ElternKeys.sheet,
+                  primary: false,
+                  padding: EdgeInsets.fromLTRB(
+                    BilderbuchMasse.elternPaddingHorizontal * s,
+                    BilderbuchMasse.elternPaddingOben * s,
+                    BilderbuchMasse.elternPaddingHorizontal * s,
+                    BilderbuchMasse.elternPaddingUnten * s +
+                        MediaQuery.paddingOf(context).bottom,
+                  ),
+                  child: inhalt,
                 ),
-                child: inhalt,
               ),
             ),
           );
