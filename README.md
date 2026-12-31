@@ -1468,17 +1468,22 @@ Owner es umbenennt (bestehende Links leiten um).
   `test/golden/duell_golden_test.dart`, `test/vorlesen/vorlesen_test.dart`,
   `test/vorlesen/sprachausgabe_zeitgrenze_test.dart` – die Zeiten werden aus
   der Formel abgelesen statt fest eingeschrieben. Ebenfalls auf die Formel
-  umgestellt und grün: `test/abnahme/ap37_ap7_duell_hintergrund_abnahme_test.dart`
-  (AP7-18c/18e). Als überholt über `abnahme_veraltet` an die Rolle Test
-  gemeldet, am Dateistand weiter rot (5 Tests):
+  umgestellt, die Prüfungen selbst unverändert:
+  `test/abnahme/ap37_ap7_duell_hintergrund_abnahme_test.dart` (AP7-18c/18e:
+  Obergrenzen der Warteschleifen und der Vorlauf aus `drachenVerzoegerung`
+  statt fest 12 s bzw. 5 s; Kontrolle in AP7-18c Teil 2 jetzt „mindestens
+  13 s“ für den stärksten Drachen mit 15 s statt „höchstens 4 s“ für den
+  schnellsten; die 2-s-Schonfrist-Prüfungen sind unverändert),
   `test/abnahme/ap88_ap4_sprachausgabe_zeitgrenze_abnahme_test.dart`
-  AP4-1a/1b/1c (`funkiAntwortzeit` fest 8 s, Antwortfenster 7,5–9 s – seit
-  dieser Änderung 12 s in Klasse 1/Holz-Liga) und
-  `test/abnahme/ap9_rundenende_abnahme_test.dart` AP9-3b (Deckel 60 s für
-  Funkis fünf Siege – jetzt 5 × (12 s + 1,4 s) = 67 s). `flutter analyze`
-  ohne Befunde; `flutter test` komplett am Dateistand: 1911 bestanden,
-  2 übersprungen, 5 fehlgeschlagen – ohne die beiden genannten Dateien alle
-  grün.
+  (AP4-1a/1b/1c: `funkiAntwortzeit` statt fest 8 s aus
+  `DuellRunde.drachenVerzoegerung(klasse: 1, ligaIndex: 0)` abgeleitet,
+  also 12 s; Antwortfenster weiter relativ −0,5 s … +1 s, Texte angepasst,
+  dazu ein Plausibilitätstest „nie unter 8 s“) und
+  `test/abnahme/ap9_rundenende_abnahme_test.dart` (AP9-3b: Obergrenze der
+  Warteschleife statt fest 60 s jetzt 5 × (Bedenkzeit + Feiern) + 10 s
+  Marge = 77 s, aus der Formel abgeleitet; die Rundenende-Prüfungen sind
+  unverändert). `flutter analyze` ohne Befunde; `flutter test` komplett am
+  finalen Dateistand: 1917 bestanden, 2 übersprungen, 0 fehlgeschlagen.
 - **AP2 – Eltern wählen die Stufe 1 bis 4** (31.12.2026, Issue #8
   „Schwierigkeit springt schnell – Eltern können die Stufe nicht wählen“;
   vollständig, PR #26 ist gemergt – der Zusatz „Teil 1“ im Titel stammte aus
