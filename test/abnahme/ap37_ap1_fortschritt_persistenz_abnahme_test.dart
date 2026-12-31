@@ -112,11 +112,11 @@ void main() {
   );
 
   /// Der Stand nach drei gewonnenen Duellen (Aufstieg in die Bronze-Liga mit
-  /// Urkunde, 3 XP je Sieg; 15 richtige Antworten heben die Klasse auf 2) und
-  /// einem gelösten Puzzle (1 Stern, Issue 5) – jede Zahl aus den Regeln,
-  /// nichts aus dem Code.
+  /// Urkunde, 3 XP je Sieg; 15 richtige Antworten heben die Klasse seit
+  /// Issue #8 nicht mehr – erst 16 von 20) und einem gelösten Puzzle (1 Stern,
+  /// Issue 5) – jede Zahl aus den Regeln, nichts aus dem Code.
   const FortschrittsAnzeige nachDuellenUndPuzzle = FortschrittsAnzeige(
-    stufe: '2',
+    stufe: '1',
     sterne: 10,
     muenzen: ProgressState.startMuenzen,
     puzzle: 1,
@@ -318,8 +318,9 @@ void main() {
         puzzles: 3,
         mitSchatzUndMarkt: true,
       );
-      // Die Klasse ist beim Sammeln gestiegen (15 Duell-Antworten allein
-      // reichen für den ersten Aufstieg) – nicht mehr der Startwert 1.
+      // Die Klasse ist beim Sammeln gestiegen (15 Duell-Antworten reichen seit
+      // Issue #8 nicht; die 16. richtige – die erste Truhe der Schatzsuche –
+      // löst den Aufstieg aus) – nicht mehr der Startwert 1.
       final stufe = int.parse(liesStufe(tester).substring('Stufe '.length));
       expect(stufe, greaterThanOrEqualTo(2), reason: 'Klasse ist gestiegen');
       final erwartet = FortschrittsAnzeige(
@@ -451,10 +452,13 @@ void main() {
 
       // ---- Neustart: neuer Prozess auf derselben Datei ----------------
       final sitzung2 = await starteAppWieAufDemGeraet(tester, datei);
+      // Der gelöste Markt-Auftrag war die 16. richtige Antwort (15 im Duell
+      // + 1): Seit Issue #8 steigt die Klasse damit auf 2 – und genau dieser
+      // Stand muss den Taskkill überleben.
       await erwarteGanzenFortschritt(
         tester,
         wo: 'Nach dem Taskkill',
-        erwartet: nachDuellenUndPuzzle,
+        erwartet: nachDuellenUndPuzzle.kopie(stufe: '2'),
       );
       await ladeBilder(tester);
       await bildschirmfoto(tester, 'ap37-ap1-taskkill-home-geladen');
