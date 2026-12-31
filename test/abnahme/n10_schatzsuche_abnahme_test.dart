@@ -470,23 +470,31 @@ void main() {
     (tester) async {
       await starteSchatzsuche(tester);
 
-      var richtige = 0;
       var rundenNr = 0;
       var klasse4Runden = 0;
       final klasse4GrosseZahlen = <int>[];
 
-      // Aufstiegs-Heuristik (Entscheid A): 10 richtige Antworten → nächste
-      // Klasse, app-weit über den Fortschritt in lib/progress; die Runde
-      // friert ihre Klasse beim Start ein.
-      int erwarteteKlasse() =>
-          1 +
-          (richtige >= 10 ? 1 : 0) +
-          (richtige >= 20 ? 1 : 0) +
-          (richtige >= 30 ? 1 : 0);
+      // Aufstiegsregel (Issue 8): 16 richtige der letzten 20 Antworten →
+      // nächste Klasse, app-weit über den Fortschritt in lib/progress; die
+      // Runde friert ihre Klasse beim Start ein. Dieses Kind tippt nur richtig,
+      // der Zähler zählt daher die richtigen Antworten seit dem letzten
+      // Aufstieg (das Fenster). 6 Truhen in Klasse 1–2, 7 in Klasse 3, 8 in
+      // Klasse 4: Runde 3 bringt die 16. richtige (Klasse 2 ab Runde 4),
+      // Runde 6 die 32. (Klasse 3 ab Runde 7), Runde 8 die 48. (Klasse 4 ab
+      // Runde 9).
+      var klasse = 1;
+      var richtigeImFenster = 0;
+      void registriereRichtig() {
+        if (++richtigeImFenster >= 16 && klasse < 4) {
+          klasse++;
+          richtigeImFenster = 0;
+        }
+      }
 
-      while (klasse4Runden < 2 && rundenNr < 9) {
+      while (klasse4Runden < 2 && rundenNr < 12) {
         rundenNr++;
-        final klasse = erwarteteKlasse();
+        // Die Klasse, in der diese Runde gestartet ist (eingefroren).
+        final klasseDerRunde = klasse;
         final aufgabenTexte = <String>[];
         final kristallZahlen = <int>[];
         var runde = rundeVon(tester);
@@ -497,7 +505,7 @@ void main() {
             aufgabenTexte.add(zauberspruchVon(tester));
             kristallZahlen.add(anzahlKristalle(tester));
             await tippeRichtigeAntwort(tester);
-            richtige++;
+            registriereRichtig();
             await tester.pump(const Duration(seconds: 6));
             runde = rundeVon(tester);
           } else {
@@ -516,7 +524,7 @@ void main() {
         );
 
         // Sichtbare Beweise je erwarteter Klassenstufe der Geraden.
-        switch (klasse) {
+        switch (klasseDerRunde) {
           case 1:
             for (final text in aufgabenTexte) {
               expect(
@@ -557,7 +565,7 @@ void main() {
               aufgabenTexte.expand(zahlenIn).any((zahl) => zahl > 20),
               isTrue,
               reason:
-                  'Nach $richtige richtigen Antworten in Folge muss die '
+                  'Nach 16 richtigen Antworten in Folge (Issue 8) muss die '
                   'Klasse über lib/progress auf 2 gestiegen sein '
                   '(Zahlenraum 100). Bleiben die Aufgaben bei Zahlenraum 20, '
                   'verliert der über den Navigator aufgepushte Spiel-Screen '
@@ -612,7 +620,8 @@ void main() {
         }
       }
 
-      expect(rundenNr, lessThanOrEqualTo(8));
+      // Mit 16 von 20 (Issue 8) sind es zehn Runden bis zu zwei Klasse-4-Runden.
+      expect(rundenNr, lessThanOrEqualTo(11));
       expect(
         klasse4GrosseZahlen,
         isNotEmpty,

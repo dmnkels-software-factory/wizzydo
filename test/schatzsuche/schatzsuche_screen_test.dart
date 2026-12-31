@@ -149,7 +149,8 @@ void main() {
     expect(controller.xp, 8);
     expect(controller.schatzSticker, 1);
     // Der frische Start beginnt in Klasse 1 (bisherige Startstufe); sechs
-    // richtige Antworten reichen noch nicht zum Aufstieg (erst 8 von 10).
+    // richtige Antworten reichen noch nicht zum Aufstieg (erst 16 von 20,
+    // Issue 8).
     expect(controller.klasse, Lernstand.startStufe);
     expect(runde.ergebnis!.sterne, 3);
   });

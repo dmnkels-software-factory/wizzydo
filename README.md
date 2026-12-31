@@ -41,8 +41,9 @@ es unterhalb der Klassen eine Einstiegsstufe für Vorschulkinder („Zählen und
 Plus bis 10“); die Schwierigkeit lernt
 sich automatisch aus dem Lernfortschritt (Einstiegsstufe, Klasse 1
 Zahlenraum 20 bis Klasse 4 Zahlenraum 1.000.000, Entscheidung A): Ein
-frischer Start beginnt wie bisher in Klasse 1, bei acht von zehn richtigen
-Antworten geht es eine Stufe hoch, nach drei Fehlern in Folge im selben Spiel
+frischer Start beginnt wie bisher in Klasse 1, bei sechzehn von zwanzig
+richtigen Antworten der letzten 20 geht es eine Stufe hoch (seit Issue #8,
+vorher acht von zehn), nach drei Fehlern in Folge im selben Spiel
 eine Stufe zurück (nie unter die Einstiegsstufe); ein abgelaufenes
 Zeitfenster der Schatzsuche zählt nicht als Fehler und seit Issue #2 auch
 nicht als Versuch für die Sterne – Nachdenken kostet keine Sterne, der
@@ -546,7 +547,7 @@ lib/mathe/                     Gemeinsamer Mathe-Aufgabengenerator aller drei Ma
                                Obergrenze `marktObergrenzeKlasse4 = 2000` für `geldSumme` und höchstens
                                6 Waren bei `vielfache` in Klasse 4),
                                lernstand.dart (Stufen Einstiegsstufe 0 und Klasse 1–4, Aufstieg
-                               ≥ 8/10, seit AP5 Abstieg nach drei Fehlern in Folge im selben Spiel
+                               ≥ 16/20 seit Issue #8 – vorher ≥ 8/10 –, seit AP5 Abstieg nach drei Fehlern in Folge im selben Spiel
                                über `erfasse(richtig, spiel: MatheSpiel.…)`; seit AP5b der
                                Rechen-Start `RechenStart` vorschule/grundschule mit
                                `rechenStart` (Zeiger der Eltern-Auswahl) und `fuerRechenStart`;
@@ -1389,6 +1390,80 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP1 – Aufstieg erst nach 16 von 20** (31.12.2026, Issue #8
+  „Schwierigkeit springt schnell (bis ‚62 − 35') …“): Kinder steigen im
+  gemeinsamen Lernstand von Schatzsuche, Mathe-Markt und Rechen-Duell erst
+  nach 16 richtigen Antworten der letzten 20 in die nächste Stufe auf –
+  vorher nach 8 von 10, weshalb im Duell schon nach wenigen richtigen
+  Aufgaben wie „62 − 35“ kamen. Umsetzung in `lib/mathe/lernstand.dart`:
+  `fensterLaenge = 20`, `aufstiegsSchwelle = 16`; `erfasse` steigt auf,
+  sobald 16 richtige Antworten im Fenster stehen – auch wenn es noch keine
+  20 Einträge hat (15 richtige in Folge, und damit auch 8 von 10 nach alter
+  Regel, steigen nicht; die 16. richtige löst den Aufstieg aus; im vollen
+  Fenster steigen 16 von 20 auf, 15 von 20 nicht) – und leert das Fenster
+  wie bisher. Die Abstiegsregel ist unverändert (drei Fehler in Folge im
+  selben Spiel, `abstiegsSchwelle = 3`, eine Stufe hinunter, Fenster leer,
+  Zähler 0). Keine neuen Pakete, kein Schema-Wechsel: Das Fenster wird
+  weiter als `1`/`0`-Folge gespeichert, `DriftProgressStore.dekodiereFenster`
+  klemmt auf `Lernstand.fensterLaenge` (jetzt 20). Tests der Entwicklung:
+  `test/mathe/lernstand_test.dart` mit der
+  neuen Gruppe „Aufstieg erst nach 16 von 20 (Issue 8, AP1)“ (11 Tests:
+  Konstanten 20/16/3; 15 richtige in Folge steigen nicht, auch 10 von 10
+  nach alter Regel nicht; die 16. richtige steigt auf; volles Fenster mit
+  16 richtigen und 4 falschen steigt auf, 15/5 nicht; Fenster gleitet nach
+  20 Antworten; Gleiten macht den Aufstieg frei; nach einem Aufstieg sind
+  wieder 16 nötig; Abstieg im vollen 20er-Fenster nach der bisherigen
+  Schwelle; Maximum Klasse 4; der bestehende Abstieg-Test „Vier Fehler in
+  Folge steigen nie, sondern steigen ab“ unverändert), dazu die
+  bestehenden Aufstiegs-Tests auf
+  16/20 umgestellt (aus der Einstiegsstufe, Fenster gleitet und leert sich,
+  nach dem Abstieg wieder auf). Angepasst, nicht abgeschwächt:
+  `test/progress/fortschritt_helfer.dart` (`sammleMatheBelohnungen`: zwei
+  falsche, dann 16 richtige → Klasse 2), `test/progress/
+  progress_persistence_app_test.dart` und
+  `test/progress/drift_progress_store_test.dart` (Aufstieg mit 16 richtigen;
+  Fenster-Dekodierung klemmt auf 20),
+  `test/progress/progress_state_uebergaenge_test.dart` (Aufstieg mit der
+  16. richtigen, kein Aufstieg bei 6 von 20), `test/progress/rechen_start_test.dart`,
+  `test/schatzsuche/runde_test.dart` (10 richtige steigen nicht mehr, 16
+  schon), `test/schatzsuche/schatzsuche_screen_test.dart` (Kommentar).
+  `flutter analyze` ohne Befunde; `flutter test` komplett am Dateistand:
+  1873 bestanden, 2 übersprungen, 0 fehlgeschlagen. Abnahmetests der Rolle
+  Test: neu `test/abnahme/issue8_ap1_aufstieg_abnahme_test.dart` (4 Tests
+  durch die echte App-Wurzel bei 800x1280, fester Startwert, Zeit fake):
+  AP1-0 prüft die Konstanten 20/16/3; AP1-1 spielt drei gewonnene Duelle
+  (15 richtige in Folge, auch 10 von 10 nach alter Regel) – Home zeigt nach
+  jedem Duell „Stufe 1“, das vierte Duell rechnet weiter im Zahlenraum 20,
+  seine erste richtige Antwort (die 16.) → „Stufe 2“, das fünfte Duell
+  rechnet im Zahlenraum 100, nach fünf weiteren richtigen bleibt „Stufe 2“;
+  AP1-2 füllt das Fenster in der Schatzsuche (12 richtig, 5 falsch, dann
+  drei Truhen: 15 von 20 → „Stufe 1“; die 21. Antwort richtig lässt die
+  älteste falsche heraus, 16 von 20 → „Stufe 2“); AP1-3 spielt den Abstieg
+  im 20er-Fenster (Kind in „Stufe 3“ mit 19 Antworten vorbelegt: drei
+  falsche Tipps im Duell → „Stufe 2“, Fenster leer, Zähler 0; zwei weitere
+  falsche → „Stufe 2“; erst der dritte neue → „Stufe 1“). Sieben
+  Bildschirmfotos `build/abnahme-bilder/issue8-ap1-*.png` (je 800x1280:
+  Home „Stufe 1“ nach 15 richtigen, viertes Duell im Zahlenraum 20, Home
+  „Stufe 2“ nach der 16. richtigen, fünftes Duell im Zahlenraum 100, Home
+  „Stufe 1“ bei 15 von 20, Home „Stufe 2“ bei 16 von 20, Home „Stufe 2“
+  nach dem Abstieg). Angepasst, nicht abgeschwächt (Rolle Test):
+  `ap37_ap1_fortschritt_persistenz_abnahme_test.dart` (nach drei Duellen
+  und einem Puzzle „Stufe 1“; im Taskkill-Test ist der gelöste Markt-Auftrag
+  die 16. richtige → „Stufe 2“ überlebt den Neustart);
+  `ap37_ap5_lernstand_abnahme_test.dart` (AP5-12e: drei Schatzsuche-Runden,
+  „Stufe 1“ erst mit der 16. richtigen; AP5-13e: „Stufe 2“ erst nach der
+  dritten Runde, die drei abgelaufenen Zeitfenster zählen weiter nicht als
+  Fehler); `ap37_ap9_markt_klasse4_abnahme_test.dart` (AP9-22b legt 15
+  richtige Antworten in Klasse 3 vor, die erste richtige der Marktrunde ist
+  die 16. → Klasse 4); `n10_schatzsuche_abnahme_test.dart` (N10-3 leitet
+  die Klasse je Runde aus der Fensterregel ab, zehn Runden bis zwei
+  Klasse-4-Runden); `n11_markt_abnahme_test.dart` (N11-2 Fensterregel, neun
+  Runden bis zwei Klasse-3-Runden); `n12_duell_abnahme_test.dart` (N12-2
+  14 Duelle, Klasse 4 ab Duell 11); `progress_uebergaenge_abnahme_test.dart`
+  („Klasse wählen (Aufstieg)“ legt 15 richtige vor, „Liga-Aufstieg“ erwartet
+  nach zehn richtigen Klasse 3 und zehn richtige im Fenster);
+  `puzzle_fortschrittserhalt_abnahme_test.dart` (AP1-2 erwartet nach 26
+  richtigen Klasse 2 statt 3, Erhalt über das Puzzle unverändert).
 - **AP1 – Vergleich: erst Stapel wählen, dann die Zahl** (30.12.2026, Issue #7
   „Mathe-Markt Vergleich: zwei Fragen, aber nur Antworten für eine“): Der
   Vergleichs-Auftrag des Mathe-Markts ist zweistufig. Schritt 1 zeigt in

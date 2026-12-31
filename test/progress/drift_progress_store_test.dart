@@ -201,18 +201,19 @@ void main() {
       expect(await store.laden(), equals(vollerStand));
     });
 
-    test('Fenster-Kodierung und -Dekodierung klemmt auf höchstens 10 Einträge',
-        () {
+    test('Fenster-Kodierung und -Dekodierung klemmt auf höchstens 20 Einträge '
+        '(Lernstand.fensterLaenge, Issue 8)', () {
       const fenster = <bool>[true, false, true, true, false];
       final kodiert = DriftProgressStore.kodiereFenster(fenster);
       expect(kodiert, '10110');
       expect(DriftProgressStore.dekodiereFenster(kodiert), equals(fenster));
       expect(DriftProgressStore.dekodiereFenster(''), isEmpty);
+      expect(Lernstand.fensterLaenge, 20);
 
-      // Überlange Zeichenfolge behält nur die letzten 10 Einträge.
+      // Überlange Zeichenfolge behält nur die letzten 20 Einträge.
       expect(
-        DriftProgressStore.dekodiereFenster('000001111111111'),
-        equals(List<bool>.filled(10, true)),
+        DriftProgressStore.dekodiereFenster('00000111111111111111111111'),
+        equals(List<bool>.filled(20, true)),
       );
     });
   });
@@ -403,8 +404,13 @@ void main() {
       for (var i = 0; i < 3; i++) {
         c1.onDuellRundeAbgeschlossen(sieg: true);
       }
-      for (var i = 0; i < 10; i++) {
-        c1.erfasseMatheAntwort(i < 8);
+      // Issue 8: Erst zwei falsche (drei in Folge wären ein Abstieg), dann
+      // 16 richtige – ein Aufstieg.
+      for (var i = 0; i < Lernstand.abstiegsSchwelle - 1; i++) {
+        c1.erfasseMatheAntwort(false);
+      }
+      for (var i = 0; i < Lernstand.aufstiegsSchwelle; i++) {
+        c1.erfasseMatheAntwort(true);
       }
       await c1.ausstehendeSpeicherungen;
       final erwartet = c1.state;
@@ -419,8 +425,8 @@ void main() {
       expect(c2.marktSticker, 1);
       expect(c2.duellLiga, 1);
       expect(c2.duellUrkunden, 1);
-      // Acht von zehn richtigen: ein Aufstieg – aus der bisherigen
-      // Startstufe Klasse 1 in Klasse 2 (AP5 lässt den Aufstieg unverändert).
+      // 16 von 20 richtigen (Issue 8): ein Aufstieg – aus der bisherigen
+      // Startstufe Klasse 1 in Klasse 2.
       expect(c2.klasse, Lernstand.startStufe + 1);
     });
 

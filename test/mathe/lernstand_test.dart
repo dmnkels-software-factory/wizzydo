@@ -3,8 +3,9 @@ import 'package:lernolino/mathe/lernstand.dart';
 
 /// Tests der Aufstiegsheuristik (N10-3, Entscheidung A) und der seit AP5
 /// (Issue 37) faireren Stufenlogik: Einstiegsstufe für Vorschulkinder,
-/// Aufstieg bei ≥ 8 von 10 richtigen Antworten, Abstieg nach drei Fehlern in
-/// Folge im selben Spiel, Maximum 4, nie unter die Einstiegsstufe.
+/// Aufstieg bei ≥ 16 von 20 richtigen Antworten (Issue 8, AP1 – vorher
+/// 8 von 10), Abstieg nach drei Fehlern in Folge im selben Spiel, Maximum 4,
+/// nie unter die Einstiegsstufe.
 void main() {
   group('Start und Einstiegsstufe (AP5)', () {
     test('Frischer Stand beginnt in Klasse 1 (bisherige Startstufe)', () {
@@ -31,99 +32,197 @@ void main() {
       expect(Lernstand.abstiegsSchwelle, 3);
     });
 
-    test('Auch aus der Einstiegsstufe steigt der Stand bei 8 von 10 auf 1',
+    test('Auch aus der Einstiegsstufe steigt der Stand bei 16 von 20 auf 1',
         () {
       var stand = const Lernstand(klasse: Lernstand.einstiegsStufe);
-      for (var i = 0; i < 9; i++) {
+      for (var i = 0; i < 15; i++) {
         stand = stand.erfasse(true);
       }
       expect(stand.klasse, Lernstand.einstiegsStufe,
-          reason: 'Erst mit der 10. Antwort bewerten');
+          reason: 'Erst mit der 16. richtigen Antwort wird aufgestiegen');
       stand = stand.erfasse(true);
-      expect(stand.klasse, 1, reason: '10/10 → Aufstieg in Klasse 1');
+      expect(stand.klasse, 1, reason: '16 richtige → Aufstieg in Klasse 1');
       expect(stand.fenster, isEmpty);
     });
   });
 
-  group('Aufstieg (Entscheid A) – unverändert ab Klasse 1', () {
-    test('Weniger als 8 von 10 richtige: kein Aufstieg', () {
-      var stand = const Lernstand(klasse: 1);
-      // 7 richtige, 3 falsche – unter der Schwelle; höchstens zwei Fehler in
-      // Folge, damit auch der Abstieg (AP5) nicht greift.
-      final antworten = <bool>[
-        true, true, true, true, true, false, false, true, true, false,
-      ];
-      for (final richtig in antworten) {
-        stand = stand.erfasse(richtig);
-      }
-      expect(stand.klasse, 1, reason: '7/10 ist kein stabiler Erfolg');
-      expect(stand.fenster.length, 10, reason: 'Fenster gleitet mit');
+  group('Aufstieg erst nach 16 von 20 (Issue 8, AP1)', () {
+    test('Konstanten: Fenster 20, Aufstieg 16, Abstieg 3 (unverändert)', () {
+      expect(Lernstand.fensterLaenge, 20);
+      expect(Lernstand.aufstiegsSchwelle, 16);
+      expect(Lernstand.abstiegsSchwelle, 3,
+          reason: 'Die Abstiegsregel ist von Issue 8 nicht berührt');
     });
 
-    test('≥ 8 von 10 richtige: Aufstieg um 1, Fenster geleert', () {
+    test('15 richtige in Folge steigen nicht auf – 8 von 10 nach alter Regel '
+        'ebenfalls nicht', () {
       var stand = const Lernstand(klasse: 1);
-      final antworten = <bool>[
-        true, true, true, true, true, true, true, true, false, true,
-      ];
-      for (final richtig in antworten) {
-        stand = stand.erfasse(richtig);
-      }
-      expect(stand.klasse, 2, reason: '9/10 → Aufstieg auf Klasse 2');
-      expect(stand.fenster, isEmpty, reason: 'Fenster wird geleert');
-    });
-
-    test('Aufstieg direkt nach der 10. Antwort, nicht früher', () {
-      var stand = const Lernstand(klasse: 1);
-      for (var i = 0; i < 9; i++) {
+      for (var i = 0; i < 10; i++) {
         stand = stand.erfasse(true);
       }
-      expect(stand.klasse, 1, reason: 'Erst mit der 10. Antwort bewerten');
+      expect(stand.klasse, 1,
+          reason: '10 von 10 richtige: nach der alten Regel (8 von 10) wäre '
+              'schon aufgestiegen worden');
+      expect(stand.fenster.length, 10, reason: 'Das Fenster gleitet mit');
+      for (var i = 0; i < 5; i++) {
+        stand = stand.erfasse(true);
+      }
+      expect(stand.klasse, 1, reason: '15 richtige in Folge: kein Aufstieg');
+      expect(stand.richtigeImFenster, 15);
+      expect(stand.fenster.length, 15);
+    });
+
+    test('Die 16. richtige in Folge löst den Aufstieg aus', () {
+      var stand = const Lernstand(klasse: 1);
+      for (var i = 0; i < 16; i++) {
+        stand = stand.erfasse(true);
+      }
+      expect(stand.klasse, 2, reason: '16 richtige der letzten 20 → Aufstieg');
+      expect(stand.fenster, isEmpty, reason: 'Nach dem Aufstieg ist das '
+          'Fenster leer');
+      expect(stand.fehlerInFolge, 0);
+    });
+
+    test('Volles Fenster mit 16 richtigen und 4 falschen steigt auf', () {
+      var stand = const Lernstand(klasse: 1);
+      // Falsch und richtig im Wechsel (nie drei Fehler in Folge – der
+      // Abstieg bleibt unberührt), dann 12 richtige: Die 20. Antwort ist
+      // die 16. richtige → 16 von 20 im vollen Fenster.
+      final antworten = <bool>[
+        false, true, false, true, false, true, false, true,
+        true, true, true, true, true, true, true, true, true, true, true, true,
+      ];
+      for (var i = 0; i < antworten.length - 1; i++) {
+        stand = stand.erfasse(antworten[i]);
+        expect(stand.klasse, 1, reason: 'Nach ${i + 1} Antworten noch nicht');
+      }
+      expect(stand.fenster.length, 19);
+      expect(stand.richtigeImFenster, 15);
+      stand = stand.erfasse(antworten.last);
+      expect(stand.klasse, 2, reason: '16 von 20 richtig → Aufstieg');
+      expect(stand.fenster, isEmpty);
+    });
+
+    test('Weniger als 16 von 20 richtige: kein Aufstieg', () {
+      var stand = const Lernstand(klasse: 1);
+      // 15 richtige, 5 falsche – unter der Schwelle; höchstens zwei Fehler in
+      // Folge, damit auch der Abstieg (AP5) nicht greift.
+      final antworten = <bool>[
+        true, true, false, false, true, true, false, false,
+        true, true, true, true, true, true, true, true, true, true, true, false,
+      ];
+      for (final richtig in antworten) {
+        stand = stand.erfasse(richtig);
+      }
+      expect(stand.klasse, 1, reason: '15/20 ist kein stabiler Erfolg');
+      expect(stand.fenster.length, 20, reason: 'Fenster gleitet mit');
+      expect(stand.richtigeImFenster, 15);
+    });
+
+    test('Fenster gleitet nach 20 Antworten: älteste Antwort fällt heraus, '
+        'die Länge bleibt 20', () {
+      var stand = const Lernstand(klasse: 1);
+      // Sechs richtige, dann falsch/richtig im Wechsel: In keinem 20er-Fenster
+      // stehen 16 richtige – die Klasse bleibt.
+      for (var i = 0; i < 6; i++) {
+        stand = stand.erfasse(true);
+      }
+      for (var i = 0; i < 20; i++) {
+        stand = stand.erfasse(i.isOdd);
+      }
+      expect(stand.fenster.length, 20);
+      expect(stand.fenster.first, isFalse,
+          reason: 'Die sechs richtigen Antworten vom Anfang sind '
+              'herausgefallen');
+      expect(stand.richtigeImFenster, 10);
+      expect(stand.klasse, 1);
+    });
+
+    test('Fenster gleitet: älteste Antwort fällt heraus und macht den '
+        'Aufstieg frei', () {
+      var stand = const Lernstand(klasse: 1);
+      // 20 Antworten, 15 richtige, 5 falsche; älteste Antwort falsch,
+      // nie drei Fehler in Folge.
+      final antworten = <bool>[
+        false, true, true, false, true, true, false, true, true, false,
+        true, true, true, true, true, true, true, true, true, false,
+      ];
+      for (final richtig in antworten) {
+        stand = stand.erfasse(richtig);
+      }
+      expect(stand.richtigeImFenster, 15);
+      expect(stand.fenster.length, 20);
+      expect(stand.klasse, 1);
+      // Die 21. Antwort ist richtig: Die älteste (falsch) fällt heraus, das
+      // Fenster hält 20 Einträge mit 16 richtigen → Aufstieg.
       stand = stand.erfasse(true);
-      expect(stand.klasse, 2, reason: '10/10 → Aufstieg');
+      expect(stand.klasse, 2, reason: '16 von 20 → Aufstieg');
+      expect(stand.fenster, isEmpty,
+          reason: 'Nach dem Aufstieg wird das Fenster geleert');
+      // Danach gleitet das Fenster wieder: die alten Antworten zählen nicht
+      // mehr (15 richtige vor dem Aufstieg tragen nichts nach).
+      stand = stand.erfasse(false);
+      stand = stand.erfasse(false);
+      expect(stand.richtigeImFenster, 0);
+      expect(stand.klasse, 2);
+    });
+
+    test('Nach einem Aufstieg braucht der nächste wieder 16 richtige', () {
+      var stand = const Lernstand(klasse: 1);
+      for (var i = 0; i < 16; i++) {
+        stand = stand.erfasse(true);
+      }
+      expect(stand.klasse, 2);
+      for (var i = 0; i < 15; i++) {
+        stand = stand.erfasse(true);
+      }
+      expect(stand.klasse, 2, reason: 'Das Fenster wurde geleert: 15 richtige '
+          'nach dem Aufstieg steigen nicht erneut');
+      stand = stand.erfasse(true);
+      expect(stand.klasse, 3, reason: 'Die 16. richtige → nächster Aufstieg');
+    });
+
+    test('Abstieg unverändert: im vollen 20er-Fenster senken drei Fehler in '
+        'Folge die Klasse um genau eine Stufe', () {
+      // Ein volles Fenster mit 12 richtigen und 8 falschen (nie drei in
+      // Folge) – unter der Aufstiegsschwelle.
+      var stand = const Lernstand(
+        klasse: 3,
+        fenster: <bool>[
+          true, false, false, true, true, false, true, false, true, true,
+          false, true, true, false, true, false, true, true, false, false,
+        ],
+      );
+      expect(stand.fenster.length, 20);
+      stand = stand.erfasse(false, spiel: MatheSpiel.duell);
+      stand = stand.erfasse(false, spiel: MatheSpiel.duell);
+      expect(stand.klasse, 3, reason: 'Zwei Fehler in Folge senken nichts');
+      expect(stand.fehlerInFolge, 2);
+      expect(stand.fenster.length, 20, reason: 'Das Fenster bleibt bei 20');
+      stand = stand.erfasse(false, spiel: MatheSpiel.duell);
+      expect(stand.klasse, 2, reason: 'Dritte falsche Antwort in Folge → '
+          'Abstieg um 1 (bisherige Schwelle)');
+      expect(stand.fehlerInFolge, 0);
+      expect(stand.fenster, isEmpty);
     });
 
     test('Maximum Klasse 4 wird nicht überschritten', () {
       var stand = const Lernstand(klasse: 1);
       // Drei Aufstiege: 1 → 2 → 3 → 4.
       for (var aufstieg = 0; aufstieg < 3; aufstieg++) {
-        for (var i = 0; i < 10; i++) {
+        for (var i = 0; i < Lernstand.aufstiegsSchwelle; i++) {
           stand = stand.erfasse(true);
         }
         expect(stand.klasse, aufstieg + 2);
       }
       expect(stand.klasse, 4);
       expect(stand.istAmMaximum, isTrue);
-      // Weitere 10 richtige ändern nichts mehr.
-      for (var i = 0; i < 10; i++) {
+      // Weitere 20 richtige ändern nichts mehr.
+      for (var i = 0; i < Lernstand.fensterLaenge; i++) {
         stand = stand.erfasse(true);
       }
       expect(stand.klasse, 4);
-    });
-
-    test('Fenster gleitet: älteste Antwort fällt heraus', () {
-      var stand = const Lernstand(klasse: 1);
-      // 6 richtige, dann falsch/richtig/falsch: 9 Antworten, 7 richtige im
-      // Fenster – noch keine Bewertung (erst mit der 10. Antwort).
-      for (var i = 0; i < 6; i++) {
-        stand = stand.erfasse(true);
-      }
-      for (final richtig in <bool>[false, true, false]) {
-        stand = stand.erfasse(richtig);
-      }
-      expect(stand.richtigeImFenster, 7);
-      expect(stand.fenster.length, 9);
-      expect(stand.klasse, 1);
-      // Die 10. Antwort: [t,t,t,t,t,t,f,t,f,t] → 8 von 10 richtig → Aufstieg.
-      stand = stand.erfasse(true);
-      expect(stand.klasse, 2, reason: '8/10 → Aufstieg');
-      expect(stand.fenster, isEmpty,
-          reason: 'Nach dem Aufstieg wird das Fenster geleert');
-      // Danach gleitet das Fenster wieder: die alten Antworten zählen nicht
-      // mehr (7 richtige vor dem Aufstieg tragen nichts nach).
-      stand = stand.erfasse(false);
-      stand = stand.erfasse(false);
-      expect(stand.richtigeImFenster, 0);
-      expect(stand.klasse, 2);
+      expect(stand.fenster.length, 20);
     });
 
     test('Vier Fehler in Folge steigen nie, sondern steigen ab', () {
@@ -221,7 +320,13 @@ void main() {
       for (var i = 0; i < 10; i++) {
         stand = stand.erfasse(true);
       }
-      expect(stand.klasse, 2, reason: '8 von 10 richtig → zurück in Klasse 2');
+      expect(stand.klasse, 1, reason: '10 richtige reichen seit Issue 8 nicht '
+          'mehr (früher 8 von 10)');
+      for (var i = 0; i < Lernstand.aufstiegsSchwelle - 10; i++) {
+        stand = stand.erfasse(true);
+      }
+      expect(stand.klasse, 2,
+          reason: '16 von 20 richtig → zurück in Klasse 2');
     });
   });
 

@@ -73,15 +73,14 @@ void main() {
     for (var i = 0; i < DuellLiga.siegeBisAufstieg; i++) {
       scopeController.onDuellRundeAbgeschlossen(sieg: true);
     }
+    // Issue 8: Der Aufstieg braucht 16 richtige Antworten (von höchstens 20
+    // im Fenster). Zuerst zwei falsche (drei in Folge wären ein Abstieg,
+    // AP5), dann 16 richtige – aus der Startstufe Klasse 1 in Klasse 2.
+    for (var i = 0; i < Lernstand.abstiegsSchwelle - 1; i++) {
+      scopeController.erfasseMatheAntwort(false);
+    }
     for (var i = 0; i < Lernstand.aufstiegsSchwelle; i++) {
       scopeController.erfasseMatheAntwort(true);
-    }
-    for (
-      var i = 0;
-      i < Lernstand.fensterLaenge - Lernstand.aufstiegsSchwelle;
-      i++
-    ) {
-      scopeController.erfasseMatheAntwort(false);
     }
     await tester.pump();
     await scopeController.ausstehendeSpeicherungen;
@@ -114,7 +113,7 @@ void main() {
     expect(geladen.marktSticker, 1);
     expect(geladen.duellLiga, 1);
     expect(geladen.duellUrkunden, 1);
-    // Acht von zehn richtigen: ein Aufstieg – aus der bisherigen
+    // 16 von 20 richtigen (Issue 8): ein Aufstieg – aus der bisherigen
     // Startstufe Klasse 1 in Klasse 2.
     expect(geladen.klasse, Lernstand.startStufe + 1);
     expect(find.text('Stufe 2'), findsOneWidget);

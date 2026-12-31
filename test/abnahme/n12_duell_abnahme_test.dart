@@ -606,10 +606,13 @@ void main() {
       );
 
       // ---- Schwierigkeitsgerade über den gemeinsamen Generator -------------
-      // Aufstiegs-Heuristik (Entscheid A): 10 richtige Antworten → nächste
-      // Klasse, app-weit über lib/progress; das Duell friert seine Klasse beim
-      // Start ein. 5 richtige je Duell ⇒ Duell 3 startet mit Klasse 2 (10
-      // richtige zuvor), Duell 5 mit Klasse 3, Duell 7 mit Klasse 4.
+      // Aufstiegsregel (Issue 8): 16 richtige der letzten 20 Antworten →
+      // nächste Klasse, app-weit über lib/progress; das Duell friert seine
+      // Klasse beim Start ein. Dieses Kind beantwortet jede Frage richtig,
+      // der Zähler zählt daher die richtigen Antworten seit dem letzten
+      // Aufstieg (das Fenster). 5 richtige je Duell ⇒ Duell 4 bringt die 16.
+      // richtige (Klasse 2 ab Duell 5), Duell 7 die 32. (Klasse 3 ab Duell 8),
+      // Duell 10 die 48. (Klasse 4 ab Duell 11).
       final spruecheJeKlasse = <int, List<String>>{};
       final zahlenJeKlasse = <int, List<int>>{};
       final blasenJeKlasse = <int, Set<int>>{};
@@ -625,25 +628,34 @@ void main() {
         blasenJeKlasse.putIfAbsent(klasse, () => <int>{}).add(blasen);
       }
 
+      var klasse = 1;
+      var richtigeImFenster = 0;
+      void registriereRichtig() {
+        if (++richtigeImFenster >= 16 && klasse < 4) {
+          klasse++;
+          richtigeImFenster = 0;
+        }
+      }
+
       erfasse(
         1,
         letzterSpruchDuell1,
         letzteBlasenDuell1,
       ); // Duell 1 ist Klasse 1
-      int erwarteteKlasse(int duellNr) =>
-          1 +
-          (5 * (duellNr - 1) >= 10 ? 1 : 0) +
-          (5 * (duellNr - 1) >= 20 ? 1 : 0) +
-          (5 * (duellNr - 1) >= 30 ? 1 : 0);
+      for (var i = 0; i < 5; i++) {
+        registriereRichtig();
+      } // Duell 1: 5 richtige
 
-      // Duell 1 ist gespielt; Duells 2–12 folgen (Duells 5+ laufen auf
-      // Klasse 3/4 – 40 Aufgaben der oberen Geraden).
-      for (var duellNr = 2; duellNr <= 12; duellNr++) {
+      // Duell 1 ist gespielt; Duells 2–14 folgen (Duells 8+ laufen auf
+      // Klasse 3/4 – 35 Aufgaben der oberen Geraden, davon 20 in Klasse 4).
+      for (var duellNr = 2; duellNr <= 14; duellNr++) {
         await nochmal(tester);
-        final klasse = erwarteteKlasse(duellNr);
+        // Die Klasse, in der dieses Duell gestartet ist (eingefroren).
+        final klasseDerRunde = klasse;
         for (var aufgabe = 0; aufgabe < 5; aufgabe++) {
-          erfasse(klasse, spruchVon(tester), anzahlBlasen(tester));
+          erfasse(klasseDerRunde, spruchVon(tester), anzahlBlasen(tester));
           await loeseFrage(tester);
+          registriereRichtig();
         }
         await tester.pump(const Duration(milliseconds: 200));
         expect(
@@ -653,7 +665,7 @@ void main() {
         );
       }
 
-      // Klasse 1/2 (Duell 1–4): nur +/−, Zahlenräume 20/100, 3 Blasen.
+      // Klasse 1/2 (Duell 1–7): nur +/−, Zahlenräume 20/100, 3 Blasen.
       for (final klasse in [1, 2]) {
         final raum = klasse == 1 ? 20 : 100;
         expect(
@@ -677,7 +689,7 @@ void main() {
         );
       }
 
-      // Klassen 3/4 (Duell 5+): 4 Blasen, Malnehmen, Teilen und Sachaufgaben
+      // Klassen 3/4 (Duell 8+): 4 Blasen, Malnehmen, Teilen und Sachaufgaben
       // kommen vor, Zahlen wachsen bis in den Raum 1.000.000.
       final obereSprueche = [...?spruecheJeKlasse[3], ...?spruecheJeKlasse[4]];
       expect(obereSprueche, isNotEmpty);

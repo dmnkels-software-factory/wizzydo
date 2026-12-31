@@ -25,9 +25,11 @@ enum RechenStart { vorschule, grundschule }
 /// Abstieg oder – für Vorschulkinder von Anfang an – über die Wahl
 /// „Vorschule“ im Eltern-Bereich ([RechenStart], [fuerRechenStart]).
 ///
-/// **Aufstieg:** Die Klasse steigt, sobald mindestens 8 der letzten 10
-/// Antworten richtig waren (Aufstiegsheuristik des Entwurfs, Abschnitt 3);
-/// danach wird das Beobachtungsfenster geleert.
+/// **Aufstieg (Issue 8):** Die Klasse steigt, sobald mindestens 16 der
+/// letzten 20 Antworten richtig waren – früher als nach 20 Antworten genau
+/// dann, wenn schon 16 richtige im Fenster stehen („16 richtige der letzten
+/// 20“); danach wird das Beobachtungsfenster geleert. Vorher waren es 8 von
+/// 10 (Aufstiegsheuristik des Entwurfs, Abschnitt 3).
 ///
 /// **Abstieg (AP5, Issue 37):** Drei Fehler in Folge im selben Spiel senken
 /// den Stand um genau eine Stufe – nie unter die Einstiegsstufe; der
@@ -45,9 +47,9 @@ enum RechenStart { vorschule, grundschule }
 /// neuen Stand zurück, nichts wird verändert.
 @immutable
 class Lernstand {
-  /// [fenster] wird von [erfasse] selbst auf 10 Einträge begrenzt (gleitend),
-  /// daher braucht der Konstruktor keinen Längen-Assert (der in const
-  /// Kontexten nicht auswertbar wäre).
+  /// [fenster] wird von [erfasse] selbst auf [fensterLaenge] Einträge
+  /// begrenzt (gleitend), daher braucht der Konstruktor keinen Längen-Assert
+  /// (der in const Kontexten nicht auswertbar wäre).
   const Lernstand({
     this.klasse = startStufe,
     this.fenster = const <bool>[],
@@ -77,11 +79,12 @@ class Lernstand {
   /// Maximale Klassenstufe der Geraden (Klasse 4: Zahlenraum 1.000.000).
   static const int maxKlasse = 4;
 
-  /// Antworten pro Beobachtungsfenster.
-  static const int fensterLaenge = 10;
+  /// Antworten pro Beobachtungsfenster (Issue 8: vorher 10).
+  static const int fensterLaenge = 20;
 
-  /// Richtige Antworten im Fenster, die zum Aufstieg führen.
-  static const int aufstiegsSchwelle = 8;
+  /// Richtige Antworten im Fenster, die zum Aufstieg führen (Issue 8:
+  /// 16 der letzten 20 – vorher 8 von 10).
+  static const int aufstiegsSchwelle = 16;
 
   /// Fehler in Folge im selben Spiel, die zum Abstieg führen (AP5).
   static const int abstiegsSchwelle = 3;
@@ -93,7 +96,7 @@ class Lernstand {
   /// 1..4. Standard ist [startStufe] (Klasse 1), die bisherige Startstufe.
   final int klasse;
 
-  /// Die letzten (höchstens 10) Antworten: `true` = richtig.
+  /// Die letzten (höchstens [fensterLaenge]) Antworten: `true` = richtig.
   final List<bool> fenster;
 
   /// Fehler in Folge im selben Spiel (Sitzungszustand, AP5): 0, 1 oder 2 –
@@ -131,10 +134,12 @@ class Lernstand {
   /// Registriert eine Antwort (Entscheid A: Anstieg bei stabilen Erfolgen;
   /// AP5: Abstieg nach drei Fehlern in Folge im selben Spiel).
   ///
-  /// **Richtig:** Bei ≥ 8 von 10 richtigen Antworten steigt die Klasse um 1
-  /// (maximal 4) und das Fenster wird geleert – das Kind beginnt in der neuen
-  /// Klasse mit einem sauberen Blatt. Sonst gleitet das Fenster mit (älteste
-  /// Antwort fällt heraus). Der Fehlerzähler steht danach auf 0.
+  /// **Richtig:** Stehen danach ≥ [aufstiegsSchwelle] richtige Antworten im
+  /// Fenster (16 der letzten [fensterLaenge], auch wenn das Fenster noch
+  /// keine 20 Einträge hat), steigt die Klasse um 1 (maximal 4) und das
+  /// Fenster wird geleert – das Kind beginnt in der neuen Klasse mit einem
+  /// sauberen Blatt. Sonst gleitet das Fenster mit (älteste Antwort fällt
+  /// heraus). Der Fehlerzähler steht danach auf 0.
   ///
   /// **Falsch:** Der Fehlerzähler steigt um 1. Beim dritten Fehler in Folge
   /// sinkt die Klasse um 1 (nie unter die Einstiegsstufe), das Fenster wird
@@ -160,10 +165,11 @@ class Lernstand {
     } else {
       fehler = 0;
     }
-    // Aufstieg wie bisher: Erst mit dem vollen Fenster wird bewertet
-    // (10 Antworten), auch wenn die zehnte selbst falsch war.
-    if (fensterNeu.length >= fensterLaenge &&
-        !istAmMaximum &&
+    // Aufstieg (Issue 8): Sobald 16 richtige Antworten im Fenster stehen –
+    // auch wenn es noch keine 20 Einträge hat, „16 richtige der letzten 20“.
+    // Die 16. richtige Antwort löst den Aufstieg also direkt aus, die 15.
+    // noch nicht.
+    if (!istAmMaximum &&
         fensterNeu.where((eintrag) => eintrag).length >= aufstiegsSchwelle) {
       return copyWith(
         klasse: math.min(maxKlasse, klasse + 1),

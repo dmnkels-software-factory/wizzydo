@@ -832,7 +832,6 @@ void main() {
     (tester) async {
       await starteMarkt(tester);
 
-      var richtige = 0;
       final klasse1Zahlen = <int>[];
       var klasse1HatKunde = false;
       var klasse1HatWechselgeld = false;
@@ -843,22 +842,36 @@ void main() {
       var klasse3GrossePreise = <int>[];
       var klasse3Scheine = false;
 
-      // Aufstiegs-Heuristik (Entscheid A): 10 richtige Antworten → nächste
-      // Klasse, app-weit über den Fortschritt in lib/progress; die Runde
-      // friert ihre Klasse beim Start ein. 5 Aufträge je Runde ⇒ Runde 5
-      // startet mit Klasse 3 (20 richtige zuvor).
-      int erwarteteKlasse() =>
-          1 + (richtige >= 10 ? 1 : 0) + (richtige >= 20 ? 1 : 0);
+      // Aufstiegsregel (Issue 8): 16 richtige der letzten 20 Antworten →
+      // nächste Klasse, app-weit über den Fortschritt in lib/progress; die
+      // Runde friert ihre Klasse beim Start ein. Dieses Kind löst jeden
+      // Auftrag richtig, der Zähler zählt daher die richtigen Antworten seit
+      // dem letzten Aufstieg (das Fenster). 5 Aufträge je Runde ⇒ Runde 4
+      // bringt die 16. richtige (Klasse 2 ab Runde 5), Runde 7 die 32.
+      // (Klasse 3 ab Runde 8); zwei Klasse-3-Runden sind nach neun Runden
+      // gespielt.
+      var klasse = 1;
+      var richtigeImFenster = 0;
+      void registriereRichtig() {
+        if (++richtigeImFenster >= 16 && klasse < 4) {
+          klasse++;
+          richtigeImFenster = 0;
+        }
+      }
 
-      for (var rundenNr = 1; rundenNr <= 5; rundenNr++) {
-        final klasse = erwarteteKlasse();
+      var klasse3Runden = 0;
+      var rundenNr = 0;
+      while (klasse3Runden < 2 && rundenNr < 12) {
+        rundenNr++;
+        // Die Klasse, in der diese Runde gestartet ist (eingefroren).
+        final klasseDerRunde = klasse;
         final sprueche = <String>[];
 
         for (var auftrag = 0; auftrag < 5; auftrag++) {
           final satz = satzVon(tester);
           sprueche.add(satz);
 
-          if (klasse == 1) {
+          if (klasseDerRunde == 1) {
             // Die Zahlen des Auftrags: Preise auf den Schildern, Schein im
             // Satz, Anzahlen auf den Stapel-Karten.
             final zahlen = <int>[
@@ -889,7 +902,7 @@ void main() {
               reason: 'Klasse 1 hat noch kein Teilen („$satz“)',
             );
           }
-          if (klasse == 3 && vielfachSatz.hasMatch(satz)) {
+          if (klasseDerRunde == 3 && vielfachSatz.hasMatch(satz)) {
             klasse3VielfachSpruch = satz;
             // Vielfach-Kauf: „n Waren für je p €“ – die Waren-Reihe zeigt n
             // gleiche Waren mit dem Preis p auf dem Schild.
@@ -902,7 +915,7 @@ void main() {
               reason: 'Der Vielfach-Kauf zeigt $n Waren à $p € mit Preisschild',
             );
           }
-          if (klasse == 3 && teilSatz.hasMatch(satz)) {
+          if (klasseDerRunde == 3 && teilSatz.hasMatch(satz)) {
             // Teilen (N11-2: „ab Klasse 3 auch Malnehmen/Teilen“): Der
             // Gesamtmenge wird gerecht auf die Tüten verteilt – sichtbar als
             // Äpfel-Haufen und Tüten-Karte, beantwortet über Antwort-Blasen.
@@ -946,16 +959,16 @@ void main() {
             );
             klasse3HatTeilenOberflaeche = true;
           }
-          if (klasse == 3 && kundenSatz.hasMatch(satz)) {
+          if (klasseDerRunde == 3 && kundenSatz.hasMatch(satz)) {
             klasse3GrossePreise.addAll(preise(tester));
           }
-          if (klasse == 3 &&
+          if (klasseDerRunde == 3 &&
               inScreen(key('markt-schein-100')).evaluate().isNotEmpty) {
             klasse3Scheine = true;
           }
 
           await loeseAuftrag(tester);
-          richtige++;
+          registriereRichtig();
         }
 
         await tester.pump(const Duration(milliseconds: 300));
@@ -964,13 +977,20 @@ void main() {
           findsOneWidget,
           reason: 'Runde $rundenNr endet mit der Ergebnis-Anzeige',
         );
+        if (klasseDerRunde == 3) klasse3Runden++;
 
-        if (rundenNr < 5) {
+        if (klasse3Runden < 2) {
           await nochmal(tester);
         }
       }
+      expect(
+        rundenNr,
+        lessThanOrEqualTo(11),
+        reason: 'Mit 16 von 20 (Issue 8) sind neun Runden nötig, nicht mehr',
+      );
+      expect(klasse3Runden, 2, reason: 'Zwei Runden in Klasse 3 gespielt');
 
-      // Klasse 1 (Runden 1–2): Zahlenraum 20, alle drei leichten Familien.
+      // Klasse 1 (Runden 1–4): Zahlenraum 20, alle drei leichten Familien.
       expect(
         klasse1Zahlen.every((zahl) => zahl <= 20),
         isTrue,
@@ -980,7 +1000,7 @@ void main() {
       expect(klasse1HatWechselgeld, isTrue, reason: 'Wechselgeld kommt vor');
       expect(klasse1HatVergleich, isTrue, reason: 'Anzahlen vergleichen kommt vor');
 
-      // Klasse 3 (Runde 5): Vielfach-Kauf (Malnehmen) und größere Beträge.
+      // Klasse 3 (Runden 8–9): Vielfach-Kauf (Malnehmen) und größere Beträge.
       expect(
         klasse3VielfachSpruch,
         isNotEmpty,

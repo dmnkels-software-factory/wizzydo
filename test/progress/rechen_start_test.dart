@@ -76,7 +76,7 @@ void main() {
         'der Einstiegsstufe zeigt wieder „Grundschule“', () {
       var stand = const Lernstand(klasse: 2)
           .fuerRechenStart(RechenStart.vorschule);
-      for (var i = 0; i < 10; i++) {
+      for (var i = 0; i < Lernstand.aufstiegsSchwelle; i++) {
         stand = stand.erfasse(true, spiel: MatheSpiel.schatzsuche);
       }
       expect(stand.klasse, Lernstand.startStufe);
