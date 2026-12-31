@@ -476,49 +476,7 @@ class ElternBereichInhalt extends StatelessWidget {
             // das Sheet nur um die 72-dp-Zeile wächst.
             if (klasse != null) ...[
               abstand(BilderbuchMasse.elternStufeOben),
-              if (rechenStart == RechenStart.grundschule)
-                Row(
-                  children: [
-                    SizedBox(
-                      width: BilderbuchMasse.elternReglerLabel * s,
-                      child: Text(
-                        ElternTexte.stufe,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: skaliertext(
-                          context,
-                          BilderbuchSchrift.elternReglerLabel,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: BilderbuchMasse.elternReglerGap * s),
-                    Expanded(
-                      child: Row(
-                        children: [
-                          for (var stufe = Lernstand.startStufe;
-                              stufe <= Lernstand.maxKlasse;
-                              stufe++) ...[
-                            Expanded(
-                              child: ElternStufeKnopf(
-                                stufe: stufe,
-                                ausgewaehlt: stufe == klasse,
-                                onTap: onStufe == null
-                                    ? null
-                                    : () => onStufe!(stufe),
-                              ),
-                            ),
-                            if (stufe != Lernstand.maxKlasse)
-                              SizedBox(
-                                width: BilderbuchMasse.elternStufeGap * s,
-                              ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                )
-              else
-                const SizedBox(height: BilderbuchMasse.touchMin),
+              _stufeZeile(context, s, rechenStart!, klasse!, onStufe),
             ],
           ],
         ],
@@ -533,6 +491,90 @@ class ElternBereichInhalt extends StatelessWidget {
       wert: wert,
       onChanged: (v) => onRegler?.call(kanal, v),
       onFertig: () => onReglerEnde?.call(),
+    );
+  }
+
+  /// Die Stufen-Zeile (Issue #8 AP2): Beschriftung „Stufe“ und die vier
+  /// Knöpfe – bei „Vorschule“ statt der Knöpfe ein leerer Platzhalter in
+  /// Höhe der Touch-Zeile, damit das Sheet beim Wechsel nicht springt.
+  ///
+  /// Die Beschriftung steht wie bei den Reglerzeilen links neben der Reihe
+  /// (Spalte [BilderbuchMasse.elternReglerLabel], Lücke
+  /// [BilderbuchMasse.elternReglerGap]), solange die vier Knöpfe daneben
+  /// mindestens [BilderbuchMasse.touchMin] breit bleiben (KONVENTIONEN:
+  /// Touch-Ziele nicht unter 72 dp) – auf 800×1280 und 600×960 der Fall. Auf
+  /// schmalen Bildschirmen (Phone-Breite, z. B. 412 dp) rückt die Beschriftung
+  /// über die Reihe; die Knöpfe teilen sich dann die ganze Breite.
+  Widget _stufeZeile(
+    BuildContext context,
+    double s,
+    RechenStart rechenStart,
+    int klasse,
+    ValueChanged<int>? onStufe,
+  ) {
+    final grundschule = rechenStart == RechenStart.grundschule;
+    Widget label(String text) => Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: skaliertext(context, BilderbuchSchrift.elternReglerLabel),
+    );
+    final Widget knopfreihe = grundschule
+        ? Row(
+            children: [
+              for (var stufe = Lernstand.startStufe;
+                  stufe <= Lernstand.maxKlasse;
+                  stufe++) ...[
+                Expanded(
+                  child: ElternStufeKnopf(
+                    stufe: stufe,
+                    ausgewaehlt: stufe == klasse,
+                    onTap: onStufe == null ? null : () => onStufe(stufe),
+                  ),
+                ),
+                if (stufe != Lernstand.maxKlasse)
+                  SizedBox(width: BilderbuchMasse.elternStufeGap * s),
+              ],
+            ],
+          )
+        : const SizedBox(height: BilderbuchMasse.touchMin);
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Breite, die die vier Knöpfe (je 72) mit Lücken und Beschriftung
+        // (Spalte 150, Lücke 18) nebeneinander brauchen.
+        final nebenBraucht =
+            Lernstand.maxKlasse * BilderbuchMasse.touchMin +
+            (Lernstand.maxKlasse - 1) * BilderbuchMasse.elternStufeGap * s +
+            (BilderbuchMasse.elternReglerLabel +
+                BilderbuchMasse.elternReglerGap) *
+                s;
+        final beschriftungLinks = box.maxWidth >= nebenBraucht;
+        if (beschriftungLinks) {
+          return Row(
+            children: [
+              if (grundschule) ...[
+                SizedBox(
+                  width: BilderbuchMasse.elternReglerLabel * s,
+                  child: label(ElternTexte.stufe),
+                ),
+                SizedBox(width: BilderbuchMasse.elternReglerGap * s),
+              ],
+              Expanded(child: knopfreihe),
+            ],
+          );
+        }
+        // Schmal: Beschriftung über der Reihe (bei „Vorschule“ als leere
+        // Zeile derselben Höhe – kein Sprung beim Wechsel).
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            label(grundschule ? ElternTexte.stufe : ''),
+            SizedBox(height: BilderbuchMasse.elternLabelUnten * s),
+            knopfreihe,
+          ],
+        );
+      },
     );
   }
 }
