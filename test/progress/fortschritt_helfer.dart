@@ -37,10 +37,12 @@ const ProgressState vollerStand = ProgressState(
 
 /// Sammelt Mathe-Belohnungen über die Übergänge der drei Mathe-Spiele: Liga
 /// und Urkunde aus dem Duell, Schatz- und Markt-Sticker samt XP und Münzen
-/// aus je einer Runde, Klasse 2 über acht von zehn richtigen Antworten.
+/// aus je einer Runde, Klasse 2 über 16 von 20 richtigen Antworten (Issue 8).
 ProgressState sammleMatheBelohnungen() {
   // Start in Klasse 1 (die bisherige Startstufe, an der AP5 nichts ändert) –
-  // der Aufstieg aus acht von zehn richtigen Antworten führt auf Klasse 2.
+  // der Aufstieg über [Lernstand.aufstiegsSchwelle] richtige Antworten führt
+  // auf Klasse 2. Zuerst stehen zwei falsche Antworten im Fenster (drei in
+  // Folge wären ein Abstieg, AP5), dann folgen die richtigen.
   var stand = const ProgressState(
     lernstand: Lernstand(klasse: Lernstand.startStufe),
   );
@@ -49,15 +51,11 @@ ProgressState sammleMatheBelohnungen() {
   }
   stand = stand.belohneSchatzRunde(xp: 8);
   stand = stand.belohneMarktRunde(xp: 5, muenzen: 7);
+  for (var i = 0; i < Lernstand.abstiegsSchwelle - 1; i++) {
+    stand = stand.erfasseMatheAntwort(false);
+  }
   for (var i = 0; i < Lernstand.aufstiegsSchwelle; i++) {
     stand = stand.erfasseMatheAntwort(true);
-  }
-  for (
-    var i = 0;
-    i < Lernstand.fensterLaenge - Lernstand.aufstiegsSchwelle;
-    i++
-  ) {
-    stand = stand.erfasseMatheAntwort(false);
   }
   return stand;
 }

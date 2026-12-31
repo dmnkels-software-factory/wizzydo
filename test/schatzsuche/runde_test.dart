@@ -306,17 +306,26 @@ void main() {
       );
       expect(runde.klasse, 1, reason: 'Runde startet in Klasse 1');
 
-      // Alle 6 Truhen im ersten Versuch (Klasse 1 hat 6 Truhen), danach 2
-      // weitere richtige Antworten → 8/10 → Aufstieg auf Klasse 2.
+      // Alle 6 Truhen im ersten Versuch (Klasse 1 hat 6 Truhen) – seit
+      // Issue 8 steigt die Klasse erst nach 16 richtigen der letzten 20.
       while (runde.phase != SchatzRundenPhase.abgeschlossen) {
         runde.debugLoeseTruhe();
         runde.tick(SchatzRunde.wechselDauer);
       }
       expect(stand.richtigeImFenster, 6);
       expect(stand.klasse, 1);
-      // 4 weitere richtige (z. B. aus den nächsten Runden) vollenden das
-      // 10er-Fenster mit 10 richtigen → Aufstieg auf Klasse 2.
+      // 4 weitere richtige (z. B. aus den nächsten Runden) machen 10 – nach
+      // der alten Regel (8 von 10) wäre das der Aufstieg gewesen.
       for (var i = 0; i < 4; i++) {
+        stand = stand.erfasse(true);
+      }
+      expect(
+        stand.klasse,
+        1,
+        reason: '10 richtige reichen seit Issue 8 (16 von 20) nicht mehr',
+      );
+      // 6 weitere richtige: 16 im 20er-Fenster → Aufstieg auf Klasse 2.
+      for (var i = 0; i < Lernstand.aufstiegsSchwelle - 10; i++) {
         stand = stand.erfasse(true);
       }
       expect(

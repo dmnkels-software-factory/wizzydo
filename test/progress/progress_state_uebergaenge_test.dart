@@ -46,11 +46,15 @@ void main() {
       expect(nach.lernstand.fenster, <bool>[false]);
     });
 
-    test('Klassen-Aufstieg (8 von 10 richtig) ändert nur den Lernstand', () {
+    test('Klassen-Aufstieg (16 von 20 richtig) ändert nur den Lernstand', () {
       final vor = vollerStand.copyWith(
         lernstand: const Lernstand(
           klasse: 3,
-          fenster: <bool>[true, true, true, true, true, true, true, true, true],
+          fenster: <bool>[
+            true, true, true, true, true,
+            true, true, true, true, true,
+            true, true, true, true, true,
+          ],
         ),
       );
 
@@ -354,44 +358,32 @@ void main() {
       expect(gleitend.klasse, 2);
       expect(gleitend.fenster, <bool>[true, false, true, true]);
 
-      // Neun Antworten (7 richtig), die zehnte richtig: 8 von 10 → Aufstieg,
-      // Klasse +1, Fenster leer.
+      // Neunzehn Antworten (15 richtig), die 20. richtig: 16 von 20 →
+      // Aufstieg (Issue 8), Klasse +1, Fenster leer.
       final aufstieg = vor.copyWith(
         fenster: const <bool>[
-          true,
-          true,
-          true,
-          true,
-          true,
-          true,
-          true,
-          false,
-          false,
+          true, true, true, true, true, false, false,
+          true, true, true, true, true, true, true, false, false,
+          true, true, true,
         ],
       );
       final gestiegen = aufstieg.erfasse(true);
       expect(gestiegen.klasse, 3);
       expect(gestiegen.fenster, isEmpty);
 
-      // Neun Antworten (5 richtig), die zehnte falsch: 5 von 10 → kein
-      // Aufstieg, Fenster gleitet, Klasse bleibt.
+      // Neunzehn Antworten (6 richtig), die 20. falsch: 6 von 20 → kein
+      // Aufstieg, Fenster voll (20), Klasse bleibt.
       final nichtGestiegen = vor
           .copyWith(
             fenster: const <bool>[
-              true,
-              true,
-              true,
-              true,
-              true,
-              false,
-              false,
-              false,
+              false, false, true, false, false, true, false, false, true,
+              false, false, true, false, false, true, false, false, true,
               false,
             ],
           )
           .erfasse(false);
       expect(nichtGestiegen.klasse, 2);
-      expect(nichtGestiegen.fenster, hasLength(10));
+      expect(nichtGestiegen.fenster, hasLength(20));
     });
   });
 
