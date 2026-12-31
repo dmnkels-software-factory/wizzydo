@@ -1439,17 +1439,10 @@ Owner es umbenennt (bestehende Links leiten um).
 Änderungen (neueste oben):
 
 - **AP1 – Drachen-Bedenkzeit im Rechen-Duell verlängern** (31.12.2026, Issue #9
-  „Rechen-Duell: in höheren Stufen zu wenig Zeit“; Teil 1 – Code, Unit- und
-  Widget-Tests sowie README stehen. Volllauf der Factory: `flutter test` mit
-  1897 bestanden, 2 übersprungen, 7 fehlgeschlagen – alle 7 in drei
-  Abnahmetests der Rolle Test, die die alte 8-s-Bedenkzeit festschreiben
-  (`ap37_ap7_duell_hintergrund_abnahme_test.dart` AP7-18c/18e,
-  `ap88_ap4_sprachausgabe_zeitgrenze_abnahme_test.dart` AP4-1a/1b/1c,
-  `ap9_rundenende_abnahme_test.dart` AP9-3b; gemeldet als überholt, die Rolle
-  Test stellt sie um). Die Duell-Goldens (`test/golden/duell_golden_test.dart`,
-  Rundenverlust in beiden Zielgrößen) bestehen unverändert – der Screen zeigt
-  keine Restzeit, die Optik ist gleich): `DuellRunde.drachenVerzoegerung` in
-  `lib/games/duell/runde.dart` liefert jetzt
+  „Rechen-Duell: in höheren Stufen zu wenig Zeit“; Code, Unit-/Widget-Tests
+  und README sind vollständig – der Zusatz „Teil 1“ im Titel von PR #28 stammt
+  aus dem Zwischenstand des ersten Laufs): `DuellRunde.drachenVerzoegerung`
+  in `lib/games/duell/runde.dart` liefert jetzt
   `math.max(8.0, const [12.0, 12.0, 14.0, 18.0][stufe - 1] - ligaIndex)` –
   je Stufe 1–4 der Grundwert 12/12/14/18 s minus Liga-Index (0–3), nie unter
   8 s; in der Gold-Liga 9/9/11/15 s (vorher 3 bis 8,5 s, in Stufe 4 der
@@ -1457,19 +1450,35 @@ Owner es umbenennt (bestehende Links leiten um).
   0 rechnet wie Stufe 1); der Liga-Index wird direkt abgezogen, der bisherige
   Clamp auf 0–3 entfällt (die einzige Aufrufstelle übergibt immer
   `liga.index` aus 0–3, im Spiel ändert sich dadurch nichts). Keine neuen
-  Pakete, keine Farben/Maße. Tests: neu
-  `test/abnahme/rechen_duell_bedenkzeit_test.dart` (11 Tests: Raster
-  Stufe 1–4 × Liga 0–20 exakt, Stützwerte Liga 0/3/4/10, nie unter 8 s, mit
-  Stufe nie kürzer, länger als bisher, README nennt die neue Formel und keine
-  alte Schreibweise; in der README-Whitelist des Wachtests AP10-24b
-  eingetragen). Angepasst, nicht abgeschwächt (sie schrieben die alte
-  Bedenkzeit fest): `test/duell/runde_test.dart`,
-  `test/duell/duell_screen_test.dart`,
+  Pakete, keine Farben/Maße. Die Duell-Goldens
+  (`test/golden/duell_golden_test.dart`, Rundenverlust in beiden Zielgrößen)
+  bestehen unverändert – ohne Neu-Erzeugung grün und gesichtet: Der Screen
+  zeigt keine Restzeit, Layout und Optik sind gleich. Tests: neu
+  `test/abnahme/rechen_duell_bedenkzeit_test.dart` (12 Tests: Raster
+  Stufe 1–4 × Liga 0–20 exakt, Stützwerte Liga 0/3/4/10/20 als Literale, nie
+  unter 8 s, mit Stufe nie kürzer, länger als bisher, README nennt die neue
+  Formel und keine alte Schreibweise; dazu vier Bildschirm-Abläufe in
+  600×960 und 800×1280 – Funki denkt nach 8 s noch und antwortet nach 12 s
+  in Klasse 1/Holz-Liga bzw. nach 15 s in Klasse 4/Gold-Liga – mit
+  Bildschirmfotos `build/abnahme-bilder/issue9-ap1-*.png`; in der
+  README-Whitelist des Wachtests AP10-24b eingetragen). Angepasst, nicht
+  abgeschwächt (sie schrieben die alte Bedenkzeit fest):
+  `test/duell/runde_test.dart`, `test/duell/duell_screen_test.dart`,
   `test/duell/duell_pause_test.dart`, `test/duell/duell_tick_stopp_test.dart`,
-  `test/golden/duell_golden_test.dart`,
-  `test/vorlesen/vorlesen_test.dart`,
+  `test/golden/duell_golden_test.dart`, `test/vorlesen/vorlesen_test.dart`,
   `test/vorlesen/sprachausgabe_zeitgrenze_test.dart` – die Zeiten werden aus
-  der Formel abgelesen statt fest eingeschrieben.
+  der Formel abgelesen statt fest eingeschrieben. Ebenfalls auf die Formel
+  umgestellt und grün: `test/abnahme/ap37_ap7_duell_hintergrund_abnahme_test.dart`
+  (AP7-18c/18e). Als überholt über `abnahme_veraltet` an die Rolle Test
+  gemeldet, am Dateistand weiter rot (5 Tests):
+  `test/abnahme/ap88_ap4_sprachausgabe_zeitgrenze_abnahme_test.dart`
+  AP4-1a/1b/1c (`funkiAntwortzeit` fest 8 s, Antwortfenster 7,5–9 s – seit
+  dieser Änderung 12 s in Klasse 1/Holz-Liga) und
+  `test/abnahme/ap9_rundenende_abnahme_test.dart` AP9-3b (Deckel 60 s für
+  Funkis fünf Siege – jetzt 5 × (12 s + 1,4 s) = 67 s). `flutter analyze`
+  ohne Befunde; `flutter test` komplett am Dateistand: 1911 bestanden,
+  2 übersprungen, 5 fehlgeschlagen – ohne die beiden genannten Dateien alle
+  grün.
 - **AP2 – Eltern wählen die Stufe 1 bis 4** (31.12.2026, Issue #8
   „Schwierigkeit springt schnell – Eltern können die Stufe nicht wählen“;
   vollständig, PR #26 ist gemergt – der Zusatz „Teil 1“ im Titel stammte aus
