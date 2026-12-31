@@ -1,0 +1,15 @@
+[
+  {
+    "id": "AP1",
+    "name": "Drachen-Bedenkzeit im Rechen-Duell verlängern",
+    "ziel": "Der Drache denkt im Duell nie kürzer als 8 Sekunden nach und in höheren Stufen länger als bisher.",
+    "kriterien": [
+      "drachenVerzoegerung in lib/games/duell/runde.dart liefert für Stufe 1–4 und Liga 0–20 exakt math.max(8.0, const [12.0, 12.0, 14.0, 18.0][stufe - 1] - liga). [test]",
+      "Die Bedenkzeit ist für Stufe 1–4 und Liga 0–20 nie unter 8 Sekunden und nimmt bei gleicher Liga mit der Stufe nicht ab. [test]",
+      "Die README beschreibt die neue Formel; die alte Formel (max(3, 9 − Stufe − 0,5 × Liga)) steht nicht mehr in der README. [test]",
+      "Bestehende Tests, die die alte Formel festschrieben, bestehen mit der neuen Formel; flutter analyze und flutter test laufen fehlerfrei. [schritt:flutter analyze, schritt:flutter test]",
+      "Betroffene Goldens sind neu erzeugt und gesichtet: Der Duell-Ablauf mit Drache und Aufgabe bleibt korrekt dargestellt. (Entfällt, falls keine Golden betroffen ist.) [manuell]"
+    ],
+    "braucht": []
+  }
+]
