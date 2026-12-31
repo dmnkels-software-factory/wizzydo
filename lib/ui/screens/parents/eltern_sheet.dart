@@ -124,7 +124,9 @@ Future<void> showElternBereich(
     // das Sheet geschlossen ist.
     return await AppBottomSheet.zeigen<void>(
       context,
-      routeSettings: const RouteSettings(name: WeltNeutraleRouten.elternbereich),
+      routeSettings: const RouteSettings(
+        name: WeltNeutraleRouten.elternbereich,
+      ),
       isScrollControlled: true,
       isDismissible: true,
       enableDrag: true,
@@ -211,9 +213,7 @@ class ElternBereichSheet extends StatefulWidget {
       if (element.widget is WizzySprechblase) {
         final render = element.renderObject;
         if (render is RenderBox && render.hasSize && _istGemalt(render)) {
-          final unten = render
-              .localToGlobal(Offset(0, render.size.height))
-              .dy;
+          final unten = render.localToGlobal(Offset(0, render.size.height)).dy;
           if (unten <= kopfBis && (unterkante == null || unten > unterkante!)) {
             unterkante = unten;
           }
@@ -608,9 +608,11 @@ class ElternBereichInhalt extends StatelessWidget {
     final Widget knopfreihe = grundschule
         ? Row(
             children: [
-              for (var stufe = Lernstand.startStufe;
-                  stufe <= Lernstand.maxKlasse;
-                  stufe++) ...[
+              for (
+                var stufe = Lernstand.startStufe;
+                stufe <= Lernstand.maxKlasse;
+                stufe++
+              ) ...[
                 Expanded(
                   child: ElternStufeKnopf(
                     stufe: stufe,
@@ -632,7 +634,7 @@ class ElternBereichInhalt extends StatelessWidget {
             Lernstand.maxKlasse * BilderbuchMasse.touchMin +
             (Lernstand.maxKlasse - 1) * BilderbuchMasse.elternStufeGap * s +
             (BilderbuchMasse.elternReglerLabel +
-                BilderbuchMasse.elternReglerGap) *
+                    BilderbuchMasse.elternReglerGap) *
                 s;
         final beschriftungLinks = box.maxWidth >= nebenBraucht;
         if (beschriftungLinks) {
@@ -1045,30 +1047,39 @@ class ElternStufeKnopf extends StatelessWidget {
                     width: BilderbuchMasse.elternStufeRand,
                   ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (ausgewaehlt) ...[
-                      Icon(
-                        Icons.check,
-                        key: ElternStufeKeys.haekchen(stufe),
-                        size: BilderbuchMasse.elternStufeIcon,
-                        color: textFarbe,
-                      ),
-                      SizedBox(width: BilderbuchMasse.elternStufeIconGap),
-                    ],
-                    Flexible(
-                      child: Text(
-                        titel(stufe),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: BilderbuchSchrift.elternStufe.copyWith(
-                          color: textFarbe,
+                // Bei sehr schmalen Bildschirmen (Phone-Breite ab etwa
+                // 360 dp) ist die Pille innen nur knapp breiter als Häkchen
+                // und Beschriftung: `scaleDown` verkleinert den Inhalt dann
+                // ein wenig, statt die Beschriftung abzuschneiden – auf den
+                // Zielgrößen (800×1280, 600×960) und ab 412 dp bleibt alles
+                // in Originalgröße.
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (ausgewaehlt) ...[
+                          Icon(
+                            Icons.check,
+                            key: ElternStufeKeys.haekchen(stufe),
+                            size: BilderbuchMasse.elternStufeIcon,
+                            color: textFarbe,
+                          ),
+                          SizedBox(width: BilderbuchMasse.elternStufeIconGap),
+                        ],
+                        Text(
+                          titel(stufe),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: BilderbuchSchrift.elternStufe.copyWith(
+                            color: textFarbe,
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

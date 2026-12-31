@@ -491,9 +491,8 @@ void main() {
 
   // ---- Issue #8 AP2: Eltern wählen die Stufe 1 bis 4 ----------------------
 
-  Finder stufeKnopf(int stufe) => find.byWidgetPredicate(
-    (w) => w is ElternStufeKnopf && w.stufe == stufe,
-  );
+  Finder stufeKnopf(int stufe) =>
+      find.byWidgetPredicate((w) => w is ElternStufeKnopf && w.stufe == stufe);
   Finder stufeTouch(int stufe) =>
       inSheet(find.byKey(ElternStufeKeys.touch(stufe)));
   Finder haekchenIn(int stufe) => find.descendant(
@@ -505,7 +504,10 @@ void main() {
 
   /// Startet die echte App-Wurzel mit einem Kind in Klasse 2 (Häkchen soll
   /// nicht auf der Startstufe 1 stehen).
-  Future<ProgressController> starteAppKlasse2(WidgetTester tester, Size g) async {
+  Future<ProgressController> starteAppKlasse2(
+    WidgetTester tester,
+    Size g,
+  ) async {
     final controller = ProgressController(
       initialState: const ProgressState(lernstand: Lernstand(klasse: 2)),
     );
@@ -530,7 +532,11 @@ void main() {
   /// auf 600×960 dafür innen; die Reihe ist dann ohne Scrollen nur teilweise
   /// im sichtbaren Ausschnitt und wird durch Scrollen vollständig sichtbar
   /// und treffbar (auf 800×1280 ist sie sofort vollständig sichtbar).
-  Future<void> pruefeStufenreihe(WidgetTester tester, Size groesse, {required int aktuell}) async {
+  Future<void> pruefeStufenreihe(
+    WidgetTester tester,
+    Size groesse, {
+    required int aktuell,
+  }) async {
     final s = BilderbuchSkala.fuer(groesse);
     expect(inSheet(find.byType(ElternStufeKnopf)), findsNWidgets(4));
     expect(inSheet(find.text(ElternTexte.stufe)), findsOneWidget);
@@ -538,38 +544,76 @@ void main() {
     final grundschule = tester.getRect(startKarte(RechenStart.grundschule));
     final label = tester.getRect(inSheet(find.text(ElternTexte.stufe)));
     expect(label.left, closeTo(44 * s, 1), reason: '„Stufe“ links im Sheet');
-    expect(label.width, closeTo(150 * s, 1), reason: 'Beschriftung 150 breit wie die Regler');
+    expect(
+      label.width,
+      closeTo(150 * s, 1),
+      reason: 'Beschriftung 150 breit wie die Regler',
+    );
     final inhalt = tester.getRect(find.byType(ElternBereichInhalt));
     final flaechen = <int, Rect>{};
     for (var stufe = 1; stufe <= 4; stufe++) {
-      expect(markiert(tester, stufe), stufe == aktuell, reason: '„Stufe $stufe“');
-      expect(haekchenIn(stufe), stufe == aktuell ? findsOneWidget : findsNothing);
+      expect(
+        markiert(tester, stufe),
+        stufe == aktuell,
+        reason: '„Stufe $stufe“',
+      );
+      expect(
+        haekchenIn(stufe),
+        stufe == aktuell ? findsOneWidget : findsNothing,
+      );
       final text = inSheet(find.text('Stufe $stufe'));
       expect(text, findsOneWidget);
       // Einzeilig mit den echten Schriften: nicht breiter als seine Fläche.
       final box = tester.getSize(text);
       final breite = textBreite('Stufe $stufe', stilVon(tester, text));
-      expect(breite, lessThanOrEqualTo(box.width + 0.5), reason: '„Stufe $stufe“ wird abgeschnitten');
+      expect(
+        breite,
+        lessThanOrEqualTo(box.width + 0.5),
+        reason: '„Stufe $stufe“ wird abgeschnitten',
+      );
       final r = tester.getRect(stufeTouch(stufe));
       flaechen[stufe] = r;
-      expect(r.top, greaterThanOrEqualTo(grundschule.bottom), reason: '„Stufe $stufe“ unter den Karten');
+      expect(
+        r.top,
+        greaterThanOrEqualTo(grundschule.bottom),
+        reason: '„Stufe $stufe“ unter den Karten',
+      );
       expect(r.width, greaterThanOrEqualTo(72));
       expect(r.height, closeTo(72, 0.5), reason: 'Touch-Zeile 72 dp');
       expect(r.left, greaterThanOrEqualTo(label.right));
       expect(r.right, lessThanOrEqualTo(groesse.width - 44 * s + 1));
       // Ganz im Scroll-Inhalt des Sheets (nicht abgeschnitten, kein Überlauf).
-      expect(r.top, greaterThanOrEqualTo(inhalt.top - 0.5), reason: '„Stufe $stufe“ im Sheet-Inhalt');
-      expect(r.bottom, lessThanOrEqualTo(inhalt.bottom + 0.5), reason: '„Stufe $stufe“ im Sheet-Inhalt');
       expect(
-        tester.widget<Semantics>(find.byKey(ElternStufeKeys.semantik(stufe))).properties.selected,
+        r.top,
+        greaterThanOrEqualTo(inhalt.top - 0.5),
+        reason: '„Stufe $stufe“ im Sheet-Inhalt',
+      );
+      expect(
+        r.bottom,
+        lessThanOrEqualTo(inhalt.bottom + 0.5),
+        reason: '„Stufe $stufe“ im Sheet-Inhalt',
+      );
+      expect(
+        tester
+            .widget<Semantics>(find.byKey(ElternStufeKeys.semantik(stufe)))
+            .properties
+            .selected,
         stufe == aktuell,
       );
     }
     for (var i = 1; i <= 4; i++) {
       for (var j = i + 1; j <= 4; j++) {
-        expect(flaechen[i]!.overlaps(flaechen[j]!), isFalse, reason: '„Stufe $i“/„Stufe $j“');
+        expect(
+          flaechen[i]!.overlaps(flaechen[j]!),
+          isFalse,
+          reason: '„Stufe $i“/„Stufe $j“',
+        );
       }
-      expect(flaechen[i]!.width, closeTo(flaechen[1]!.width, 1), reason: 'gleich breit');
+      expect(
+        flaechen[i]!.width,
+        closeTo(flaechen[1]!.width, 1),
+        reason: 'gleich breit',
+      );
     }
     // Erreichbar: Nach dem Scrollen (hier bis zum Ende) steht die ganze Reihe
     // im sichtbaren Ausschnitt des Sheets und ist treffbar; das Sheet selbst
@@ -578,16 +622,36 @@ void main() {
     await tester.ensureVisible(stufeTouch(4));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(tester.getRect(sheet()), sheetVorher, reason: 'Das Sheet scrollt innen');
+    expect(
+      tester.getRect(sheet()),
+      sheetVorher,
+      reason: 'Das Sheet scrollt innen',
+    );
     final sichtbar = tester.getRect(find.byKey(ElternKeys.sheet));
     for (var stufe = 1; stufe <= 4; stufe++) {
       final r = tester.getRect(stufeTouch(stufe));
-      expect(r.top, greaterThanOrEqualTo(sichtbar.top - 0.5), reason: '„Stufe $stufe“ sichtbar');
-      expect(r.bottom, lessThanOrEqualTo(sichtbar.bottom + 0.5), reason: '„Stufe $stufe“ sichtbar');
+      expect(
+        r.top,
+        greaterThanOrEqualTo(sichtbar.top - 0.5),
+        reason: '„Stufe $stufe“ sichtbar',
+      );
+      expect(
+        r.bottom,
+        lessThanOrEqualTo(sichtbar.bottom + 0.5),
+        reason: '„Stufe $stufe“ sichtbar',
+      );
       expect(r.right, lessThanOrEqualTo(groesse.width + 0.5));
-      expect(stufeTouch(stufe).hitTestable(), findsOneWidget, reason: '„Stufe $stufe“ treffbar');
+      expect(
+        stufeTouch(stufe).hitTestable(),
+        findsOneWidget,
+        reason: '„Stufe $stufe“ treffbar',
+      );
     }
-    expect(tester.takeException(), isNull, reason: 'Kein Überlauf bei $groesse');
+    expect(
+      tester.takeException(),
+      isNull,
+      reason: 'Kein Überlauf bei $groesse',
+    );
   }
 
   for (final (name, groesse) in geraete) {
@@ -619,7 +683,11 @@ void main() {
       expect(markiert(tester, 1), isFalse);
       expect(inSheet(find.byIcon(Icons.check)), findsOneWidget);
       expect(haekchenIn(3), findsOneWidget);
-      expect(stufenPille('Stufe 3'), findsOneWidget, reason: 'Die Pille auf dem Home folgt sofort');
+      expect(
+        stufenPille('Stufe 3'),
+        findsOneWidget,
+        reason: 'Die Pille auf dem Home folgt sofort',
+      );
       expect(stufenPille('Stufe 1'), findsNothing);
 
       await schliesseElternbereich(tester);
@@ -628,7 +696,9 @@ void main() {
       expect(markiert(tester, 3), isTrue, reason: 'Die Wahl steht noch');
 
       final sheetVorher = tester.getRect(sheet());
-      final grundschuleVorher = tester.getRect(startKarte(RechenStart.grundschule));
+      final grundschuleVorher = tester.getRect(
+        startKarte(RechenStart.grundschule),
+      );
       await tippe(tester, startTouch(RechenStart.vorschule));
       expect(controller.klasse, Lernstand.einstiegsStufe);
       expect(inSheet(find.byType(ElternStufeKnopf)), findsNothing);
@@ -637,13 +707,19 @@ void main() {
       // Der Platz der Knopfreihe bleibt reserviert: Das Sheet springt beim
       // Wechsel Vorschule/Grundschule nicht (Karten bleiben, wo sie sind).
       expect(tester.getRect(sheet()), sheetVorher);
-      expect(tester.getRect(startKarte(RechenStart.grundschule)), grundschuleVorher);
+      expect(
+        tester.getRect(startKarte(RechenStart.grundschule)),
+        grundschuleVorher,
+      );
 
       await tippe(tester, startTouch(RechenStart.grundschule));
       expect(controller.klasse, Lernstand.startStufe);
       // Der Wechsel hat das Sheet nicht verschoben: die Karten stehen noch,
       // wo sie waren (kein Scroll-Sprung durch den Neuaufbau der Reihe).
-      expect(tester.getRect(startKarte(RechenStart.grundschule)), grundschuleVorher);
+      expect(
+        tester.getRect(startKarte(RechenStart.grundschule)),
+        grundschuleVorher,
+      );
       await pruefeStufenreihe(tester, grossGeraet, aktuell: 1);
       expect(tester.takeException(), isNull);
     },
@@ -689,4 +765,98 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  // Schmale Bildschirme (der Owner testet auf einem Pixel 7 Pro, 412 × 915
+  // dp): Die Beschriftung „Stufe“ rückt über die Reihe, die vier Knöpfe
+  // teilen sich die ganze Breite – jeder mindestens 72 dp breit und 72 dp
+  // hoch, Texte einzeilig, kein Überlauf; nach dem Scrollen sind alle vier
+  // treffbar.
+  for (final (name, groesse) in const <(String, Size)>[
+    ('412x915', Size(412, 915)),
+    ('360x800', Size(360, 800)),
+  ]) {
+    testWidgets(
+      'AP2-4 (Issue 8, $name dp): Auf Phone-Breite steht „Stufe“ über der '
+      'Reihe, die vier Knöpfe teilen sich die Breite (je ≥ 72 dp), Häkchen auf '
+      'der aktuellen Stufe, Texte einzeilig, kein Überlauf – nach dem Scrollen '
+      'alle vier treffbar',
+      (tester) async {
+        await starteAppKlasse2(tester, groesse);
+        await oeffneElternbereich(tester);
+        expect(inSheet(find.byType(ElternStufeKnopf)), findsNWidgets(4));
+        expect(inSheet(find.byIcon(Icons.check)), findsOneWidget);
+        expect(haekchenIn(2), findsOneWidget);
+        final label = tester.getRect(inSheet(find.text(ElternTexte.stufe)));
+        final flaechen = <int, Rect>{};
+        for (var stufe = 1; stufe <= 4; stufe++) {
+          expect(markiert(tester, stufe), stufe == 2, reason: '„Stufe $stufe“');
+          final text = inSheet(find.text('Stufe $stufe'));
+          expect(text, findsOneWidget);
+          expect(
+            textBreite('Stufe $stufe', stilVon(tester, text)),
+            lessThanOrEqualTo(tester.getSize(text).width + 0.5),
+            reason: '„Stufe $stufe“ wird nicht abgeschnitten',
+          );
+          final r = tester.getRect(stufeTouch(stufe));
+          flaechen[stufe] = r;
+          expect(
+            r.top,
+            greaterThanOrEqualTo(label.bottom),
+            reason: '„Stufe $stufe“ unter der Beschriftung (schmal: darüber)',
+          );
+          expect(
+            r.width,
+            greaterThanOrEqualTo(72),
+            reason: '„Stufe $stufe“ ≥ 72 dp breit',
+          );
+          expect(r.height, closeTo(72, 0.5), reason: 'Touch-Zeile 72 dp');
+          expect(r.left, greaterThanOrEqualTo(0));
+          expect(r.right, lessThanOrEqualTo(groesse.width + 0.5));
+        }
+        for (var i = 1; i <= 4; i++) {
+          for (var j = i + 1; j <= 4; j++) {
+            expect(
+              flaechen[i]!.overlaps(flaechen[j]!),
+              isFalse,
+              reason: '„Stufe $i“/„Stufe $j“ überlappen nicht',
+            );
+          }
+          expect(
+            flaechen[i]!.width,
+            closeTo(flaechen[1]!.width, 1),
+            reason: 'gleich breit',
+          );
+        }
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Kein Überlauf bei $groesse',
+        );
+
+        await tester.ensureVisible(stufeTouch(4));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        final sichtbar = tester.getRect(find.byKey(ElternKeys.sheet));
+        for (var stufe = 1; stufe <= 4; stufe++) {
+          final r = tester.getRect(stufeTouch(stufe));
+          expect(
+            r.top,
+            greaterThanOrEqualTo(sichtbar.top - 0.5),
+            reason: '„Stufe $stufe“ sichtbar',
+          );
+          expect(
+            r.bottom,
+            lessThanOrEqualTo(sichtbar.bottom + 0.5),
+            reason: '„Stufe $stufe“ sichtbar',
+          );
+          expect(
+            stufeTouch(stufe).hitTestable(),
+            findsOneWidget,
+            reason: '„Stufe $stufe“ treffbar',
+          );
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 }

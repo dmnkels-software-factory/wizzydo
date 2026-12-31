@@ -971,7 +971,17 @@ test/ui/                       Tests des Bilderbuch-Stils (AP1a/AP2b/AP3a/AP4): 
                                Bildschirmfotos `build/abnahme-bilder/ap3-muenzen-*.png`),
                                Rechen-Start im Eltern-Bereich (eltern_rechen_start_test, AP5b:
                                Karten „Vorschule“/„Grundschule“ in beiden Zielgrößen, Wahl mit
-                               Ringwechsel und Stufen-Pille auf dem Home, erster Start, Neustart),
+                               Ringwechsel und Stufen-Pille auf dem Home, erster Start, Neustart;
+                               seit Issue #8 AP2 die Gruppe der Stufen-Knöpfe „Stufe 1“ bis
+                               „Stufe 4“: vier Knöpfe unter „Grundschule“ in beiden Zielgrößen
+                               und auf Phone-Breite (412×915, 360×800), Häkchen auf der aktuellen
+                               Stufe, jede Fläche ≥ 72 dp, Texte einzeilig, kein Überlauf, nach
+                               Scrollen treffbar; „Stufe 3“ tippen, „Vorschule“ ohne Knöpfe,
+                               Darstellung ohne Rückruf), Sheet-Höhe des Eltern-Bereichs
+                               (eltern_sheet_hoehe_test, Issue #8 AP2: freier Raum unter Wizzys
+                               Begrüßung, auf 600×960 und 800×1280 unter der Begrüßung und unter
+                               80 % der Höhe, „Stufe 3“ nach Scrollen bedienbar, im Stickerbuch
+                               unbegrenzt),
                                Eltern-Bereich hinter der Erwachsenen-Sperre (eltern_sperre_test,
                                Issue #85 AP2: langer Druck 0,5 s auf den Lautsprecher öffnet die
                                Sperre statt des Sheets – auf dem Home, im Stickerbuch, im Puzzle und
@@ -1074,7 +1084,10 @@ test/welten/                   Tests der Sticker-Welten (Issue #38 AP1–AP4): `
                                Umschalten im Eltern-Bereich inkl. SQLite-Neustart ohne erneute
                                Auswahl, Fortschrittserhalt 7/15 hin & zurück + Weiterzählen + 15/15-
                                Feierwechsel, Design-Regeln in 4 Formaten, Offline & Sentry-Datenschutz)
-test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern)
+test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern); aus Issue #8:
+                               issue8_ap1_aufstieg_abnahme_test.dart (AP1: 15/16 richtige, volles
+                               Fenster, Abstieg; Bilder `build/abnahme-bilder/issue8-ap1-*.png`);
+                               die Abnahme von AP2 (Kriterien 4–6) schreibt die Rolle Test
 test/spielstand_hinweis_dialog_test.dart  Hinweis-Dialog beim Start (Issue #87 AP2): Aufbau und Maße,
                                keine Unterstreichung (Material in der Route), Bedienung (Weiter, Tipp
                                außen, Zurück-Taste), Bewegung, Startfluss nur bei
@@ -1110,7 +1123,12 @@ test/progress/                 Fortschritt ohne Verlust (AP1/AP2 „Puzzle lösc
                                issue5_stern_zaehler_test.dart (Issue 5: Puzzle gibt genau +1 Stern
                                und der Stern überlebt Speichern und Neuladen aus der SQLite-Datei),
                                rechen_start_test.dart (AP5b: Rechen-Start „Vorschule“/
-                               „Grundschule“ auf Lernstand-, State-, Controller- und SQLite-Ebene)
+                               „Grundschule“ auf Lernstand-, State-, Controller- und SQLite-Ebene),
+                               stufen_wahl_test.dart (Issue #8 AP2: `waehleStufe(n)` auf State-,
+                               Controller- und SQLite-Ebene – Klasse n, leeres Fenster,
+                               fehlerInFolge 0, alles andere unverändert, danach 16 von 20 und
+                               Abstieg wie bisher, 0/5/negativ sind kein Argument, Speichern,
+                               Neustart)
 test/tool/                     Opt-in-Werkzeuge: `generate_assets_test.dart` erzeugt nur noch die
                                5 Sticker-PNGs aus der Malerei (die Puzzle-Motive sind seit Issue #44
                                Owner-Bilder und werden nicht mehr geschrieben),
@@ -1450,12 +1468,17 @@ Owner es umbenennt (bestehende Links leiten um).
   Sheet der echten App auf 600×960 und 800×1280 unter der Begrüßung und
   unter 80 % der Höhe, „Stufe 3“ nach Scrollen bedienbar, im Stickerbuch
   unbegrenzt) und in `test/ui/eltern_rechen_start_test.dart`
-  die Gruppe „Issue #8 AP2“ (5 Tests: vier Knöpfe unter „Grundschule“ in
+  die Gruppe „Issue #8 AP2“ (6 Tests: vier Knöpfe unter „Grundschule“ in
   beiden Zielgrößen mit Häkchen auf der aktuellen Stufe, jede Fläche
   ≥ 72 dp, die Reihe im Scroll-Inhalt und nach dem Scrollen vollständig
   sichtbar und treffbar, kein Überlauf; „Stufe 3“ tippen → Häkchen wandert,
   Klasse 3, Home „Stufe 3“, „Vorschule“ → keine Knöpfe, das Sheet springt
-  beim Wechsel nicht; Darstellung ohne Rückruf).
+  beim Wechsel nicht; Darstellung ohne Rückruf; auf Phone-Breite 412×915
+  und 360×800 dp steht „Stufe“ über der Reihe, die vier Knöpfe teilen sich
+  die Breite, je ≥ 72 dp, Texte einzeilig, nach Scrollen treffbar – dazu
+  verkleinert `FittedBox(scaleDown)` in `ElternStufeKnopf` den Pille-Inhalt
+  ab etwa 360 dp etwas, statt die Beschriftung abzuschneiden; auf den
+  Zielgrößen bleibt alles in Originalgröße).
   Angepasst, nicht abgeschwächt (sie schrieben den Eltern-Bereich ohne
   Stufen-Knöpfe fest): `test/ui/eltern_bereich_test.dart` (AP10-4: das
   Sheet beginnt unter der Kopfleiste des Home und bleibt unter 90 % der
@@ -1471,8 +1494,12 @@ Owner es umbenennt (bestehende Links leiten um).
   mit `flutter test --dart-define=GOLDENS=1 --update-goldens
   test/abnahme/ap10_eltern_abnahme_test.dart` neu erzeugen; sie zeigen noch
   den Stand ohne Knopfreihe). Die Abnahme der Kriterien 4–6 (Knöpfe,
-  Häkchen, Wahl, Neustart) liegt bei der Rolle Test. `flutter analyze` ohne
-  Befunde; `flutter test` ist ohne diese eine Abnahme-Datei grün.
+  Häkchen, Wahl, Neustart) schreibt die Rolle Test in `test/abnahme/`.
+  `flutter analyze` ohne Befunde; `flutter test` grün bis auf die vier
+  überholten Erwartungen in `ap10_eltern_abnahme_test.dart` (AP10-1a/1b),
+  die die Rolle Test anpasst – die Datei ist die kanonische Golden-Suite
+  `eltern` (Wachtest AP10-24a: kein Screen ohne Golden-Datei, kein verwaistes
+  PNG) und lässt sich daher nicht ausschließen.
 - **AP1 – Aufstieg erst nach 16 von 20** (31.12.2026, Issue #8
   „Schwierigkeit springt schnell (bis ‚62 − 35') …“): Kinder steigen im
   gemeinsamen Lernstand von Schatzsuche, Mathe-Markt und Rechen-Duell erst
