@@ -1428,18 +1428,40 @@ Owner es umbenennt (bestehende Links leiten um).
   `test/schatzsuche/runde_test.dart` (10 richtige steigen nicht mehr, 16
   schon), `test/schatzsuche/schatzsuche_screen_test.dart` (Kommentar).
   `flutter analyze` ist grün; alle Tests außerhalb von `test/abnahme/`
-  (1336 bestanden, 2 übersprungen) und die Abnahmetests bis auf acht
-  Dateien sind grün. Diese acht
-  Abnahmetest-Dateien schreiben noch den Aufstieg nach 10 richtigen
-  Antworten fest und scheitern deshalb an der neuen Regel (Rolle Test):
-  `ap37_ap1_fortschritt_persistenz_abnahme_test.dart` („Stufe 2“ nach drei
-  Duellen = 15 richtige), `ap37_ap5_lernstand_abnahme_test.dart` (AP5-12e,
-  AP5-13e: Aufstieg nach zwei Runden = 12 richtige),
+  (1368 bestanden, 2 übersprungen) und 494 der 505 Abnahmetests sind grün.
+  Abnahmetests der Rolle Test: neu
+  `test/abnahme/issue8_ap1_aufstieg_abnahme_test.dart` (4 Tests durch die
+  echte App-Wurzel bei 800x1280, fester Startwert, Zeit fake): AP1-0 prüft
+  die Konstanten 20/16/3; AP1-1 spielt drei gewonnene Duelle (15 richtige
+  in Folge, auch 10 von 10 nach alter Regel) – Home zeigt nach jedem Duell
+  „Stufe 1“, das vierte Duell rechnet weiter im Zahlenraum 20, seine erste
+  richtige Antwort (die 16.) → „Stufe 2“, das fünfte Duell rechnet im
+  Zahlenraum 100, nach fünf weiteren richtigen bleibt „Stufe 2“; AP1-2
+  füllt das Fenster in der Schatzsuche (12 richtig, 5 falsch, dann drei
+  Truhen: 15 von 20 → „Stufe 1“; die 21. Antwort richtig lässt die älteste
+  falsche heraus, 16 von 20 → „Stufe 2“); AP1-3 spielt den Abstieg im
+  20er-Fenster (Kind in „Stufe 3“ mit 19 Antworten vorbelegt: drei falsche
+  Tipps im Duell → „Stufe 2“, Fenster leer, Zähler 0; zwei weitere falsche
+  → „Stufe 2“; erst der dritte neue → „Stufe 1“). Sieben Bildschirmfotos
+  `build/abnahme-bilder/issue8-ap1-*.png` (je 800x1280: Home „Stufe 1“
+  nach 15 richtigen, viertes Duell im Zahlenraum 20, Home „Stufe 2“ nach
+  der 16. richtigen, fünftes Duell im Zahlenraum 100, Home „Stufe 1“ bei
+  15 von 20, Home „Stufe 2“ bei 16 von 20, Home „Stufe 2“ nach dem
+  Abstieg). Angepasst, nicht abgeschwächt:
+  `ap37_ap1_fortschritt_persistenz_abnahme_test.dart` (nach drei Duellen
+  und einem Puzzle „Stufe 1“; im Taskkill-Test ist der gelöste Markt-Auftrag
+  die 16. richtige → „Stufe 2“ überlebt den Neustart). Elf Abnahmetests in
+  sieben Dateien scheitern, weil sie den Aufstieg nach 10 richtigen
+  Antworten festschreiben (Rolle Test):
+  `ap37_ap5_lernstand_abnahme_test.dart` (AP5-12e, AP5-13e: Aufstieg nach
+  zwei Runden = 12 richtige),
   `ap37_ap9_markt_klasse4_abnahme_test.dart` (AP9-22b: 10/10 → Klasse 4),
-  `n10_schatzsuche_abnahme_test.dart` (N10-3), `n11_markt_abnahme_test.dart`,
-  `n12_duell_abnahme_test.dart`, `progress_uebergaenge_abnahme_test.dart`,
-  `puzzle_fortschrittserhalt_abnahme_test.dart` (Klasse 3 nach 10 und 20
-  richtigen).
+  `n10_schatzsuche_abnahme_test.dart` (N10-3: Klasse nach 10/20/30
+  richtigen), `n11_markt_abnahme_test.dart` (N11-2: Klasse nach 10 und 20
+  richtigen), `n12_duell_abnahme_test.dart` (N12-2: Klasse je Duell),
+  `progress_uebergaenge_abnahme_test.dart` (AP2-3, vier Varianten: zehn
+  richtige → Stufe 4), `puzzle_fortschrittserhalt_abnahme_test.dart`
+  (AP1-2: Klasse 3 nach 10 und 20 richtigen).
 - **AP1 – Vergleich: erst Stapel wählen, dann die Zahl** (30.12.2026, Issue #7
   „Mathe-Markt Vergleich: zwei Fragen, aber nur Antworten für eine“): Der
   Vergleichs-Auftrag des Mathe-Markts ist zweistufig. Schritt 1 zeigt in
