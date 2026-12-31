@@ -38,6 +38,21 @@ class ElternTexte {
   static const String rechenStart = 'Rechen-Start';
   static const String musik = 'Musik';
   static const String effekte = 'Effekte';
+  static const String stufe = 'Stufe';
+}
+
+/// Keys der Stufen-Knöpfe „Stufe 1“ bis „Stufe 4“ (Issue #8 AP2), in der
+/// Bauart von [ElternKeys]: das Semantik-Widget `eltern-stufe-<n>`, seine
+/// Touch-Fläche `touch-eltern-stufe-<n>` (Präfix `touch-`, damit die
+/// 72-dp-Prüfung der Abnahme sie findet) und das Häkchen der gewählten Stufe
+/// `eltern-stufe-haekchen-<n>`.
+class ElternStufeKeys {
+  ElternStufeKeys._();
+
+  static Key semantik(int stufe) => ValueKey<String>('eltern-stufe-$stufe');
+  static Key touch(int stufe) => touchKey('eltern-stufe-$stufe');
+  static Key haekchen(int stufe) =>
+      ValueKey<String>('eltern-stufe-haekchen-$stufe');
 }
 
 /// Kennungen der Regler für die Keys.
@@ -131,8 +146,10 @@ Future<void> showElternBereich(
 /// den Preset-Segmenten Standard/Kindergarten und den beiden Reglern Musik
 /// und Effekte, Abschnitt „Sticker-Welt“ mit den Karten Prinzessinnen/
 /// Fahrzeuge (seit AP11 wählbar) und – mit Fortschritt – Abschnitt
-/// „Rechen-Start“ mit den Karten Vorschule/Grundschule (seit AP5b). Der
-/// Maßstab folgt der Bildschirmgröße wie bei den Screens.
+/// „Rechen-Start“ mit den Karten Vorschule/Grundschule (seit AP5b) und seit
+/// Issue #8 AP2 darunter bei gewählter Grundschule die Knöpfe „Stufe 1“ bis
+/// „Stufe 4“ ([ElternStufeKnopf]). Der Maßstab folgt der Bildschirmgröße
+/// wie bei den Screens.
 class ElternBereichSheet extends StatefulWidget {
   const ElternBereichSheet({
     super.key,
@@ -197,6 +214,8 @@ class _ElternBereichSheetState extends State<ElternBereichSheet> {
                 weltBestaetigt: _weltBestaetigt,
                 rechenStart: stand?.rechenStart,
                 onRechenStart: stand?.waehleRechenStart,
+                klasse: stand?.klasse,
+                onStufe: stand?.waehleStufe,
               ),
             );
           }
@@ -227,7 +246,8 @@ class _ElternBereichSheetState extends State<ElternBereichSheet> {
 /// Sheet-Inhalt zu den Ton-Einstellungen [ton] (Entwurf 11_eltern; Issue #38
 /// AP4). Ohne [onPreset] und [onRegler] reine Darstellung (Tests, Goldens);
 /// die Karten der Sticker-Welt sind ohne [onStickerWelt] ebenfalls reine
-/// Darstellung, die Karten des Rechen-Starts ohne [onRechenStart].
+/// Darstellung, die Karten des Rechen-Starts ohne [onRechenStart], die
+/// Stufen-Knöpfe ohne [onStufe].
 class ElternBereichInhalt extends StatelessWidget {
   const ElternBereichInhalt({
     super.key,
@@ -240,6 +260,8 @@ class ElternBereichInhalt extends StatelessWidget {
     this.weltBestaetigt = false,
     this.rechenStart,
     this.onRechenStart,
+    this.klasse,
+    this.onStufe,
   });
 
   final ToneSettings ton;
@@ -273,6 +295,15 @@ class ElternBereichInhalt extends StatelessWidget {
   /// Wahl des Rechen-Starts (AP5b: stellt den Lernstand um und speichert ihn
   /// dauerhaft); `null` = Darstellung.
   final ValueChanged<RechenStart>? onRechenStart;
+
+  /// Aktuelle Klassenstufe des Kindes (1..4, Issue #8 AP2) – die Stufe, die
+  /// unter den Karten des Rechen-Starts markiert ist, sobald „Grundschule“
+  /// gewählt ist; `null` = keine Stufen-Knöpfe (ohne Fortschritt).
+  final int? klasse;
+
+  /// Wahl der Stufe 1 bis 4 (Issue #8 AP2: stellt den Lernstand um und
+  /// speichert ihn dauerhaft); `null` = Darstellung.
+  final ValueChanged<int>? onStufe;
 
   @override
   Widget build(BuildContext context) {
@@ -433,6 +464,62 @@ class ElternBereichInhalt extends StatelessWidget {
                 ],
               ],
             ),
+            // Stufe 1 bis 4 (Issue #8 AP2): Nur bei gewählter Grundschule –
+            // Eltern stellen die Klasse direkt ein, die das Kind rechnet; die
+            // aktuelle Stufe trägt das Häkchen. Ein Tipp wählt sofort
+            // (`waehleStufe`), die Markierung folgt unmittelbar. In der
+            // Vorschule (Einstiegsstufe) gibt es keine Klassenstufen: Die
+            // Knopfreihe erscheint dann nicht, ihr Platz bleibt aber
+            // reserviert, damit das Sheet beim Wechsel Vorschule/Grundschule
+            // nicht springt. Die Beschriftung „Stufe“ steht wie bei den
+            // Reglerzeilen links neben der Reihe (150 breit, 18 Lücke), damit
+            // das Sheet nur um die 72-dp-Zeile wächst.
+            if (klasse != null) ...[
+              abstand(BilderbuchMasse.elternStufeOben),
+              if (rechenStart == RechenStart.grundschule)
+                Row(
+                  children: [
+                    SizedBox(
+                      width: BilderbuchMasse.elternReglerLabel * s,
+                      child: Text(
+                        ElternTexte.stufe,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: skaliertext(
+                          context,
+                          BilderbuchSchrift.elternReglerLabel,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: BilderbuchMasse.elternReglerGap * s),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          for (var stufe = Lernstand.startStufe;
+                              stufe <= Lernstand.maxKlasse;
+                              stufe++) ...[
+                            Expanded(
+                              child: ElternStufeKnopf(
+                                stufe: stufe,
+                                ausgewaehlt: stufe == klasse,
+                                onTap: onStufe == null
+                                    ? null
+                                    : () => onStufe!(stufe),
+                              ),
+                            ),
+                            if (stufe != Lernstand.maxKlasse)
+                              SizedBox(
+                                width: BilderbuchMasse.elternStufeGap * s,
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              else
+                const SizedBox(height: BilderbuchMasse.touchMin),
+            ],
           ],
         ],
       ),
@@ -754,6 +841,103 @@ class ElternStartKarte extends StatelessWidget {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Stufen-Knopf „Stufe 1“ … „Stufe 4“ (Issue #8 AP2, Entwurf Abschnitt 5):
+/// Pille 56 hoch mit Radius 16 in einer 72 dp hohen Touch-Zeile (KONVENTIONEN:
+/// Touch-Ziele mindestens 72 dp – wie die Reglerzeilen des Sheets; die Pille
+/// sitzt mittig). Gewählt: Lila mit weißer Schrift (Fredoka 600/16) und
+/// weißem Häkchen davor – vier nebeneinanderliegende Knöpfe sind sonst nur
+/// farblich unterscheidbar, das Häkchen macht die Markierung eindeutig.
+/// Ungewählt: durchsichtiger Grund, 2 dp Rand und Schrift in Lila. Ein Tipp
+/// wählt sofort ([onTap]; dann ist die Zeile das Touch-Ziel
+/// `touch-eltern-stufe-<n>` und speichert dauerhaft); ohne `onTap` reine
+/// Darstellung.
+class ElternStufeKnopf extends StatelessWidget {
+  const ElternStufeKnopf({
+    super.key,
+    required this.stufe,
+    required this.ausgewaehlt,
+    this.onTap,
+  });
+
+  /// Die Klassenstufe dieses Knopfs, 1..[Lernstand.maxKlasse].
+  final int stufe;
+
+  /// Ob das Kind gerade in dieser Stufe rechnet (Häkchen, Lila).
+  final bool ausgewaehlt;
+
+  final VoidCallback? onTap;
+
+  /// Beschriftung, wie Eltern sie lesen.
+  static String titel(int stufe) => 'Stufe $stufe';
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(BilderbuchRadien.elternStufe);
+    final textFarbe = ausgewaehlt
+        ? BilderbuchFarben.elternStufeAktivText
+        : BilderbuchFarben.elternStufeText;
+    return Semantics(
+      key: ElternStufeKeys.semantik(stufe),
+      button: onTap != null,
+      selected: ausgewaehlt,
+      label: '${ElternTexte.stufe} $stufe',
+      child: RepaintBoundary(
+        child: SizedBox(
+          key: onTap == null ? null : ElternStufeKeys.touch(stufe),
+          height: BilderbuchMasse.touchMin,
+          child: InkFlaeche(
+            onTap: onTap,
+            borderRadius: radius,
+            splashColor: BilderbuchFarben.karte.withValues(alpha: 0.18),
+            highlightColor: BilderbuchFarben.durchsichtig,
+            child: Center(
+              child: Container(
+                height: BilderbuchMasse.elternStufeHoehe,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: ausgewaehlt
+                      ? BilderbuchFarben.elternStufeAktiv
+                      : BilderbuchFarben.elternStufeAus,
+                  borderRadius: radius,
+                  border: Border.all(
+                    color: BilderbuchFarben.elternStufeRand,
+                    width: BilderbuchMasse.elternStufeRand,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (ausgewaehlt) ...[
+                      Icon(
+                        Icons.check,
+                        key: ElternStufeKeys.haekchen(stufe),
+                        size: BilderbuchMasse.elternStufeIcon,
+                        color: textFarbe,
+                      ),
+                      SizedBox(width: BilderbuchMasse.elternStufeIconGap),
+                    ],
+                    Flexible(
+                      child: Text(
+                        titel(stufe),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: BilderbuchSchrift.elternStufe.copyWith(
+                          color: textFarbe,
+                        ),
                       ),
                     ),
                   ],

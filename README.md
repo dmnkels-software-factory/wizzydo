@@ -54,7 +54,13 @@ Anfang an in der Einstiegsstufe beginnen, wählen Eltern im Eltern-Bereich
 Erwachsenen-Sperre – einer Rechenaufgabe für Erwachsene; Abschnitt
 „Rechen-Start“: Karte „Vorschule“ statt „Grundschule“); die Wahl gilt für alle drei Mathe-Spiele,
 wird dauerhaft gespeichert und überlebt Neustart und Taskkill –
-„Nochmal von vorn“ setzt auch sie zurück.
+„Nochmal von vorn“ setzt auch sie zurück. Seit Issue #8 AP2 steht im
+Eltern-Bereich bei gewählter „Grundschule“ darunter die Reihe „Stufe“ mit
+vier Knöpfen „Stufe 1“ bis „Stufe 4“ (die aktuelle mit weißem Häkchen): Ein
+Tipp stellt die Klasse direkt ein – das Antwortfenster wird geleert, der
+Fehlerzähler steht auf 0, die Wahl gilt sofort für alle Mathe-Spiele,
+wird dauerhaft gespeichert und überlebt den Neustart („Nochmal von vorn“
+stellt wieder Stufe 1 ein); bei „Vorschule“ erscheint die Reihe nicht.
 Belohnungen sind XP, Sterne, Münzen und Spiel-Sticker. Die App läuft vollständig
 offline; Stickerbuch, Ligen, Urkunden, Lernstand, XP und Münzen werden dauerhaft
 lokal in einer versionierten SQLite-Datenbank (`fortschritt.db`, drift,
@@ -1390,6 +1396,68 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP2a – Eltern wählen die Stufe 1 bis 4 (Teil a: Logik, Knöpfe, neue
+  Tests)** (31.12.2026, Issue #8 „Schwierigkeit springt schnell – Eltern
+  können die Stufe nicht wählen“): Eltern stellen im Eltern-Bereich bei
+  gewählter „Grundschule“ die Klasse direkt ein. `ProgressState.waehleStufe(int)`
+  (`lib/progress/progress_state.dart`) setzt den Lernstand auf Stufe n =
+  Klasse n (1..4, sonst `RangeError`), leert das Antwortfenster, setzt
+  `fehlerInFolge` auf 0 und lässt alles andere (Stickerbuch, Ligen,
+  Urkunden, XP, Münzen) unverändert; `ProgressController.waehleStufe(int)`
+  (`lib/progress/progress_controller.dart`) benachrichtigt und speichert über
+  den bestehenden Weg (`_apply`), bei schon passendem Stand passiert nichts.
+  `lib/ui/screens/parents/eltern_sheet.dart`: `ElternBereichInhalt` erhält
+  `klasse` und `onStufe`; bei „Grundschule“ steht 13 dp unter den Karten des
+  Rechen-Starts die Zeile „Stufe“ (Beschriftung 150 breit und 18 Lücke wie
+  die Reglerzeilen „Musik“/„Effekte“, damit das Sheet nur um die 72-dp-Zeile
+  wächst) mit vier gleich breiten Knöpfen `ElternStufeKnopf` „Stufe 1“ bis
+  „Stufe 4“: Touch-Zeile 72 dp mit mittiger Pille 56 hoch, Radius 16, Rand 2;
+  gewählt Lila mit weißem Häkchen (`Icons.check`, 18) und Fredoka 600/16 in
+  Weiß, ungewählt durchsichtiger Grund mit Lila-Rand und -Schrift; bei
+  „Vorschule“ erscheint die Reihe nicht (ihr Platz bleibt reserviert, damit
+  das Sheet beim Wechsel Vorschule/Grundschule nicht springt – die Karten
+  bleiben, wo sie sind). Keys `ElternStufeKeys` (in
+  `eltern_sheet.dart`): `eltern-stufe-<n>`, `touch-eltern-stufe-<n>`,
+  `eltern-stufe-haekchen-<n>`. `lib/app_theme.dart`: Farben
+  `elternStufeAktiv/AktivText/Rand/Text/Aus`, Radius `elternStufe`, Maße
+  `elternStufeOben/Hoehe/Rand/Gap/Icon/IconGap`, Schrift `elternStufe`.
+  Keine neuen Pakete. Tests der Entwicklung: neu
+  `test/progress/stufen_wahl_test.dart` (8 Tests: Übergang lässt alles andere
+  unverändert, Stufe n = Klasse n 1..4, dasselbe Klasse mit vollem Fenster
+  leert es, danach gelten weiter 16 von 20 und drei Fehler in Folge, 0/5/-
+  sind kein Argument; Controller benachrichtigt genau einmal, speichert,
+  überlebt den Neustart, ohne Store; drift-Roundtrip) und in
+  `test/ui/eltern_rechen_start_test.dart` die Gruppe „Issue #8 AP2“ (5 Tests:
+  AP2-1 bei 600x960 und 800x1280 – vier Knöpfe unter „Grundschule“, Häkchen
+  auf der aktuellen Stufe, jede Fläche ≥ 72 dp, Texte mit echten Schriften
+  einzeilig, kein Überlauf; AP2-2 „Stufe 3“ tippen → Häkchen wandert, Klasse
+  3, Home „Stufe 3“, „Vorschule“ → keine Knöpfe, „Grundschule“ → wieder da;
+  AP2-3 Darstellung ohne Rückruf, keine Knöpfe bei Vorschule, Häkchen folgt
+  der Klasse) – 13 Tests der Datei grün. Angepasst, nicht abgeschwächt (sie
+  schrieben den Eltern-Bereich ohne Stufen-Knöpfe fest):
+  `test/ui/eltern_bereich_test.dart` (AP10-4: statt „Sheet unter 75 % der
+  Höhe“ jetzt „Sheet unter 85 % und unter der Kopfleiste des Home“; die vier
+  Stufen-Flächen kommen in die 72-dp- und Überlappungsprüfung dazu) und
+  `test/welten/eltern_weltwechsel_ap4_test.dart` (Kriterium 18: statt „Sheet
+  beginnt unter Wizzys Sprechblase“ jetzt „Sheet beginnt unter der Kopfleiste
+  des Home“ – seit Issue #8 AP2 verdeckt das Sheet bei 600x960 und 800x1280
+  den unteren Teil der Begrüßung, der Entwurf nennt das als Risiko
+  „Sheet-Höhe“; auch dort prüfen die vier Stufen-Flächen mit). Die vier
+  genannten Dateien (`test/home_shell_test.dart`,
+  `test/abnahme/ap37_ap10_testsuite_abnahme_test.dart`,
+  `test/ui/eltern_bereich_test.dart`,
+  `test/welten/eltern_weltwechsel_ap4_test.dart`) laufen mit 32 Tests grün,
+  `flutter analyze` ohne Befunde. Die Abnahmetests der Rolle Test für AP2
+  stehen noch aus. Veraltet durch Issue #8 AP2 (schreiben den Aufbau ohne
+  Stufen-Knöpfe fest, mit der Knopfreihe unter den Karten nicht mehr
+  haltbar): `ap10_eltern_abnahme_test.dart` AP10-1a und AP10-1b (je
+  600x960 und 800x1280: „54 unter den Karten“, Sheet unter Wizzys
+  Begrüßung; AP10-2a, AP10-3a/3b und AP10-4a laufen weiter) und
+  `ap38_ap4_eltern_weltwechsel_abnahme_test.dart` AP4-18a bei 600x960 und
+  800x1280 („Sheet beginnt unter Wizzys Sprechblase“; Querformat und AP4-18b
+  laufen weiter); die Pixel-Goldens `test/abnahme/goldens/ap10_eltern_*.png`
+  zeigen den Eltern-Bereich noch ohne die Knopfreihe – beides gehört zur
+  Rolle Test.
 - **AP1 – Aufstieg erst nach 16 von 20** (31.12.2026, Issue #8
   „Schwierigkeit springt schnell (bis ‚62 − 35') …“): Kinder steigen im
   gemeinsamen Lernstand von Schatzsuche, Mathe-Markt und Rechen-Duell erst

@@ -287,6 +287,32 @@ class ProgressState {
   ProgressState waehleRechenStart(RechenStart start) =>
       copyWith(lernstand: lernstand.fuerRechenStart(start));
 
+  /// Eltern-Bereich (Issue #8 AP2): Eltern wählen die Stufe 1 bis 4 direkt –
+  /// neben [waehleRechenStart] der zweite Übergang, den nicht eine Antwort
+  /// des Kindes auslöst. Stufe n ist Klasse n: [lernstand] steht danach in
+  /// dieser Klasse, das Antwortfenster ist leer (das Kind beginnt mit einem
+  /// sauberen Blatt – nichts vom alten Stand zählt zum nächsten Auf- oder
+  /// Abstieg) und [Lernstand.fehlerInFolge] steht auf 0. Alles andere –
+  /// Stickerbuch, Ligen, Urkunden, XP, Münzen – bleibt unverändert; der
+  /// Zustand des zugehörigen Spiels ([Lernstand.letztesSpiel]) bleibt, wie er
+  /// ist. Stufen außerhalb 1..[Lernstand.maxKlasse] sind ein Fehler
+  /// ([RangeError]).
+  ProgressState waehleStufe(int stufe) {
+    RangeError.checkValueInInterval(
+      stufe,
+      Lernstand.startStufe,
+      Lernstand.maxKlasse,
+      'stufe',
+    );
+    return copyWith(
+      lernstand: lernstand.copyWith(
+        klasse: stufe,
+        fenster: const <bool>[],
+        fehlerInFolge: 0,
+      ),
+    );
+  }
+
   /// Schreibt eine abgeschlossene Schatzsuche-Runde ein (N10-4): XP dazu,
   /// 1 Schatz-Sticker-Motiv frei (max. [schatzStickerCount]). Die Sterne
   /// fließen in die Rundenanzeige, nicht in den Zustand.

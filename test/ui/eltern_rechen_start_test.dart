@@ -14,6 +14,7 @@ import 'package:lernolino/ui/screens/parents/eltern_keys.dart';
 import 'package:lernolino/ui/screens/parents/eltern_sheet.dart';
 import 'package:lernolino/ui/screens/treasure_hunt/schatz_keys.dart';
 import 'package:lernolino/ui/sticker/sticker_welt.dart';
+import 'package:lernolino/ui/widgets/skala.dart';
 import 'package:lernolino/ui/weltwahl/weltwahl_screen.dart';
 
 import '../audio_test_doubles.dart';
@@ -475,6 +476,179 @@ void main() {
         findsNothing,
         reason: 'Ohne Rückruf keine Touch-Fläche (reine Darstellung)',
       );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  // ---- Issue #8 AP2: Eltern wählen die Stufe 1 bis 4 ----------------------
+
+  Finder stufeKnopf(int stufe) => find.byWidgetPredicate(
+    (w) => w is ElternStufeKnopf && w.stufe == stufe,
+  );
+  Finder stufeTouch(int stufe) =>
+      inSheet(find.byKey(ElternStufeKeys.touch(stufe)));
+  Finder haekchenIn(int stufe) => find.descendant(
+    of: stufeKnopf(stufe),
+    matching: find.byIcon(Icons.check),
+  );
+  bool markiert(WidgetTester tester, int stufe) =>
+      tester.widget<ElternStufeKnopf>(stufeKnopf(stufe)).ausgewaehlt;
+
+  /// Startet die echte App-Wurzel mit einem Kind in Klasse 2 (Häkchen soll
+  /// nicht auf der Startstufe 1 stehen).
+  Future<ProgressController> starteAppKlasse2(WidgetTester tester, Size g) async {
+    final controller = ProgressController(
+      initialState: const ProgressState(lernstand: Lernstand(klasse: 2)),
+    );
+    addTearDown(controller.dispose);
+    stelleGroesseEin(tester, g);
+    await tester.pumpWidget(
+      LernolinoApp(
+        soundBackend: backend,
+        presetStore: tonStore,
+        progressController: controller,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    return controller;
+  }
+
+  /// Prüft die Knopfreihe unter der Karte „Grundschule“ bei [groesse]: vier
+  /// Knöpfe, Häkchen genau einmal auf [aktuell], Beschriftung links, jede
+  /// Fläche ≥ 72 dp, Texte einzeilig (keine Auslassung), kein Überlauf.
+  void pruefeStufenreihe(WidgetTester tester, Size groesse, {required int aktuell}) {
+    final s = BilderbuchSkala.fuer(groesse);
+    expect(inSheet(find.byType(ElternStufeKnopf)), findsNWidgets(4));
+    expect(inSheet(find.text(ElternTexte.stufe)), findsOneWidget);
+    expect(inSheet(find.byIcon(Icons.check)), findsOneWidget);
+    final grundschule = tester.getRect(startKarte(RechenStart.grundschule));
+    final label = tester.getRect(inSheet(find.text(ElternTexte.stufe)));
+    expect(label.left, closeTo(44 * s, 1), reason: '„Stufe“ links im Sheet');
+    expect(label.width, closeTo(150 * s, 1), reason: 'Beschriftung 150 breit wie die Regler');
+    final flaechen = <int, Rect>{};
+    for (var stufe = 1; stufe <= 4; stufe++) {
+      expect(markiert(tester, stufe), stufe == aktuell, reason: '„Stufe $stufe“');
+      expect(haekchenIn(stufe), stufe == aktuell ? findsOneWidget : findsNothing);
+      final text = inSheet(find.text('Stufe $stufe'));
+      expect(text, findsOneWidget);
+      // Einzeilig mit den echten Schriften: nicht breiter als seine Fläche.
+      final box = tester.getSize(text);
+      final breite = textBreite('Stufe $stufe', stilVon(tester, text));
+      expect(breite, lessThanOrEqualTo(box.width + 0.5), reason: '„Stufe $stufe“ wird abgeschnitten');
+      final r = tester.getRect(stufeTouch(stufe));
+      flaechen[stufe] = r;
+      expect(r.top, greaterThanOrEqualTo(grundschule.bottom), reason: '„Stufe $stufe“ unter den Karten');
+      expect(r.width, greaterThanOrEqualTo(72));
+      expect(r.height, closeTo(72, 0.5), reason: 'Touch-Zeile 72 dp');
+      expect(r.left, greaterThanOrEqualTo(label.right));
+      expect(r.right, lessThanOrEqualTo(groesse.width - 44 * s + 1));
+      expect(r.bottom, lessThanOrEqualTo(groesse.height + 0.5));
+      expect(
+        tester.widget<Semantics>(find.byKey(ElternStufeKeys.semantik(stufe))).properties.selected,
+        stufe == aktuell,
+      );
+    }
+    for (var i = 1; i <= 4; i++) {
+      for (var j = i + 1; j <= 4; j++) {
+        expect(flaechen[i]!.overlaps(flaechen[j]!), isFalse, reason: '„Stufe $i“/„Stufe $j“');
+      }
+      expect(flaechen[i]!.width, closeTo(flaechen[1]!.width, 1), reason: 'gleich breit');
+    }
+    expect(tester.takeException(), isNull, reason: 'Kein Überlauf bei $groesse');
+  }
+
+  for (final (name, groesse) in geraete) {
+    testWidgets(
+      'AP2-1 (Issue 8, $name dp): Bei Grundschule zeigt der Eltern-Bereich unter '
+      'den Karten „Stufe“ mit vier Knöpfen „Stufe 1“ bis „Stufe 4“, Häkchen auf '
+      'der aktuellen Stufe, jede Fläche ≥ 72 dp, Texte einzeilig, kein Überlauf',
+      (tester) async {
+        await starteAppKlasse2(tester, groesse);
+        await oeffneElternbereich(tester);
+        pruefeStufenreihe(tester, groesse, aktuell: 2);
+      },
+    );
+  }
+
+  testWidgets(
+    'AP2-2 (Issue 8): „Stufe 3“ tippen → Häkchen wandert, Klasse 3, Home '
+    '„Stufe 3“; „Vorschule“ → keine Stufen-Knöpfe; „Grundschule“ → Knöpfe '
+    'wieder da mit Häkchen auf „Stufe 1“',
+    (tester) async {
+      final controller = await starteApp(tester, grossGeraet);
+      await oeffneElternbereich(tester);
+      pruefeStufenreihe(tester, grossGeraet, aktuell: 1);
+
+      await tippe(tester, stufeTouch(3));
+      expect(controller.klasse, 3);
+      expect(markiert(tester, 3), isTrue);
+      expect(markiert(tester, 1), isFalse);
+      expect(inSheet(find.byIcon(Icons.check)), findsOneWidget);
+      expect(haekchenIn(3), findsOneWidget);
+      expect(stufenPille('Stufe 3'), findsOneWidget, reason: 'Die Pille auf dem Home folgt sofort');
+      expect(stufenPille('Stufe 1'), findsNothing);
+
+      await schliesseElternbereich(tester);
+      expect(stufenPille('Stufe 3').hitTestable(), findsOneWidget);
+      await oeffneElternbereich(tester);
+      expect(markiert(tester, 3), isTrue, reason: 'Die Wahl steht noch');
+
+      final sheetVorher = tester.getRect(sheet());
+      final grundschuleVorher = tester.getRect(startKarte(RechenStart.grundschule));
+      await tippe(tester, startTouch(RechenStart.vorschule));
+      expect(controller.klasse, Lernstand.einstiegsStufe);
+      expect(inSheet(find.byType(ElternStufeKnopf)), findsNothing);
+      expect(inSheet(find.text(ElternTexte.stufe)), findsNothing);
+      expect(inSheet(find.byIcon(Icons.check)), findsNothing);
+      // Der Platz der Knopfreihe bleibt reserviert: Das Sheet springt beim
+      // Wechsel Vorschule/Grundschule nicht (Karten bleiben, wo sie sind).
+      expect(tester.getRect(sheet()), sheetVorher);
+      expect(tester.getRect(startKarte(RechenStart.grundschule)), grundschuleVorher);
+
+      await tippe(tester, startTouch(RechenStart.grundschule));
+      expect(controller.klasse, Lernstand.startStufe);
+      pruefeStufenreihe(tester, grossGeraet, aktuell: 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'AP2-3 (Issue 8): Darstellung: Ohne Rückruf keine Touch-Fläche (reine '
+    'Darstellung), bei Vorschule keine Stufen-Knöpfe, das Häkchen folgt der '
+    'Klasse',
+    (tester) async {
+      Future<void> zeige(ElternBereichInhalt inhalt) => tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: SingleChildScrollView(child: inhalt)),
+        ),
+      );
+
+      await zeige(
+        ElternBereichInhalt(
+          ton: ToneSettings.standard,
+          rechenStart: RechenStart.grundschule,
+          klasse: 3,
+        ),
+      );
+      expect(find.byType(ElternStufeKnopf), findsNWidgets(4));
+      expect(markiert(tester, 3), isTrue);
+      expect(haekchenIn(3), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(
+        find.byKey(ElternStufeKeys.touch(3)),
+        findsNothing,
+        reason: 'Ohne Rückruf keine Touch-Fläche',
+      );
+
+      await zeige(
+        ElternBereichInhalt(
+          ton: ToneSettings.standard,
+          rechenStart: RechenStart.vorschule,
+          klasse: Lernstand.einstiegsStufe,
+        ),
+      );
+      expect(find.byType(ElternStufeKnopf), findsNothing);
+      expect(find.text(ElternTexte.stufe), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

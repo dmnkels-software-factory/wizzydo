@@ -10,6 +10,7 @@ import 'package:lernolino/sperre/sperre_dialog.dart';
 import 'package:lernolino/ui/screens/home/home_screen.dart';
 import 'package:lernolino/ui/screens/parents/eltern_keys.dart';
 import 'package:lernolino/ui/screens/parents/eltern_sheet.dart';
+import 'package:lernolino/ui/widgets/kopfleiste.dart';
 import 'package:lernolino/welten/sticker_welt.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -181,11 +182,19 @@ void main() {
       expect(sheet.bottom, lessThanOrEqualTo(groesse.height));
       // Seit AP5b trägt das Sheet einen dritten Abschnitt („Rechen-Start“
       // mit den Karten Vorschule/Grundschule) und ist dafür höher als im
-      // Entwurf 11_eltern (~55 %); oben bleibt ein gutes Drittel des Home
-      // sichtbar.
+      // Entwurf 11_eltern (~55 %); seit Issue #8 AP2 kommt bei „Grundschule“
+      // die 72-dp-Zeile „Stufe“ mit den vier Stufen-Knöpfen dazu (85 dp
+      // mehr). Oben bleibt die Kopfleiste des Home sichtbar (Stufe, Sterne,
+      // Münzen, Lautsprecher); das Sheet wird nie ein Vollbild-Sheet.
+      final kopfleiste = tester.getRect(find.byType(Kopfleiste));
+      expect(
+        sheet.top,
+        greaterThanOrEqualTo(kopfleiste.bottom),
+        reason: 'Das Sheet lässt die Kopfleiste des Home-Screens sichtbar',
+      );
       expect(
         sheet.height,
-        lessThan(groesse.height * 0.75),
+        lessThan(groesse.height * 0.85),
         reason: 'Das Sheet lässt den Home-Screen sichtbar',
       );
 
@@ -210,6 +219,10 @@ void main() {
         'Grundschule': tester.getRect(
           find.byKey(ElternKeys.rechenStartTouch(RechenStart.grundschule)),
         ),
+        // Stufen-Knöpfe „Stufe 1“ bis „Stufe 4“ (Issue #8 AP2, bei
+        // „Grundschule“): die ganze 72-dp-Zeile ist das Touch-Ziel.
+        for (var stufe = 1; stufe <= Lernstand.maxKlasse; stufe++)
+          'Stufe $stufe': tester.getRect(find.byKey(ElternStufeKeys.touch(stufe))),
       };
       for (final eintrag in flaechen.entries) {
         expect(
