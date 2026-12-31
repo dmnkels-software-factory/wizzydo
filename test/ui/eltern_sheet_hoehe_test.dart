@@ -25,6 +25,13 @@ import '../helfer/sperre_helfer.dart';
 /// vollständig sichtbar und bleiben bedienbar), auf 800×1280 passt alles.
 /// Ohne Begrüßung dahinter (Stickerbuch, Spiele) bleibt das Sheet so hoch wie
 /// sein Inhalt.
+///
+/// Seit dem Review zu PR #26 (Issue #8 AP2) steht der Kopf des Sheets – Griff
+/// und Titelzeile „Für Eltern“ mit Badge – fest außerhalb der Scroll-Ansicht:
+/// Ein Zug am Griff oder an der Titelzeile geht an das Bottom-Sheet und
+/// schließt es über dem Home wieder (vorher gewann die Scroll-Ansicht den
+/// Vertikal-Zug), ein Zug am Inhalt scrollt, und der Titel bleibt beim
+/// Scrollen sichtbar.
 void main() {
   const kleinGeraet = Size(600, 960);
   const grossGeraet = Size(800, 1280);
@@ -37,6 +44,7 @@ void main() {
   late InMemoryAudioPresetStore tonStore;
 
   const Key tonKnopf = ValueKey<String>('touch-ton');
+  const Key homePuzzle = ValueKey<String>('home-puzzle');
   const Key wurzel = ValueKey<String>('hoehe-wurzel');
 
   Finder sheet() => find.byType(ElternBereichSheet);
@@ -44,6 +52,50 @@ void main() {
       find.descendant(of: sheet(), matching: matching);
   Finder stufeTouch(int stufe) =>
       inSheet(find.byKey(ElternStufeKeys.touch(stufe)));
+
+  /// Der feste Kopf des Sheets (Review PR #26): Griff 20 unter der
+  /// Sheet-Oberkante, Titelzeile darunter, beides nicht in der Scroll-Ansicht
+  /// ([ElternKeys.sheet]), die erst unter der Titelzeile beginnt und unten
+  /// mit dem Sheet abschließt.
+  void pruefeFestenKopf(WidgetTester tester, Size groesse) {
+    final s = BilderbuchSkala.fuer(groesse);
+    final sRect = tester.getRect(sheet());
+    final viewport = tester.getRect(inSheet(find.byKey(ElternKeys.sheet)));
+    final griff = tester.getRect(inSheet(find.byKey(ElternKeys.griff)));
+    final titel = tester.getRect(inSheet(find.byKey(ElternKeys.titel)));
+    expect(inSheet(find.byType(ElternKopfZeile)), findsOneWidget);
+    expect(griff.top, closeTo(sRect.top + 20 * s, 1),
+        reason: 'Griff 20 unter der Sheet-Oberkante');
+    expect(titel.top, greaterThanOrEqualTo(griff.bottom),
+        reason: 'Titelzeile unter dem Griff');
+    expect(titel.left, closeTo(44 * s, 1), reason: 'Titel im Innenabstand 44');
+    expect(
+      viewport.top,
+      greaterThanOrEqualTo(titel.bottom - 0.5),
+      reason: 'Die Scroll-Ansicht beginnt unter der Titelzeile '
+          '(Titel unten ${titel.bottom}, Ansicht oben ${viewport.top})',
+    );
+    expect(viewport.bottom, closeTo(sRect.bottom, 0.5),
+        reason: 'Die Scroll-Ansicht reicht bis zum unteren Sheet-Rand');
+    expect(viewport.left, closeTo(sRect.left, 0.5));
+    expect(viewport.right, closeTo(sRect.right, 0.5));
+    expect(
+      find.descendant(
+        of: inSheet(find.byKey(ElternKeys.sheet)),
+        matching: find.byKey(ElternKeys.griff),
+      ),
+      findsNothing,
+      reason: 'Der Griff liegt außerhalb der Scroll-Ansicht',
+    );
+    expect(
+      find.descendant(
+        of: inSheet(find.byKey(ElternKeys.sheet)),
+        matching: find.byKey(ElternKeys.titel),
+      ),
+      findsNothing,
+      reason: 'Die Titelzeile liegt außerhalb der Scroll-Ansicht',
+    );
+  }
 
   setUp(() {
     backend = RecordingSoundBackend();
@@ -212,7 +264,8 @@ void main() {
         final controller = await starteApp(tester, groesse);
         await oeffneElternbereich(tester);
 
-        final sRect = tester.getRect(find.byKey(ElternKeys.sheet));
+        // Das ganze Sheet (fester Kopf + Scroll-Ansicht) und seine Teile.
+        final sRect = tester.getRect(sheet());
         final blase = tester.getRect(find.byType(WizzySprechblase));
         expect(blase.bottom, lessThanOrEqualTo(groesse.height * 0.4));
         expect(
@@ -236,6 +289,8 @@ void main() {
           closeTo(sRect.height, 0.5),
           reason: 'Das Sheet ist genau so hoch wie der Raum unter der Begrüßung',
         );
+        pruefeFestenKopf(tester, groesse);
+        final viewport = tester.getRect(inSheet(find.byKey(ElternKeys.sheet)));
 
         // Vier Stufen-Knöpfe im Sheet, Häkchen auf Stufe 2.
         expect(inSheet(find.byType(ElternStufeKnopf)), findsNWidgets(4));
@@ -251,19 +306,23 @@ void main() {
           expect(r.bottom, lessThanOrEqualTo(inhalt.bottom + 0.5));
         }
 
-        // Sichtbar: entweder sofort (Inhalt passt) oder nach dem Scrollen.
+        // Sichtbar: entweder sofort (Inhalt passt) oder nach dem Scrollen –
+        // dann vollständig in der Scroll-Ansicht unter dem festen Kopf, und
+        // der Kopf steht noch, wo er stand.
         await tester.ensureVisible(stufeTouch(3));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         final sichtbar = tester.getRect(stufeTouch(3));
         expect(
           sichtbar.top,
-          greaterThanOrEqualTo(sRect.top - 0.5),
-          reason: '„Stufe 3“ nach dem Scrollen vollständig im Sheet '
-              '($sichtbar in $sRect)',
+          greaterThanOrEqualTo(viewport.top - 0.5),
+          reason: '„Stufe 3“ nach dem Scrollen vollständig in der '
+              'Scroll-Ansicht ($sichtbar in $viewport)',
         );
-        expect(sichtbar.bottom, lessThanOrEqualTo(sRect.bottom + 0.5));
+        expect(sichtbar.bottom, lessThanOrEqualTo(viewport.bottom + 0.5));
         expect(stufeTouch(3).hitTestable(), findsOneWidget);
+        expect(tester.getRect(sheet()), sRect, reason: 'Das Sheet springt nicht');
+        pruefeFestenKopf(tester, groesse);
 
         await tester.tap(stufeTouch(3).hitTestable());
         await tester.pump();
@@ -286,13 +345,18 @@ void main() {
 
   testWidgets(
     '800x1280: Der Inhalt passt unter die Begrüßung – die Stufen-Knöpfe '
-    'sind ohne Scrollen sichtbar; Griff und Titel stehen oben',
+    'sind ohne Scrollen sichtbar; Griff und Titel stehen fest oben',
     (tester) async {
       await starteApp(tester, grossGeraet);
       await oeffneElternbereich(tester);
-      final sRect = tester.getRect(find.byKey(ElternKeys.sheet));
+      final sRect = tester.getRect(sheet());
       final griff = tester.getRect(inSheet(find.byKey(ElternKeys.griff)));
       expect(griff.top, closeTo(sRect.top + 20, 1));
+      pruefeFestenKopf(tester, grossGeraet);
+      // Nicht gescrollt: „Lautstärke“ steht 30 unter der Titelzeile.
+      final titel = tester.getRect(inSheet(find.byKey(ElternKeys.titel)));
+      final lautstaerke = tester.getRect(inSheet(find.text('Lautstärke')));
+      expect(lautstaerke.top - titel.bottom, closeTo(30, 1.5));
       for (var stufe = 1; stufe <= 4; stufe++) {
         expect(stufeTouch(stufe).hitTestable(), findsOneWidget);
         expect(
@@ -302,6 +366,68 @@ void main() {
       }
     },
   );
+
+  for (final (name, groesse) in geraete) {
+    testWidgets(
+      'Review PR #26 ($name dp): Ziehen am Griff oder an der Titelzeile '
+      'schließt das Sheet über dem Home; Ziehen am Inhalt scrollt, statt zu '
+      'schließen, und lässt den Kopf stehen',
+      (tester) async {
+        await starteApp(tester, groesse);
+        await oeffneElternbereich(tester);
+        expect(sheet(), findsOneWidget);
+        final sRect = tester.getRect(sheet());
+        final viewport = tester.getRect(inSheet(find.byKey(ElternKeys.sheet)));
+        final kopf = tester.getRect(inSheet(find.byType(ElternKopfZeile)));
+
+        // Zug am Inhalt (nach oben, wie beim Lesen des unteren Teils): Die
+        // Scroll-Ansicht gewinnt den Zug – das Sheet bleibt offen und steht
+        // noch, wo es stand; der Kopf auch.
+        await tester.drag(inSheet(find.byKey(ElternKeys.sheet)),
+            const Offset(0, -80));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(sheet(), findsOneWidget,
+            reason: 'Ziehen am Inhalt schließt das Sheet nicht');
+        expect(tester.getRect(sheet()), sRect, reason: 'Das Sheet steht noch');
+        expect(tester.getRect(inSheet(find.byType(ElternKopfZeile))), kopf,
+            reason: 'Der Kopf steht beim Scrollen fest');
+        expect(
+          tester.getRect(inSheet(find.byKey(ElternKeys.sheet))),
+          viewport,
+          reason: 'Die Scroll-Ansicht steht beim Scrollen fest',
+        );
+
+        // Zug am Griff (flink nach unten, wie ein Elternteil es macht): Das
+        // Bottom-Sheet bekommt den Zug und schließt.
+        await tester.fling(
+          inSheet(find.byKey(ElternKeys.griff)),
+          const Offset(0, 600),
+          2000,
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(sheet(), findsNothing,
+            reason: 'Ziehen am Griff schließt den Eltern-Bereich');
+        expect(find.byKey(homePuzzle).hitTestable(), findsOneWidget);
+
+        // Dasselbe über der Titelzeile.
+        await oeffneElternbereich(tester);
+        expect(sheet(), findsOneWidget);
+        await tester.fling(
+          inSheet(find.byKey(ElternKeys.titel)),
+          const Offset(0, 600),
+          2000,
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(sheet(), findsNothing,
+            reason: 'Ziehen an der Titelzeile schließt den Eltern-Bereich');
+        expect(find.byKey(homePuzzle).hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets(
     'Im Stickerbuch (keine Begrüßung im Kopfbereich) bleibt das Sheet so '

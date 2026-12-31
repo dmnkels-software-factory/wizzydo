@@ -746,7 +746,12 @@ lib/ui/screens/parents/     Eltern-Bereich 11_eltern (AP10; Issue #38 AP4): elte
                                Karten Vorschule/Grundschule (`ElternStartKarte`); seit Issue #8 AP2
                                darunter bei „Grundschule“ die Stufen-Zeile „Stufe 1“ bis „Stufe 4“
                                (`ElternStufeKnopf`, Keys `ElternStufeKeys`, auf schmalen Bildschirmen
-                               Beschriftung über der Reihe)),
+                               Beschriftung über der Reihe); seit dem Review zu PR #26 fester Kopf
+                               `ElternKopfZeile` – Griff und Titelzeile stehen außerhalb der
+                               Scroll-Ansicht `ElternKeys.sheet` (Griff 20 unter der Sheet-Oberkante,
+                               die Scroll-Ansicht behält den Innenabstand 20/44/54), ein Zug am
+                               Griff oder an der Titelzeile schließt das Sheet, ein Zug am Inhalt
+                               scrollt),
                                eltern_regler.dart (Bilderbuch-Regler, 72 dp hohe Touch-Fläche, `Clip.none`
                                am Stack gegen Abschneiden des Daumens an den Bahn-Enden), eltern_keys.dart
                                (u. a. `ElternKeys.weltTouch`, `ElternKeys.weltBestaetigung`,
@@ -981,7 +986,10 @@ test/ui/                       Tests des Bilderbuch-Stils (AP1a/AP2b/AP3a/AP4): 
                                (eltern_sheet_hoehe_test, Issue #8 AP2: freier Raum unter Wizzys
                                Begrüßung, auf 600×960 und 800×1280 unter der Begrüßung und unter
                                80 % der Höhe, „Stufe 3“ nach Scrollen bedienbar, im Stickerbuch
-                               unbegrenzt),
+                               so hoch wie der Inhalt; seit dem Review zu PR #26 der feste Kopf – Griff 20
+                               unter der Sheet-Oberkante, Scroll-Ansicht erst unter der Titelzeile,
+                               Zug am Griff oder an der Titelzeile schließt das Sheet über dem
+                               Home, Zug am Inhalt scrollt),
                                Eltern-Bereich hinter der Erwachsenen-Sperre (eltern_sperre_test,
                                Issue #85 AP2: langer Druck 0,5 s auf den Lautsprecher öffnet die
                                Sperre statt des Sheets – auf dem Home, im Stickerbuch, im Puzzle und
@@ -1087,7 +1095,11 @@ test/welten/                   Tests der Sticker-Welten (Issue #38 AP1–AP4): `
 test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern); aus Issue #8:
                                issue8_ap1_aufstieg_abnahme_test.dart (AP1: 15/16 richtige, volles
                                Fenster, Abstieg; Bilder `build/abnahme-bilder/issue8-ap1-*.png`);
-                               die Abnahme von AP2 (Kriterien 4–6) schreibt die Rolle Test
+                               eine Abnahme-Datei für AP2 (Kriterien 4–6, vorgesehen als
+                               issue8_ap2_stufenwahl_abnahme_test.dart) liegt im Repo nicht vor –
+                               die Stufenwahl decken bislang nur die Entwicklungs-Tests in test/ui/
+                               und test/progress/stufen_wahl_test.dart; ap10_eltern_abnahme_test.dart
+                               (AP10, Eltern-Bereich inkl. Stufen-Zeile; Stand im Changelog)
 test/spielstand_hinweis_dialog_test.dart  Hinweis-Dialog beim Start (Issue #87 AP2): Aufbau und Maße,
                                keine Unterstreichung (Material in der Route), Bedienung (Weiter, Tipp
                                außen, Zurück-Taste), Bewegung, Startfluss nur bei
@@ -1457,17 +1469,40 @@ Owner es umbenennt (bestehende Links leiten um).
   sichtbar (10,5 dp Scrollbereich), auf 600×960 ist das Sheet 717 dp hoch
   und die Stufen-Zeile zu 33 von 72 dp sichtbar – durch Scrollen vollständig
   sichtbar und bedienbar; im Stickerbuch und in den Spielen bleibt das Sheet
-  so hoch wie sein Inhalt. Tests im Repo: neu
+  so hoch wie sein Inhalt. Seit dem Review zu PR #26 hat das Sheet einen
+  festen Kopf (`ElternKopfZeile`: Griff und Titelzeile „Für Eltern“ mit
+  Badge) außerhalb der Scroll-Ansicht `ElternKeys.sheet`: Der Kopf trägt den
+  oberen Rand 20 (Griff 20 unter der Sheet-Oberkante), die Scroll-Ansicht der
+  Abschnitte (`ElternBereichInhalt`) behält den Innenabstand des Sheets
+  (20 oben, 44 seitlich, 54 unten + Systemrand – AP10-Vertrag; die 20 oben
+  sind der erste Teil des 30-Abstands unter der Titelzeile, die übrigen 10
+  stehen im Inhalt) und bekommt den Rest der Höhe, wann immer die Spalte eine
+  Höhe-Grenze hat (`LayoutBuilder`: Höchstmaß oder Bildschirm –
+  `showModalBottomSheet` begrenzt auch ohne `maxHoehe` auf die
+  Bildschirmhöhe, sonst liefe der Inhalt etwa auf 600 dp hohen Bildschirmen
+  über), nur wirklich unbegrenzt steht sie ohne Flex in der Spalte). Grund:
+  Seit dem inneren Scrollen gewann die Scroll-Ansicht den Vertikal-Zug gegen
+  das Bottom-Sheet – Ziehen am Griff schloss den Eltern-Bereich über dem
+  Home nicht mehr (600×960 und 800×1280). Jetzt schließt ein Zug am Griff
+  oder an der Titelzeile das Sheet wieder, ein Zug am Inhalt scrollt, und
+  der Titel bleibt beim Scrollen sichtbar; im unscrolten Zustand ist das
+  Layout pixelgleich (die vier Pixel-Goldens `ap10_eltern_*.png`
+  unverändert). Tests im Repo: neu
   `test/progress/stufen_wahl_test.dart`
   (8 Tests: Übergang lässt alles andere unverändert, Stufe n = Klasse n
   1..4, dasselbe Klasse mit vollem Fenster leert es, danach gelten weiter
   16 von 20 und drei Fehler in Folge, 0/5/- sind kein Argument; Controller
   benachrichtigt genau einmal, speichert, überlebt den Neustart, ohne
   Store; drift-Roundtrip), neu `test/ui/eltern_sheet_hoehe_test.dart`
-  (10 Tests: Messung der Begrüßung inkl. IndexedStack und Systemrand, das
+  (12 Tests: Messung der Begrüßung inkl. IndexedStack und Systemrand; das
   Sheet der echten App auf 600×960 und 800×1280 unter der Begrüßung und
-  unter 80 % der Höhe, „Stufe 3“ nach Scrollen bedienbar, im Stickerbuch
-  unbegrenzt) und in `test/ui/eltern_rechen_start_test.dart`
+  unter 80 % der Höhe mit festem Kopf – Griff 20 unter der Oberkante, die
+  Scroll-Ansicht beginnt erst unter der Titelzeile und reicht bis zum
+  unteren Rand, „Stufe 3“ nach Scrollen bedienbar, das Sheet springt nicht;
+  800×1280 alles ohne Scrollen sichtbar; Zug am Griff und an der Titelzeile
+  schließt das Sheet über dem Home, Zug am Inhalt scrollt und lässt Sheet
+  und Kopf stehen; im Stickerbuch so hoch wie der Inhalt) und in
+  `test/ui/eltern_rechen_start_test.dart`
   die Gruppe „Issue #8 AP2“ (6 Tests: vier Knöpfe unter „Grundschule“ in
   beiden Zielgrößen mit Häkchen auf der aktuellen Stufe, jede Fläche
   ≥ 72 dp, die Reihe im Scroll-Inhalt und nach dem Scrollen vollständig
@@ -1481,25 +1516,31 @@ Owner es umbenennt (bestehende Links leiten um).
   Zielgrößen bleibt alles in Originalgröße).
   Angepasst, nicht abgeschwächt (sie schrieben den Eltern-Bereich ohne
   Stufen-Knöpfe fest): `test/ui/eltern_bereich_test.dart` (AP10-4: das
-  Sheet beginnt unter der Kopfleiste des Home und bleibt unter 90 % der
+  Sheet beginnt unter der Kopfleiste des Home und bleibt unter 85 % der
   Höhe; die vier Stufen-Flächen kommen in die 72-dp- und
   Überlappungsprüfung) und `test/welten/eltern_weltwechsel_ap4_test.dart`
-  (Kriterium 18 analog). `test/abnahme/ap38_ap4_eltern_weltwechsel_abnahme_test.dart`
-  (AP4-18a: Sheet unter Wizzys Sprechblase) besteht unverändert. Nur
-  `test/abnahme/ap10_eltern_abnahme_test.dart` (AP10-1a/1b) scheitert an
-  der einen Erwartung „54 unter den Karten“ – die Karten des Rechen-Starts
-  sind seit Issue #8 AP2 nicht mehr die letzte Zeile; alle übrigen
-  Prüfungen der Datei bestehen. Sie ist damit überholt, die Rolle Test passt
-  sie an (dann die Pixel-Goldens `test/abnahme/goldens/ap10_eltern_*.png`
-  mit `flutter test --dart-define=GOLDENS=1 --update-goldens
-  test/abnahme/ap10_eltern_abnahme_test.dart` neu erzeugen; sie zeigen noch
-  den Stand ohne Knopfreihe). Die Abnahme der Kriterien 4–6 (Knöpfe,
-  Häkchen, Wahl, Neustart) schreibt die Rolle Test in `test/abnahme/`.
-  `flutter analyze` ohne Befunde; `flutter test` grün bis auf die vier
-  überholten Erwartungen in `ap10_eltern_abnahme_test.dart` (AP10-1a/1b),
-  die die Rolle Test anpasst – die Datei ist die kanonische Golden-Suite
-  `eltern` (Wachtest AP10-24a: kein Screen ohne Golden-Datei, kein verwaistes
-  PNG) und lässt sich daher nicht ausschließen.
+  (Kriterium 18 analog, dazu die vier Stufen-Flächen in der 72-dp- und
+  Überlappungsprüfung; die ursprüngliche Prüfung „Sheet überdeckt Wizzys
+  Sprechblase nicht“ – `sheetRect.top >= blaseRect.bottom` – besteht wieder,
+  das Sheet steht unter der Begrüßung).
+  `test/abnahme/ap38_ap4_eltern_weltwechsel_abnahme_test.dart` (AP4-18a:
+  Sheet unter Wizzys Sprechblase) besteht unverändert. Abnahmetests der
+  Rolle Test: `test/abnahme/ap10_eltern_abnahme_test.dart` ist an die
+  Stufen-Zeile angepasst (AP10-1a/1b prüfen den Vertrag der Stufen-Zeile
+  statt „54 unter den Karten“ und das Zieh-Scrollen auf 600×960; 12 Tests,
+  vier Pixel-Goldens `test/abnahme/goldens/ap10_eltern_*.png` neu erzeugt)
+  und besteht mit dem festen Kopf vollständig (12/12, mit GOLDENS=1): Die
+  Scroll-Ansicht trägt weiter den Innenabstand 20 oben / 44 seitlich / 54
+  unten, die vier Pixel-Goldens sind unverändert. Eine Abnahme-Datei für
+  die Kriterien 4–6 (Knöpfe, Häkchen, Wahl, Neustart; vorgesehen
+  `test/abnahme/issue8_ap2_stufenwahl_abnahme_test.dart`) liegt im Repo
+  nicht vor. `flutter analyze` ohne Befunde; `flutter test`: Die volle Suite
+  lief am Stand vor der letzten Runde (Scroll-Ansicht ohne oberen Rand) mit
+  1895 bestanden, 2 übersprungen und nur den vier ap10-Läufen AP10-1a/1b
+  rot; nach der Umstellung bestehen `ap10_eltern_abnahme_test.dart` (12),
+  `ap38_ap4_eltern_weltwechsel_abnahme_test.dart`, `ap37_ap10_testsuite_abnahme_test.dart`
+  (AP10-24a: `eltern` weiter genau eine Golden-Suite) und die betroffenen
+  UI- und Pause-Tests gezielt grün.
 - **AP1 – Aufstieg erst nach 16 von 20** (31.12.2026, Issue #8
   „Schwierigkeit springt schnell (bis ‚62 − 35') …“): Kinder steigen im
   gemeinsamen Lernstand von Schatzsuche, Mathe-Markt und Rechen-Duell erst

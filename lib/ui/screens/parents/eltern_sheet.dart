@@ -93,7 +93,8 @@ class ElternKanal {
 ///
 /// AP10: Über dem Home-Screen bleibt das Sheet unter Wizzys Begrüßung
 /// (höchstens [ElternBereichSheet.freierRaumUnterBegruessung] hoch, siehe
-/// dort); seit Issue #8 AP2 scrollt es dafür auf 600×960 innen.
+/// dort); seit Issue #8 AP2 scrollt es dafür auf 600×960 innen – Griff und
+/// Titelzeile bleiben dabei fest (siehe [ElternKopfZeile]).
 Future<void> showElternBereich(
   BuildContext context, {
   AudioService? audioService,
@@ -160,7 +161,11 @@ Future<void> showElternBereich(
 /// Issue #8 AP2 darunter bei gewählter Grundschule die Knöpfe „Stufe 1“ bis
 /// „Stufe 4“ ([ElternStufeKnopf]). Der Maßstab folgt der Bildschirmgröße
 /// wie bei den Screens. Über dem Home-Screen bleibt das Sheet unter Wizzys
-/// Begrüßung ([maxHoehe]); was nicht hineinpasst, scrollt innen.
+/// Begrüßung ([maxHoehe]); was nicht hineinpasst, scrollt innen – nur die
+/// Abschnitte ([ElternBereichInhalt]), während Griff und Titelzeile als
+/// fester Kopf ([ElternKopfZeile]) darüber stehen bleiben: Ein Zug am Griff
+/// oder an der Titelzeile geht an das Bottom-Sheet und schließt es, ein Zug
+/// am Inhalt scrollt (Review zu Issue #8 AP2).
 class ElternBereichSheet extends StatefulWidget {
   const ElternBereichSheet({
     super.key,
@@ -298,6 +303,28 @@ class _ElternBereichSheetState extends State<ElternBereichSheet> {
               ),
             );
           }
+          // Review zu Issue #8 AP2: Griff und Titelzeile stehen fest
+          // außerhalb der Scroll-Ansicht ([ElternKopfZeile]). Ein Zug am Kopf
+          // geht damit an das Bottom-Sheet (enableDrag) und schließt es über
+          // dem Home; ein Zug am Inhalt scrollt. Vorher gewann die
+          // Scroll-Ansicht den Vertikal-Zug auch am Griff. Die Scroll-Ansicht
+          // behält den Innenabstand des Sheets (20 oben, 44 seitlich, 54
+          // unten + Systemrand, AP10-Vertrag): Der obere Rand 20 ist der
+          // erste Teil des 30-Abstands unter der Titelzeile, der Rest steht
+          // im Inhalt – unscrolt und gescrollt sieht das Ganze gleich aus
+          // wie ein Rand am Kopf.
+          final Widget abschnitte = SingleChildScrollView(
+            key: ElternKeys.sheet,
+            primary: false,
+            padding: EdgeInsets.fromLTRB(
+              BilderbuchMasse.elternPaddingHorizontal * s,
+              BilderbuchMasse.elternPaddingOben * s,
+              BilderbuchMasse.elternPaddingHorizontal * s,
+              BilderbuchMasse.elternPaddingUnten * s +
+                  MediaQuery.paddingOf(context).bottom,
+            ),
+            child: inhalt,
+          );
           return SizedBox(
             width: double.infinity,
             // AP10: höchstens so hoch wie der Raum unter Wizzys Begrüßung
@@ -308,17 +335,38 @@ class _ElternBereichSheetState extends State<ElternBereichSheet> {
               ),
               child: SafeArea(
                 top: false,
-                child: SingleChildScrollView(
-                  key: ElternKeys.sheet,
-                  primary: false,
-                  padding: EdgeInsets.fromLTRB(
-                    BilderbuchMasse.elternPaddingHorizontal * s,
-                    BilderbuchMasse.elternPaddingOben * s,
-                    BilderbuchMasse.elternPaddingHorizontal * s,
-                    BilderbuchMasse.elternPaddingUnten * s +
-                        MediaQuery.paddingOf(context).bottom,
-                  ),
-                  child: inhalt,
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    // Hat die Spalte eine Höhe-Grenze – das Höchstmaß oder
+                    // der Bildschirm, denn `showModalBottomSheet` begrenzt
+                    // auch ohne `maxHoehe` (Stickerbuch, Spiele) auf die
+                    // Bildschirmhöhe –, bekommt die Scroll-Ansicht den Rest
+                    // (Flexible) und der Inhalt scrollt, statt überzulaufen.
+                    // Wirklich unbegrenzte Höhe darf nicht flexen
+                    // (RenderFlex-Fehler).
+                    final begrenzt = box.maxHeight.isFinite;
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            BilderbuchMasse.elternPaddingHorizontal * s,
+                            BilderbuchMasse.elternPaddingOben * s,
+                            BilderbuchMasse.elternPaddingHorizontal * s,
+                            0,
+                          ),
+                          child: const RepaintBoundary(
+                            child: ElternKopfZeile(),
+                          ),
+                        ),
+                        if (begrenzt)
+                          Flexible(child: abschnitte)
+                        else
+                          abschnitte,
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -329,11 +377,75 @@ class _ElternBereichSheetState extends State<ElternBereichSheet> {
   }
 }
 
-/// Sheet-Inhalt zu den Ton-Einstellungen [ton] (Entwurf 11_eltern; Issue #38
-/// AP4). Ohne [onPreset] und [onRegler] reine Darstellung (Tests, Goldens);
-/// die Karten der Sticker-Welt sind ohne [onStickerWelt] ebenfalls reine
-/// Darstellung, die Karten des Rechen-Starts ohne [onRechenStart], die
-/// Stufen-Knöpfe ohne [onStufe].
+/// Fester Kopf des Eltern-Sheets (Entwurf 11_eltern): Griff und Titelzeile
+/// „Für Eltern“ mit der Badge „langer Druck auf 🔊“ – seit dem Review zu
+/// Issue #8 AP2 außerhalb der Scroll-Ansicht des Sheets: Ein Zug am Griff
+/// oder an der Titelzeile schließt das Bottom-Sheet, nur die Abschnitte
+/// darunter scrollen; der Titel bleibt beim Scrollen sichtbar.
+class ElternKopfZeile extends StatelessWidget {
+  const ElternKopfZeile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = BilderbuchSkala.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: Container(
+            key: ElternKeys.griff,
+            width: BilderbuchMasse.elternGriffBreite * s,
+            height: BilderbuchMasse.elternGriffHoehe * s,
+            decoration: BoxDecoration(
+              color: BilderbuchFarben.elternGriff,
+              borderRadius: BorderRadius.circular(BilderbuchRadien.elternGriff * s),
+            ),
+          ),
+        ),
+        SizedBox(height: BilderbuchMasse.elternGriffUnten * s),
+        // Titel in seiner Breite links, 14 Lücke, dann der Freiraum (`.sp`
+        // im Entwurf), an dessen Ende die Badge rechts bündig mit dem
+        // Sheet-Innenabstand steht. Die Badge bleibt in engen Zeilen
+        // flexibel (Auslassung), statt den Titel zu verdrängen.
+        Row(
+          children: [
+            Text(
+              ElternTexte.titel,
+              key: ElternKeys.titel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: skaliertext(context, BilderbuchSchrift.titel),
+            ),
+            SizedBox(width: BilderbuchMasse.elternTitelGap * s),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: BilderbuchBadge(
+                  text: ElternTexte.zugang,
+                  symbol: Icons.volume_up,
+                  farbe: BadgeFarbe.weiss,
+                  hintergrund: BilderbuchFarben.elternSegmentAus,
+                  iconGroesse: BilderbuchMasse.elternBadgeIcon,
+                  stil: BilderbuchSchrift.elternBadge,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Die Abschnitte des Eltern-Sheets unter dem festen Kopf ([ElternKopfZeile])
+/// zu den Ton-Einstellungen [ton] (Entwurf 11_eltern; Issue #38 AP4):
+/// „Lautstärke“ mit Preset-Segmenten und Reglern, „Sticker-Welt“ und – mit
+/// Fortschritt – „Rechen-Start“ mit den Stufen-Knöpfen. Seit dem Review zu
+/// Issue #8 AP2 ist dies der scrollbare Teil des Sheets. Ohne [onPreset] und
+/// [onRegler] reine Darstellung (Tests, Goldens); die Karten der Sticker-Welt
+/// sind ohne [onStickerWelt] ebenfalls reine Darstellung, die Karten des
+/// Rechen-Starts ohne [onRechenStart], die Stufen-Knöpfe ohne [onStufe].
 class ElternBereichInhalt extends StatelessWidget {
   const ElternBereichInhalt({
     super.key,
@@ -406,50 +518,12 @@ class ElternBereichInhalt extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: Container(
-              key: ElternKeys.griff,
-              width: BilderbuchMasse.elternGriffBreite * s,
-              height: BilderbuchMasse.elternGriffHoehe * s,
-              decoration: BoxDecoration(
-                color: BilderbuchFarben.elternGriff,
-                borderRadius: BorderRadius.circular(
-                  BilderbuchRadien.elternGriff * s,
-                ),
-              ),
-            ),
+          // 30 unter der (festen) Titelzeile des Kopfs: 20 trägt die
+          // Scroll-Ansicht des Sheets als oberen Rand (Innenabstand, AP10),
+          // die übrigen 10 stehen hier.
+          abstand(
+            BilderbuchMasse.elternLabelOben - BilderbuchMasse.elternPaddingOben,
           ),
-          abstand(BilderbuchMasse.elternGriffUnten),
-          // Titel in seiner Breite links, 14 Lücke, dann der Freiraum (`.sp`
-          // im Entwurf), an dessen Ende die Badge rechts bündig mit dem
-          // Sheet-Innenabstand steht. Die Badge bleibt in engen Zeilen
-          // flexibel (Auslassung), statt den Titel zu verdrängen.
-          Row(
-            children: [
-              Text(
-                ElternTexte.titel,
-                key: ElternKeys.titel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: skaliertext(context, BilderbuchSchrift.titel),
-              ),
-              SizedBox(width: BilderbuchMasse.elternTitelGap * s),
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: BilderbuchBadge(
-                    text: ElternTexte.zugang,
-                    symbol: Icons.volume_up,
-                    farbe: BadgeFarbe.weiss,
-                    hintergrund: BilderbuchFarben.elternSegmentAus,
-                    iconGroesse: BilderbuchMasse.elternBadgeIcon,
-                    stil: BilderbuchSchrift.elternBadge,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          abstand(BilderbuchMasse.elternLabelOben),
           label(ElternTexte.lautstaerke),
           abstand(BilderbuchMasse.elternLabelUnten),
           // Beide Segmente gleich hoch (wie `align-items: stretch` im

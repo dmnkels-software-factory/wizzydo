@@ -24,7 +24,7 @@ import 'package:lernolino/ui/screens/parents/eltern_sheet.dart';
 import 'package:lernolino/ui/screens/treasure_hunt/schatzsuche_screen.dart';
 import 'package:lernolino/ui/sticker/sticker_welt.dart';
 import 'package:lernolino/ui/weltwahl/weltwahl_screen.dart';
-import 'package:lernolino/ui/widgets/kopfleiste.dart';
+import 'package:lernolino/ui/widgets/wizzy_sprechblase.dart';
 import 'package:lernolino/welten/sticker_katalog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -756,20 +756,14 @@ void main() {
           reason: 'Keine gemalten Grafiken im Eltern-Bereich.',
         );
 
-        // Im Hochformat bleibt die Kopfleiste des Home (Stufe, Sterne,
-        // Münzen, Lautsprecher) komplett über dem Sheet frei. Seit Issue #8
-        // AP2 trägt das Sheet bei „Grundschule“ die 72-dp-Zeile „Stufe“ mit
-        // vier Knöpfen unter den Karten des Rechen-Starts (Entwurf, Risiko
-        // „Sheet-Höhe“): Es reicht dafür weiter nach oben und verdeckt bei
-        // 600×960 und 800×1280 den unteren Teil von Wizzys Begrüßung – die
-        // frühere Regel „Sprechblase frei“ (Issue #38 AP4) ist damit überholt.
+        // Im Hochformat bleibt Wizzys Begrüßung komplett über dem Sheet frei.
         final sheetRect = tester.getRect(find.byKey(ElternKeys.sheet));
         if (groesse.height > groesse.width) {
-          final kopfRect = tester.getRect(find.byType(Kopfleiste));
+          final blaseRect = tester.getRect(find.byType(WizzySprechblase));
           expect(
             sheetRect.top,
-            greaterThanOrEqualTo(kopfRect.bottom),
-            reason: 'Sheet bei $name dp überdeckt die Kopfleiste nicht.',
+            greaterThanOrEqualTo(blaseRect.bottom),
+            reason: 'Sheet bei $name dp überdeckt die Sprechblase nicht.',
           );
         }
 
