@@ -343,6 +343,34 @@ void main() {
       expect(a.edelsteinUnterwegs(2), isFalse, reason: 'zweite Flamme brennt');
     });
 
+    test('brennendeFlammen: die Flamme der neuesten Truhe wartet auf den Edelstein – bei abgeschalteten Animationen brennt sie sofort', () {
+      // Ohne Laden (onLoad) geprüft: Die Methode liest nur den Flug-Zustand
+      // der Ansicht, nicht die Truhenliste.
+      final welt = SchatzWelt(runde: SchatzRunde(klasse: 1, rng: math.Random(42)));
+      expect(welt.brennendeFlammen(0), 0, reason: 'noch nichts offen');
+      // Frame der Antwort (ohne Spielzeit): Die Runde zählt 1 offene Truhe,
+      // der Loop hat den Flug noch nicht gestartet – die Flamme wartet.
+      welt.runde.debugLoeseTruhe();
+      expect(welt.brennendeFlammen(1), 0, reason: 'Flamme grau bis zur Ankunft');
+      // Der Loop startet den Flug (edelstein 0, Zielflamme 0) und er kommt an.
+      welt.ansicht.edelstein = 0;
+      welt.ansicht.edelsteinTruhe = 0;
+      expect(welt.brennendeFlammen(1), 0, reason: 'während des Flugs grau');
+      welt.ansicht.edelstein = 0.4;
+      expect(welt.brennendeFlammen(1), 0, reason: 'während des Flugs grau');
+      welt.ansicht.edelstein = 1;
+      expect(welt.brennendeFlammen(1), 1, reason: 'nach der Ankunft brennt sie');
+      expect(welt.brennendeFlammen(2), 1, reason: 'zweite Truhe: noch kein Flug gestartet');
+      // Abgeschaltete Animationen: kein Flug, die Flamme brennt sofort – auch
+      // im Frame der Antwort und während die Truhe „aufklappt“.
+      welt.animationenAus = true;
+      expect(welt.brennendeFlammen(2), 2, reason: 'sofort, ohne Flug');
+      welt.ansicht.edelstein = 0;
+      welt.ansicht.edelsteinTruhe = 1;
+      expect(welt.brennendeFlammen(2), 2, reason: 'auch mit gestartetem Flug sofort');
+      expect(welt.brennendeFlammen(0), 0);
+    });
+
     testWidgets('injizierte Runde mit schon geöffneter Truhe: kein Flug, die Flamme brennt', (tester) async {
       final runde = SchatzRunde(klasse: 1, rng: math.Random(42));
       runde.debugLoeseTruhe();
@@ -663,6 +691,12 @@ void main() {
       expect(grau(), findsNWidgets(truhen));
 
       runde.debugLoeseTruhe();
+      // Schon im Frame der Antwort (ohne Spielzeit, der Loop hat noch nicht
+      // gerechnet) brennt die Flamme – sie wartet auf keinen Edelstein.
+      await tester.pump();
+      expect(brennend(tester), 1, reason: 'Flamme brennt ab dem ersten Frame');
+      expect(grau(), findsNWidgets(truhen - 1));
+      expect(edelstein(), findsNothing, reason: 'kein Flug');
       await tester.pump(const Duration(milliseconds: 16));
       expect(ansicht.offen[0], 1);
       expect(brennend(tester), 1, reason: 'Flamme brennt sofort');

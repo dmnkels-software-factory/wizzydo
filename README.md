@@ -585,7 +585,8 @@ lib/games/schatzsuche/         Spiel 1 „Zahlen-Schatzsuche“ (N10): runde.dar
                                treibt der Loop auch den Edelsteinflug zur Flamme der neuen Truhe
                                (`SchatzKarteAnsicht.edelstein`, 700 ms, erst wenn die Truhe offen
                                ist) und den Puls der neu entzündeten Flamme (`puls`, 350 ms) – als
-                               Zeitwerte ohne eigene Timer, pausensicher),
+                               Zeitwerte ohne eigene Timer, pausensicher; `brennendeFlammen` für
+                               `FackelPille.brennend`: bei Reduce Motion sofort),
                                screen.dart (Weiterleitung auf den Bilderbuch-Screen in
                                lib/ui/screens/treasure_hunt), schatz_sticker.dart (4 Motive + Malerei)
 lib/games/markt/               Spiel 2 „Mathe-Markt“ (N11): runde.dart (reine Rundenlogik, nur
@@ -1541,8 +1542,10 @@ Owner es umbenennt (bestehende Links leiten um).
   XP, `wechselDauer` (5 s), Texte, Klänge und Konfetti unverändert; das
   Rundenende nach der letzten Truhe erscheint damit nach dem Flug.
   `fackel_pille.dart`: Parameter `brennend` (Zahl der brennenden Flammen,
-  Standard `offen`; der Screen übergibt `offen − 1`, solange der Edelstein
-  zur neuen Flamme unterwegs oder noch nicht gestartet ist), `fackelKeys`
+  Standard `offen`; der Screen übergibt `SchatzWelt.brennendeFlammen`:
+  `offen − 1`, solange der Edelstein zur neuen Flamme unterwegs oder noch
+  nicht gestartet ist, bei abgeschalteten Animationen `offen` schon im Frame
+  der Antwort), `fackelKeys`
   (GlobalKey je Flamme), `pulsIndex`/`puls`; jede Flamme trägt den Key
   `SchatzKeys.fackel(index)` (`schatz-fackel-<index>`, das `Transform.scale`
   der Flamme, Puls-Skalierung 1 → 1,5 → 1 um die Mitte); das Semantik-Label
@@ -1564,17 +1567,20 @@ Owner es umbenennt (bestehende Links leiten um).
   `fackelPuls(puls)`; `lauf` jetzt 0,4 … 0,9. `schatz_keys.dart`:
   `SchatzKeys.fackel(index)`, `SchatzKeys.edelstein`. Keine neuen Pakete,
   nichts gezeichnet, kein `CustomPainter`.
-  Tests: neu `test/ui/edelsteinflug_bilderbuch_test.dart` (31 Tests: Maße im
+  Tests: neu `test/ui/edelsteinflug_bilderbuch_test.dart` (32 Tests: Maße im
   Theme und Zeitachse 1,5 s vor Wizzy-Start vor 5 s; Bahn und Puls in
   `SchatzSlots`; `FackelPille` mit `brennend`, Keys je Flamme und Puls; Welt –
-  `aktualisieren` meldet Flug und Puls allein, `edelsteinUnterwegs`, injizierte
+  `aktualisieren` meldet Flug und Puls allein, `edelsteinUnterwegs`,
+  `brennendeFlammen` (wartet auf die Ankunft, bei Reduce Motion sofort),
+  injizierte
   Runde mit offener Truhe, Flug erst bei offener Truhe und 700 ms, Ankunft →
   Puls 350 ms, Zeitsprünge 1000/1200/1600 ms, Reduce Motion, falsche Antwort,
   zweite Truhe, letzte Truhe mit Rundenende nach dem Flug; Screen – kein
   Edelstein beim Öffnen, bei 1 s auf der Bahn (Breite, Mitte, `IgnorePointer`)
   und Flamme grau, bei 1,2 s noch unterwegs, bei 1,6 s weg und Flamme brennt
   und pulsiert, im Frame der Antwort bleibt die Flamme grau, Pause im
-  Eltern-Bereich (Position bleibt, danach fertig), Reduce Motion, falsche
+  Eltern-Bereich (Position bleibt, danach fertig), Reduce Motion (Flamme
+  brennt ab dem Frame der Antwort, kein Edelstein, kein Puls), falsche
   Antwort, letzte Truhe, kein Overflow bei 800 × 1280, 600 × 960 und
   411 × 891; echte App bei 800 × 1280 und 411 × 891 mit den Bildschirmfotos
   `build/abnahme-bilder/issue11-ap2-edelstein-flug-<größe>.png` und
@@ -1589,7 +1595,7 @@ Owner es umbenennt (bestehende Links leiten um).
   Schatzsuche, AP10-24a). Die Pixel-Goldens `ap5_schatzsuche_*.png` (vier
   offene Truhen, vier brennende Flammen, kein Flug) sind unverändert und mit
   `GOLDENS=1` grün. `flutter analyze` ohne Befunde; `flutter test` am finalen
-  Stand: 1987 bestanden, 2 übersprungen, 2 fehlgeschlagen – nur die zwei
+  Stand: 1988 bestanden, 2 übersprungen, 2 fehlgeschlagen – nur die zwei
   Läufe von AP5-1b (600 × 960 und 800 × 1280) in
   `ap5_schatzsuche_abnahme_test.dart`, alle übrigen Tests inklusive der
   anderen acht von ap5 sind grün.

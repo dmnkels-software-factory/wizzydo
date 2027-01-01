@@ -190,6 +190,18 @@ class SchatzWelt extends FlameGame {
   /// übrigen Zeitabläufe (Zeitfenster, Lauf zur nächsten Truhe) bleiben.
   bool animationenAus = false;
 
+  /// Zahl der brennenden Flammen der Fackel-Pille bei [offen] geöffneten
+  /// Truhen (Issue #11 AP2; der Screen übergibt sie an
+  /// `FackelPille.brennend`): Solange der Edelstein zur Flamme der neuesten
+  /// Truhe noch nicht gestartet ist oder unterwegs ist
+  /// ([SchatzKarteAnsicht.edelsteinUnterwegs]), eine weniger – die Flamme
+  /// brennt erst, wenn er ankommt. Bei abgeschalteten Animationen brennt sie
+  /// sofort, auch im Frame der Antwort, bevor der Spiel-Loop gerechnet hat.
+  int brennendeFlammen(int offen) {
+    if (animationenAus) return offen;
+    return ansicht.edelsteinUnterwegs(offen) ? math.max(0, offen - 1) : offen;
+  }
+
   /// Dauer der Öffnungs-Animation je Truhe in Sekunden.
   static double get oeffneDauer =>
       BilderbuchMasse.truheOeffnenDauer.inMilliseconds / 1000;

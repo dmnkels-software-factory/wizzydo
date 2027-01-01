@@ -507,8 +507,9 @@ class _SchatzsucheScreenState extends State<SchatzsucheScreen>
               onZurueck: _zurueck,
               // Die Pille folgt dem Sicht-Zustand der Welt: Brennend ist eine
               // Flamme erst, wenn der Edelstein angekommen ist (Issue #11 AP2)
-              // – während des Flugs eine weniger als geöffnet; die neu
-              // entzündete pulsiert einmal (pulsIndex).
+              // – während des Flugs eine weniger als geöffnet, bei
+              // abgeschalteten Animationen sofort; die neu entzündete pulsiert
+              // einmal (pulsIndex).
               mitte: AnimatedBuilder(
                 animation: welt.ansicht,
                 builder: (context, _) {
@@ -517,9 +518,7 @@ class _SchatzsucheScreenState extends State<SchatzsucheScreen>
                   return FackelPille(
                     anzahl: runde.truhenZahl,
                     offen: offen,
-                    brennend: ansicht.edelsteinUnterwegs(offen)
-                        ? math.max(0, offen - 1)
-                        : offen,
+                    brennend: welt.brennendeFlammen(offen),
                     fackelKeys: fackelKeys,
                     pulsIndex: ansicht.puls < 1 && offen > 0 ? offen - 1 : null,
                     puls: ansicht.puls,
