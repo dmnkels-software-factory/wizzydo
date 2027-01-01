@@ -1,0 +1,30 @@
+[
+  {
+    "id": "AP1",
+    "name": "Truhe wackelt und klappt bei richtiger Antwort sichtbar auf",
+    "ziel": "Nach richtiger Antwort wackelt die Truhe, klappt sichtbar auf und zeigt Münzen und Edelsteine, und sie bleibt offen und voll, wenn die Karte weiterrückt.",
+    "kriterien": [
+      "Nach richtiger Antwort wackelt die Truhe, dann klappt der Deckel nach oben und man sieht Münzen und Edelsteine. [test]",
+      "Bei falscher Antwort bleibt die Truhe zu: kein Deckel und kein Schatz werden sichtbar. [test]",
+      "Die Truhe bleibt offen und voll, wenn die Karte weiterrückt. [test]",
+      "Bei abgeschalteten Animationen (`MediaQuery.disableAnimationsOf`) ist die Truhe sofort offen. [test]",
+      "Kein Overflow bei 800x1280, 600x960 und 411x891 durch die offene Truhe; die offene Truhe überdeckt weder Kopfleiste noch Wizzy. [test]"
+    ],
+    "braucht": []
+  },
+  {
+    "id": "AP2",
+    "name": "Edelstein fliegt zur nächsten Flamme und entzündet sie",
+    "ziel": "Nach dem Öffnen fliegt ein Edelstein von der Truhe zur neu zu entzündenden Flamme und bringt sie zum Brennen, auch bei der letzten Truhe der Runde.",
+    "kriterien": [
+      "Ein Edelstein fliegt von der Truhe zur nächsten Flamme. Die Flamme brennt erst, wenn er ankommt (1,5 s nach der Antwort). [test]",
+      "Bei falscher Antwort fliegt kein Edelstein und keine Flamme brennt neu. [test]",
+      "Bei abgeschalteten Animationen (`MediaQuery.disableAnimationsOf`) brennt die Flamme sofort, ohne Flug. [test]",
+      "Alles läuft innerhalb der heutigen 5 Sekunden bis zur nächsten Aufgabe, auch bei der letzten Truhe: Der Flug läuft fertig, danach erscheint das Rundenende. [test]",
+      "Auch während des Edelsteinflugs gibt es bei 800x1280, 600x960 und 411x891 keinen Overflow. [test]"
+    ],
+    "braucht": [
+      "AP1"
+    ]
+  }
+]
