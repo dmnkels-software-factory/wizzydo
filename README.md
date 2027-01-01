@@ -8,7 +8,10 @@ das Buch mit 5 Stickern. Seit N10 gibt es das erste Mathe-Minispiel
 „Zahlen-Schatzsuche“ (N10): Auf einer abenteuerlichen Karte öffnen Truhen
 erst mit dem richtigen Rechenergebnis – die Aufgabe erscheint als
 „Zauberspruch“, beantwortet über große Antwort-Kristalle (Antippen, keine
-Tastatur). Seit N11 kommt der „Mathe-Markt“ (N11) dazu: Ein Marktstand mit
+Tastatur). Bei richtiger Antwort wackelt die Truhe, klappt sichtbar auf und
+zeigt Münzen und Edelsteine; ein Edelstein fliegt zur Fackel-Pille oben und
+entzündet dort die Flamme der neuen Truhe (1,5 s nach der Antwort, Issue #11).
+Seit N11 kommt der „Mathe-Markt“ (N11) dazu: Ein Marktstand mit
 Waren und Preisschildern, an dem mit Münzen und Scheinen aus dem
 Belohnungsbestand eingekauft wird – zusammenzählen, passend bezahlen,
 Wechselgeld herausgeben, Stapel vergleichen und (ab Klasse 3)
@@ -1505,6 +1508,91 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP2 – Edelstein fliegt zur nächsten Flamme und entzündet sie**
+  (01.01.2027, Issue #11 „Schatzsuche: Truhe klappt bei richtiger Antwort
+  sichtbar auf, Edelstein entzündet die Flamme“, Variante B): Ist die Truhe
+  offen (800 ms nach der Antwort), fliegt ein Edelstein (`edelstein.png`) in
+  700 ms von der offenen Truhe zur Flamme der neuen Truhe in der Fackel-Pille
+  und entzündet sie dort – die Flamme brennt erst, wenn er ankommt (1,5 s nach
+  der Antwort), und wird einmal kurz größer (1 → 1,5 → 1 in 350 ms).
+  `BilderbuchMasse`: neu `edelsteinFlugDauer` 700 ms, `edelsteinStart` 48 und
+  `edelsteinZiel` 24 (Breiten im Entwurf 800 × 1280), `edelsteinBogen` 175
+  (Bogen nach rechts), `edelsteinStartUeber` 0,12 (Start über der
+  Truhemitte), `fackelPulsDauer` 350 ms, `fackelPulsSkala` 1,5;
+  `wizzyLaufVon` 0,1 → 0,4 und `wizzyLaufBis` 0,7 → 0,9 – Wizzy läuft erst
+  los (2,0 s), nachdem der Edelstein angekommen ist (1,5 s); alles liegt
+  innerhalb der 5 s bis zur nächsten Aufgabe.
+  `lib/games/schatzsuche/welt.dart`: `SchatzKarteAnsicht.edelstein` (0 = Flug
+  gestartet, 1 = angekommen bzw. kein Flug), `puls` (0 = eben entzündet,
+  1 = inaktiv), `edelsteinTruhe`, `fliegtZu(truhe)` (Edelstein nur im Baum,
+  solange die Truhe offen und der Flug läuft) und `edelsteinUnterwegs(offen)`
+  (Flamme der neuesten Truhe brennt noch nicht – auch im Frame der Antwort,
+  bevor der Loop den Flug gestartet hat); `aktualisieren` vergleicht zusätzlich
+  `edelstein` und `puls`, damit jeder Schritt des Flugs neu gezeichnet wird.
+  `SchatzWelt._edelsteinUndPuls` im Spiel-Loop (kein Timer, kein
+  AnimationController – pause-sicher): Mit jeder neu geöffneten Truhe startet
+  der Flug (`edelstein` 0), er bewegt sich aber erst, wenn diese Truhe
+  vollständig offen ist; wird sie im selben Frame offen, zählt für den Flug
+  nur die Restzeit des Frames, so endet er auch bei groben Zeitsprüngen
+  1,5 s nach der Antwort. Bei der Ankunft pulsiert die neu entzündete Flamme
+  (`puls` 0 → 1). `animationenAus`: `edelstein` und `puls` sofort 1 – kein
+  Flug, die Flamme brennt sofort, ohne Puls. Eine injizierte Runde mit schon
+  offenen Truhen startet keinen Flug (Flammen brennen). Rundenlogik, Sterne,
+  XP, `wechselDauer` (5 s), Texte, Klänge und Konfetti unverändert; das
+  Rundenende nach der letzten Truhe erscheint damit nach dem Flug.
+  `fackel_pille.dart`: Parameter `brennend` (Zahl der brennenden Flammen,
+  Standard `offen`; der Screen übergibt `offen − 1`, solange der Edelstein
+  zur neuen Flamme unterwegs oder noch nicht gestartet ist), `fackelKeys`
+  (GlobalKey je Flamme), `pulsIndex`/`puls`; jede Flamme trägt den Key
+  `SchatzKeys.fackel(index)` (`schatz-fackel-<index>`, das `Transform.scale`
+  der Flamme, Puls-Skalierung 1 → 1,5 → 1 um die Mitte); das Semantik-Label
+  liest weiter `offen` („Truhe 2 von 6“).
+  `schatzsuche_screen.dart`: Der fliegende Edelstein (Key `SchatzKeys.edelstein`
+  = `schatz-edelstein` auf der Bildfläche unter dem `Transform`, Bild
+  `edelstein.png`) liegt als oberste Ebene im Stack des Inhalts (`Positioned` +
+  `IgnorePointer` + `AnimatedBuilder`) und ist nur bei laufendem Flug im Baum;
+  Start ist die Mitte der offenen Truhe, 12 % ihrer Breite darüber
+  (`SchatzSlots.edelsteinStart()`), Ziel die Mitte der neuen Flamme per
+  GlobalKey und `RenderBox.localToGlobal`, in den Stack umgerechnet und durch
+  den Maßstab geteilt – einmal pro Flug gemessen (`_flug`, bei „Nochmal“
+  verworfen). Bahn `SchatzSlots.edelstein(start, ziel, t)` mit
+  `e = Curves.easeInOut.transform(t)`:
+  `x = lerp(startX, zielX, e) + sin(e · π) · 175`, `y = lerp(startY, zielY, e)`,
+  Breite 48 → 24 (alles × Maßstab); das Bild ist auf 48 × Maßstab dekodiert
+  und wird nur per `Transform` verschoben und skaliert (kein Layout pro
+  Frame). `schatz_slots.dart`: `edelsteinStart()`, `edelstein(start, ziel, t)`,
+  `fackelPuls(puls)`; `lauf` jetzt 0,4 … 0,9. `schatz_keys.dart`:
+  `SchatzKeys.fackel(index)`, `SchatzKeys.edelstein`. Keine neuen Pakete,
+  nichts gezeichnet, kein `CustomPainter`.
+  Tests: neu `test/ui/edelsteinflug_bilderbuch_test.dart` (31 Tests: Maße im
+  Theme und Zeitachse 1,5 s vor Wizzy-Start vor 5 s; Bahn und Puls in
+  `SchatzSlots`; `FackelPille` mit `brennend`, Keys je Flamme und Puls; Welt –
+  `aktualisieren` meldet Flug und Puls allein, `edelsteinUnterwegs`, injizierte
+  Runde mit offener Truhe, Flug erst bei offener Truhe und 700 ms, Ankunft →
+  Puls 350 ms, Zeitsprünge 1000/1200/1600 ms, Reduce Motion, falsche Antwort,
+  zweite Truhe, letzte Truhe mit Rundenende nach dem Flug; Screen – kein
+  Edelstein beim Öffnen, bei 1 s auf der Bahn (Breite, Mitte, `IgnorePointer`)
+  und Flamme grau, bei 1,2 s noch unterwegs, bei 1,6 s weg und Flamme brennt
+  und pulsiert, im Frame der Antwort bleibt die Flamme grau, Pause im
+  Eltern-Bereich (Position bleibt, danach fertig), Reduce Motion, falsche
+  Antwort, letzte Truhe, kein Overflow bei 800 × 1280, 600 × 960 und
+  411 × 891; echte App bei 800 × 1280 und 411 × 891 mit den Bildschirmfotos
+  `build/abnahme-bilder/issue11-ap2-edelstein-flug-<größe>.png` und
+  `issue11-ap2-edelstein-flamme-<größe>.png`);
+  `test/ui/theme_bilderbuch_test.dart` (ein Test für die Maße des Öffnens
+  und des Flugs). Abnahmetests der Rolle Test für AP2 (Fälle 2, 3b, 5b, 6, 7b)
+  stehen noch aus. `test/abnahme/ap5_schatzsuche_abnahme_test.dart` AP5-1b
+  erwartet die erste brennende Flamme weiter 950 ms nach der Antwort und
+  widerspricht damit der Anforderung „Flamme brennt erst, wenn der Edelstein
+  ankommt (1,5 s)“ – als überholt an die Rolle Test gemeldet (Bitte an die
+  Ankunft umstellen, nicht entfernen: `ap5` ist die einzige Golden-Suite der
+  Schatzsuche, AP10-24a). Die Pixel-Goldens `ap5_schatzsuche_*.png` (vier
+  offene Truhen, vier brennende Flammen, kein Flug) sind unverändert und mit
+  `GOLDENS=1` grün. `flutter analyze` ohne Befunde; `flutter test` am finalen
+  Stand: 1987 bestanden, 2 übersprungen, 2 fehlgeschlagen – nur die zwei
+  Läufe von AP5-1b (600 × 960 und 800 × 1280) in
+  `ap5_schatzsuche_abnahme_test.dart`, alle übrigen Tests inklusive der
+  anderen acht von ap5 sind grün.
 - **AP1 – Truhe wackelt und klappt bei richtiger Antwort sichtbar auf**
   (01.01.2027, Issue #11 „Schatzsuche: Truhe klappt bei richtiger Antwort
   sichtbar auf, Edelstein entzündet die Flamme“, Variante B): Fünf PNGs

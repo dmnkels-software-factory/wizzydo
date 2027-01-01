@@ -324,6 +324,43 @@ void main() {
       expect(a.fliegtZu(0), isFalse, reason: 'die erste Truhe ist längst offen');
     });
 
+    test('edelsteinUnterwegs: vor dem Start und während des Flugs wartet die Flamme, nach der Ankunft brennt sie', () {
+      final a = SchatzKarteAnsicht()..offen.addAll(<double>[0, 0, 0]);
+      expect(a.edelsteinUnterwegs(0), isFalse, reason: 'noch nichts offen');
+      // Frame der Antwort: Die Runde zählt schon 1 offene Truhe, der Spiel-Loop
+      // hat den Flug noch nicht gestartet (edelstein 1, edelsteinTruhe −1).
+      expect(a.edelsteinUnterwegs(1), isTrue, reason: 'der noch nicht gestartete Flug zählt mit');
+      a.edelstein = 0;
+      a.edelsteinTruhe = 0;
+      expect(a.edelsteinUnterwegs(1), isTrue, reason: 'Flug läuft');
+      a.edelstein = 1;
+      expect(a.edelsteinUnterwegs(1), isFalse, reason: 'angekommen');
+      expect(a.edelsteinUnterwegs(2), isTrue, reason: 'zweite Truhe: noch kein Flug gestartet');
+      a.edelstein = 0;
+      a.edelsteinTruhe = 1;
+      expect(a.edelsteinUnterwegs(2), isTrue, reason: 'Flug zur zweiten Flamme läuft');
+      a.edelstein = 1;
+      expect(a.edelsteinUnterwegs(2), isFalse, reason: 'zweite Flamme brennt');
+    });
+
+    testWidgets('injizierte Runde mit schon geöffneter Truhe: kein Flug, die Flamme brennt', (tester) async {
+      final runde = SchatzRunde(klasse: 1, rng: math.Random(42));
+      runde.debugLoeseTruhe();
+      expect(runde.geoeffneteTruhen, 1);
+      final welt = SchatzWelt(runde: runde);
+      await tester.pumpWidget(
+        MaterialApp(home: Scaffold(body: GameWidget(game: welt))),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(welt.ansicht.offen.length, runde.truhenZahl, reason: 'Welt geladen');
+      expect(welt.ansicht.edelstein, 1, reason: 'kein Flug zu einer schon offenen Truhe');
+      expect(welt.ansicht.edelsteinTruhe, 0);
+      expect(welt.ansicht.edelsteinUnterwegs(1), isFalse, reason: 'die Flamme brennt');
+      expect(welt.ansicht.fliegtZu(0), isFalse);
+      expect(welt.ansicht.puls, 1);
+    });
+
     testWidgets('Flug beginnt erst, wenn die Truhe offen ist, dauert 700 ms, Ankunft → Puls 350 ms', (tester) async {
       final welt = await pumpeWelt(tester);
       final ansicht = welt.ansicht;
@@ -541,6 +578,31 @@ void main() {
       expect(flammenSkala(tester, 0), 1);
       expect(brennend(tester), 1);
       expect(edelstein(), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('im Frame der Antwort (ohne Spielzeit) ist die neue Flamme schon grau – sie brennt nie vor dem Flug', (tester) async {
+      final runde = await pumpeScreen(tester);
+      final ansicht = weltVon(tester).ansicht;
+      expect(brennend(tester), 0);
+      runde.debugLoeseTruhe();
+      expect(runde.geoeffneteTruhen, 1);
+      // Ein Frame ohne Spielzeit: Der Loop hat noch nicht gerechnet (edelstein
+      // noch 1), die Flamme darf trotzdem nicht schon brennen.
+      await tester.pump();
+      expect(ansicht.edelstein, 1, reason: 'der Loop hat noch nicht gestartet');
+      expect(brennend(tester), 0, reason: 'Flamme wartet auch im Frame der Antwort');
+      expect(grau(), findsNWidgets(truhen));
+      expect(edelstein(), findsNothing);
+      // Erster Tick: Flug gestartet, Flamme weiter grau, bis er ankommt.
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(ansicht.edelstein, 0);
+      expect(brennend(tester), 0);
+      expect(grau(), findsNWidgets(truhen));
+      await tester.pump(const Duration(milliseconds: 1600));
+      expect(ansicht.edelstein, 1);
+      expect(brennend(tester), 1, reason: 'nach der Ankunft brennt sie');
+      expect(grau(), findsNWidgets(truhen - 1));
       expect(tester.takeException(), isNull);
     });
 

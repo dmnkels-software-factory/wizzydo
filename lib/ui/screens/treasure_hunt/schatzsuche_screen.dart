@@ -517,7 +517,7 @@ class _SchatzsucheScreenState extends State<SchatzsucheScreen>
                   return FackelPille(
                     anzahl: runde.truhenZahl,
                     offen: offen,
-                    brennend: ansicht.edelstein < 1
+                    brennend: ansicht.edelsteinUnterwegs(offen)
                         ? math.max(0, offen - 1)
                         : offen,
                     fackelKeys: fackelKeys,

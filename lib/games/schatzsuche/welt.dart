@@ -52,6 +52,16 @@ class SchatzKarteAnsicht extends ChangeNotifier {
       truhe < offen.length &&
       offen[truhe] >= 1;
 
+  /// Ob der Edelstein zur Flamme der Truhe [offen] − 1 noch nicht gestartet
+  /// ist oder unterwegs ist ([offen] = Zahl der geöffneten Truhen der Runde,
+  /// der Flug geht immer zur zuletzt geöffneten): Dann brennt diese Flamme
+  /// noch nicht (`FackelPille.brennend` = offen − 1). false, wenn er
+  /// angekommen ist – oder noch keine Truhe offen ist. Der noch nicht
+  /// gestartete Flug zählt mit, damit die Flamme auch im Frame der Antwort
+  /// grau ist, bevor der Spiel-Loop den Flug gestartet hat.
+  bool edelsteinUnterwegs(int offen) =>
+      offen > 0 && (edelstein < 1 || edelsteinTruhe != offen - 1);
+
   /// Maßstab der Karte (Faktor der [BilderbuchSkala]) und Versatz der
   /// Entwurfs-Koordinaten (Karte beginnt unter der Kopfleiste) – meldet der
   /// Screen über [karteEinrichten], daraus rechnet sich die Truhemitte.
@@ -222,6 +232,9 @@ class SchatzWelt extends FlameGame {
     }
     _letzteStation = runde.station;
     _edelsteinTruhen = runde.geoeffneteTruhen;
+    // Bereits geöffnete Truhen (injizierte Runde): Deren Flammen brennen,
+    // es läuft kein Edelstein mehr zu ihnen.
+    ansicht.edelsteinTruhe = _edelsteinTruhen - 1;
     _konfetti.priority = 50;
     await add(_konfetti);
     _publizieren();

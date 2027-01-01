@@ -67,6 +67,24 @@ void main() {
       expect(skala.touch(104), 72);
       expect(skala.dp(104), 52);
     });
+
+    test('Truhe öffnen und Edelsteinflug (Issue #11 AP1/AP2): 800 ms, Wackeln '
+        'bis 0,4, offen 180 → 255 → 200, Flug 700 ms, 48 → 24, Bogen 175, '
+        'Puls 1,5 in 350 ms, Wizzy 0,4 … 0,9', () {
+      expect(BilderbuchMasse.truheOeffnenDauer, const Duration(milliseconds: 800));
+      expect(BilderbuchMasse.truheWackelnBis, 0.4);
+      expect(BilderbuchMasse.truheAktuell, 180);
+      expect(BilderbuchMasse.truheOffenGross, 255);
+      expect(BilderbuchMasse.truheOffen, 200);
+      expect(BilderbuchMasse.edelsteinFlugDauer, const Duration(milliseconds: 700));
+      expect(BilderbuchMasse.edelsteinStart, 48);
+      expect(BilderbuchMasse.edelsteinZiel, 24);
+      expect(BilderbuchMasse.edelsteinBogen, 175);
+      expect(BilderbuchMasse.fackelPulsDauer, const Duration(milliseconds: 350));
+      expect(BilderbuchMasse.fackelPulsSkala, 1.5);
+      expect(BilderbuchMasse.wizzyLaufVon, 0.4);
+      expect(BilderbuchMasse.wizzyLaufBis, 0.9);
+    });
   });
 
   group('Schriften', () {
