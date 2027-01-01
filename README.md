@@ -1465,7 +1465,10 @@ Owner es umbenennt (bestehende Links leiten um).
   abgeschwächt (sie schrieben die alte Bedenkzeit fest):
   `test/duell/runde_test.dart`, `test/duell/duell_screen_test.dart`,
   `test/duell/duell_pause_test.dart`, `test/duell/duell_tick_stopp_test.dart`,
-  `test/golden/duell_golden_test.dart`, `test/vorlesen/vorlesen_test.dart`,
+  `test/duell/duell_drache_punkt_band_test.dart` (Obergrenze der
+  Warteschleife bis Funkis Tippen: Bedenkzeit aus der Formel statt fest 8 s,
+  Puffer 4 s wie bisher), `test/golden/duell_golden_test.dart`,
+  `test/vorlesen/vorlesen_test.dart`,
   `test/vorlesen/sprachausgabe_zeitgrenze_test.dart` – die Zeiten werden aus
   der Formel abgelesen statt fest eingeschrieben. Ebenfalls auf die Formel
   umgestellt, die Prüfungen selbst unverändert:
