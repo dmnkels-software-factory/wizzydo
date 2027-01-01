@@ -969,7 +969,14 @@ test/ui/                       Tests des Bilderbuch-Stils (AP1a/AP2b/AP3a/AP4): 
                                Zielgrößen mit Zeitablauf an jeder Truhe – Rundenende mit drei
                                vollen Sternen, Hinweis nach einer falschen Antwort, zwei Sterne
                                mit einem Fehler; schreibt die Bildschirmfotos
-                               `build/abnahme-bilder/issue2-ap2-*.png`), Antwort-Kristalle der
+                               `build/abnahme-bilder/issue2-ap2-*.png`; seit Issue #11 AP1
+                               truhe_oeffnen_bilderbuch_test: Öffnen der Truhe – SchatzSlots
+                               (Breitenverlauf 180 → 255 → 200, feste Unterkante), Phasen im
+                               Karten-Widget (Wackeln ±5°, vier Ebenen, offen, Weiterrücken),
+                               Zeitverlauf in der Welt (800 ms, Konfetti bei 0,4),
+                               `disableAnimations`, echte App in 800×1280/600×960/411×891 ohne
+                               Überlauf und ohne Überdeckung von Kopfleiste/Wizzy; schreibt
+                               `build/abnahme-bilder/issue11-ap1-*.png`), Antwort-Kristalle der
                                Schatzsuche (antwort_kristall_test: sechsstellige Zahlen in
                                beiden Zielgrößen einzeilig, gleich groß und innerhalb des
                                Kristalls; Zahlen der Klassen 1–3 unverändert;
@@ -1292,9 +1299,9 @@ fertigen PNGs unter `assets/ui/` – `truhe_strahlen.png` (720 × 720, Lichtstra
 hinter der Truhe), `truhe_deckel_offen.png`, `truhe_schatz.png` und
 `truhe_koerper.png` (je 640 × 672: Deckel, Münzen mit Edelsteinen, Kiste vorne)
 – sowie `edelstein.png` (256 × 256, für den Edelsteinflug des AP2), bytegleich
-aus den SVG-Quellen in `docs/design/quellen/truhe/` übernommen und nichts wird
-zur Laufzeit gezeichnet (`truhe.png` bleibt die geschlossene Truhe,
-`truhe_offen.png` nur noch auf der Startseite).
+aus `docs/design/quellen/truhe/` übernommen (PNG neben der SVG-Quelle) und
+nichts wird zur Laufzeit gezeichnet (`truhe.png` bleibt die geschlossene
+Truhe, `truhe_offen.png` nur noch auf der Startseite).
 
 Die Pixelmaße sind die der früheren Bilder; die Münzen stehen damit weiter im
 Größenverhältnis der echten Münzen (345/384/415/399/438 px, rund 17 px je
@@ -1518,12 +1525,13 @@ Owner es umbenennt (bestehende Links leiten um).
   und `test/ui/theme_bilderbuch_test.dart` (fünf neue Assets in der
   Datei-Prüfung). `flutter analyze` ohne Befunde; `flutter test` komplett am
   finalen Stand: 1940 bestanden, 2 übersprungen, 6 fehlgeschlagen – alle sechs
-  in `test/abnahme/ap5_schatzsuche_abnahme_test.dart`, die je Truhe das
-  bisherige Einblendbild `truhe_offen.png` in der Karte erwartet („Je Truhe
-  eine offene Truhe (blendet beim Öffnen ein)“) und damit dem Issue
-  widerspricht; die Rolle Test passt die Datei an. Die Pixel-Goldens
-  `test/abnahme/goldens/ap5_schatzsuche_*.png` (nur mit `GOLDENS=1`) sind noch
-  nicht neu erzeugt – die offene Truhe sieht jetzt anders aus.
+  in `test/abnahme/ap5_schatzsuche_abnahme_test.dart`: Die Datei erwartet je
+  Truhe das bisherige Einblendbild `truhe_offen.png` in der Karte („Je Truhe
+  eine offene Truhe (blendet beim Öffnen ein)“) und widerspricht damit der
+  Anforderung „`truhe_offen.png` bleibt für die Startseite“. Ebenso sind die
+  Pixel-Goldens `test/abnahme/goldens/ap5_schatzsuche_*.png` (nur mit
+  `GOLDENS=1` im Spiel) noch die des alten Look – die offene Truhe sieht
+  jetzt anders aus.
 
 - **AP1 – Schatzkarte: Stämme reichen in die Kronen** (01.01.2027, Issue #10
   „Schatzkarte: Baumkronen schweben neben den Stämmen“): In
