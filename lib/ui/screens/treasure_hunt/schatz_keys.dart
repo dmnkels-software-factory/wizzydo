@@ -21,6 +21,36 @@ abstract final class SchatzKeys {
 
   /// Antwort-Kristall [index] (umschließt `touch-antwort-<index>`).
   static Key antwort(int index) => ValueKey<String>('schatz-antwort-$index');
+
+  /// Truhe [index] der Karte (Issue #11) – je Ebene ihr äußerstes Widget, nur
+  /// im Baum, wenn die Ebene sichtbar ist; `tester.getRect` liefert den
+  /// Anzeige-Rahmen (skaliert, versetzt, gedreht). So findet die Abnahme die
+  /// Ebenen je Truhe ohne Zählung über die Bild-Finder.
+  ///
+  /// Geschlossene Truhe (offen < 0,4): die Grafik `truhe.png` unter dem
+  /// Wackel-`Transform` (Drehwinkel aus der Matrix) – [truheGeschlossen].
+  /// Das Glühen (Silhouette, `Opacity` mit der Deckkraft) gibt es bei jeder
+  /// Truhe, bei offener mit Deckkraft 0 – [truheGluehen]. Offene Truhe
+  /// (offen ≥ 0,4) stapelt vier Ebenen – [truheStrahlen] (`Opacity`),
+  /// [truheDeckel] (`Transform.scale`), [truheSchatz] (`Transform.translate`
+  /// über der `Opacity`), [truheKoerper] (das Bild).
+  static Key truheGeschlossen(int index) =>
+      ValueKey<String>('schatz-truhe-geschlossen-$index');
+
+  static Key truheGluehen(int index) =>
+      ValueKey<String>('schatz-truhe-gluehen-$index');
+
+  static Key truheStrahlen(int index) =>
+      ValueKey<String>('schatz-truhe-strahlen-$index');
+
+  static Key truheDeckel(int index) =>
+      ValueKey<String>('schatz-truhe-deckel-$index');
+
+  static Key truheSchatz(int index) =>
+      ValueKey<String>('schatz-truhe-schatz-$index');
+
+  static Key truheKoerper(int index) =>
+      ValueKey<String>('schatz-truhe-koerper-$index');
 }
 
 /// Texte der Schatzsuche im Bilderbuch-Stil (Entwurf 05_schatzsuche; die

@@ -575,7 +575,10 @@ lib/games/schatzsuche/         Spiel 1 „Zahlen-Schatzsuche“ (N10): runde.dar
                                `AntwortErgebnis.wiederholt` für wiederholte Tipps), welt.dart (Flame-Spiel-Loop: Rundenlogik, Öffnen,
                                Lauf, Nachrücken über SchatzKarteAnsicht, Konfetti – seit AP5a ohne
                                eigenes Malen; seit Issue #88 AP2 wird der Loop vom Screen bei Pause
-                               gestoppt und nach dem Fortsetzen an gleicher Stelle neu gestartet),
+                               gestoppt und nach dem Fortsetzen an gleicher Stelle neu gestartet; seit
+                               Issue #11 AP1 öffnet die Truhe in 800 ms, das Konfetti bricht erst beim
+                               Aufklappen (0,4) heraus und `animationenAus` lässt sie bei
+                               abgeschalteten Animationen sofort offen stehen),
                                screen.dart (Weiterleitung auf den Bilderbuch-Screen in
                                lib/ui/screens/treasure_hunt), schatz_sticker.dart (4 Motive + Malerei)
 lib/games/markt/               Spiel 2 „Mathe-Markt“ (N11): runde.dart (reine Rundenlogik, nur
@@ -772,8 +775,15 @@ lib/ui/screens/treasure_hunt/ Schatzsuche 05_schatzsuche (AP5a): schatzsuche_scr
                                Schatz-Sticker-Zähler wirklich wachsen ließ (`_schatzStickerVor`
                                vor dem Schreiben; ab der 5. Runde keine Sticker-Karte)),
                                schatz_karte.dart (Truhen und Wizzy auf der Karte, Glühen der
-                               aktuellen Truhe), schatz_slots.dart (Plätze der Truhen/Wizzys nach
-                               Entwurf, Lauf/Hüpfen), schatz_frage_block.dart (Badge-Zeile,
+                               aktuellen Truhe; seit Issue #11 AP1 wackelt die Truhe nach richtiger
+                               Antwort, klappt über vier Bildebenen auf – `truhe_strahlen`,
+                               `truhe_deckel_offen`, `truhe_schatz`, `truhe_koerper` – und wächst
+                               nach oben auf 255), schatz_slots.dart (Plätze der Truhen/Wizzys nach
+                               Entwurf, Lauf/Hüpfen; seit Issue #11 AP1 `truhe(r, offen)` für
+                               Wachsen mit fester Unterkante und Wizzy am Rand der Bildfläche sowie
+                               `platz(r, kopfUnten:)`: offene Truhe am oberen Platz auf kleinen
+                               Bildschirmen so weit unter der Kopfleiste, dass der Deckel frei bleibt),
+                               schatz_frage_block.dart (Badge-Zeile,
                                Spruch-Band mit ZauberSpruchText, Lob-Band, Kristalle),
                                antwort_kristall.dart (Kristall mit Zahl, Wobble; seit dem
                                Review zu AP4 lange Zahlen einzeilig und gemeinsam verkleinert:
@@ -781,7 +791,9 @@ lib/ui/screens/treasure_hunt/ Schatzsuche 05_schatzsuche (AP5a): schatzsuche_scr
                                Hinweis-Wackeln ohne Orange bei wiederholtem Tipp), fackel_pille.dart,
                                schatz_keys.dart (bestehende Keys, Texte; seit AP2
                                `SchatzTexte.hinweisWiederholt` für das Hinweis-Banner über der
-                               Badge-Zeile des Fragen-Blocks)
+                               Badge-Zeile des Fragen-Blocks; seit Issue #11 AP1
+                               `SchatzKeys.truheGeschlossen/-Gluehen/-Strahlen/-Deckel/-Schatz/-Koerper`
+                               je Truhe der Karte für die Abnahme)
 lib/ui/screens/market/       Mathe-Markt 06_mathe_markt – Bausteine des Bilderbuch-Screens (seit
                                AP6b vom MarktScreen in lib/games/markt/stand_screen.dart benutzt):
                                markt_keys.dart
@@ -961,7 +973,16 @@ test/ui/                       Tests des Bilderbuch-Stils (AP1a/AP2b/AP3a/AP4): 
                                Zielgrößen mit Zeitablauf an jeder Truhe – Rundenende mit drei
                                vollen Sternen, Hinweis nach einer falschen Antwort, zwei Sterne
                                mit einem Fehler; schreibt die Bildschirmfotos
-                               `build/abnahme-bilder/issue2-ap2-*.png`), Antwort-Kristalle der
+                               `build/abnahme-bilder/issue2-ap2-*.png`; seit Issue #11 AP1
+                               truhe_oeffnen_bilderbuch_test: Öffnen der Truhe – SchatzSlots
+                               (Breitenverlauf 180 → 255 → 200, feste Unterkante, oberer Platz
+                               unter der Kopfleiste), Phasen im
+                               Karten-Widget (Wackeln ±5°, vier Ebenen, offen, Weiterrücken),
+                               Zeitverlauf in der Welt (800 ms, Konfetti bei 0,4),
+                               `disableAnimations`, echte App in 800×1280/600×960/411×891 ohne
+                               Überlauf und ohne Überdeckung von Kopfleiste/Wizzy, auch nach dem
+                               Lauf; schreibt
+                               `build/abnahme-bilder/issue11-ap1-*.png`), Antwort-Kristalle der
                                Schatzsuche (antwort_kristall_test: sechsstellige Zahlen in
                                beiden Zielgrößen einzeilig, gleich groß und innerhalb des
                                Kristalls; Zahlen der Klassen 1–3 unverändert;
@@ -1098,7 +1119,12 @@ test/welten/                   Tests der Sticker-Welten (Issue #38 AP1–AP4): `
                                Umschalten im Eltern-Bereich inkl. SQLite-Neustart ohne erneute
                                Auswahl, Fortschrittserhalt 7/15 hin & zurück + Weiterzählen + 15/15-
                                Feierwechsel, Design-Regeln in 4 Formaten, Offline & Sentry-Datenschutz)
-test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern); aus Issue #10:
+test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern); aus Issue #11:
+                               truhe_oeffnen_abnahme_test.dart (AP1: Truhe wackelt und
+                               klappt auf – 7 Tests mit echter App, u. a. falsche Antwort
+                               bleibt zu, offen beim Nachrücken, disableAnimations, kein
+                               Overflow bei 800×1280/600×960/411×891; Bilder
+                               `build/abnahme-bilder/issue11-ap1-*.png`); aus Issue #10:
                                issue10_ap1_schatzkarte_staemme_abnahme_test.dart (AP1:
                                Pixelprüfung der Schatzkarte – Stämme reichen in die Kronen,
                                7 Tests; Bilder `build/abnahme-bilder/issue10-ap1-*.png`);
@@ -1279,6 +1305,15 @@ nichts von echten Euro-Scheinen oder -Münzen, denn für deren Abbildung gelten
 Regeln der EZB und der EU-Kommission. Die Nennwerte und die Beträge in Text und
 Ansage bleiben Euro und Cent. Einen 1000-€-Schein gibt es nicht (Issue #111).
 
+Die offene Truhe der Schatzkarte ist seit Issue #11 AP1 ein Stapel aus vier
+fertigen PNGs unter `assets/ui/` – `truhe_strahlen.png` (720 × 720, Lichtstrahlen
+hinter der Truhe), `truhe_deckel_offen.png`, `truhe_schatz.png` und
+`truhe_koerper.png` (je 640 × 672: Deckel, Münzen mit Edelsteinen, Kiste vorne)
+– sowie `edelstein.png` (256 × 256, für den Edelsteinflug des AP2), bytegleich
+aus `docs/design/quellen/truhe/` übernommen (PNG neben der SVG-Quelle) und
+nichts wird zur Laufzeit gezeichnet (`truhe.png` bleibt die geschlossene
+Truhe, `truhe_offen.png` nur noch auf der Startseite).
+
 Die Pixelmaße sind die der früheren Bilder; die Münzen stehen damit weiter im
 Größenverhältnis der echten Münzen (345/384/415/399/438 px, rund 17 px je
 Millimeter). Die Anzeigegröße kommt zentral aus
@@ -1441,6 +1476,138 @@ Owner es umbenennt (bestehende Links leiten um).
 ## Stand – umgesetzte Arbeitspakete
 
 Änderungen (neueste oben):
+
+- **AP1 – Truhe wackelt und klappt bei richtiger Antwort sichtbar auf**
+  (01.01.2027, Issue #11 „Schatzsuche: Truhe klappt bei richtiger Antwort
+  sichtbar auf, Edelstein entzündet die Flamme“, Variante B): Fünf PNGs
+  bytegleich aus `docs/design/quellen/truhe/` nach `assets/ui/` kopiert
+  (`truhe_deckel_offen`, `truhe_schatz`, `truhe_koerper` je 640 × 672,
+  `truhe_strahlen` 720 × 720, `edelstein` 256 × 256 – der Edelstein wird erst
+  AP2 benutzt) und als `BilderbuchAssets.truheStrahlen/truheDeckelOffen/
+  truheSchatz/truheKoerper/edelstein` benannt; `truhe.png` bleibt die
+  geschlossene Truhe, `truhe_offen.png` nur noch auf der Startseite.
+  `BilderbuchMasse`: `truheOeffnenDauer` 450 → 800 ms, neu `truheWackelnBis`
+  0,4, `truheOffenGross` 255 (`truheOffen` 200 bleibt der Platz oben),
+  `truheWackelnGrad` 5, `truheStrahlenFaktor` 1,7, `truheStrahlenDeckkraft`
+  0,75, `truheSchatzVersatz` 0,13, `truheDeckelMinScale` 0,12;
+  `wizzyLaufVon/-Bis` und die Flammen-Logik bleiben bis AP2 unverändert.
+  `SchatzKarte`/`_Truhe` (`lib/ui/screens/treasure_hunt/schatz_karte.dart`):
+  `offen` < 0,4 zeigt nur `truhe.png`, gedreht um `sin(offen / 0,4 · 4π) · 5°`
+  um die Mitte (zwei Schwingungen); ab 0,4 stapelt sie vier Ebenen von hinten
+  nach vorne – Strahlen (Mitte auf der Truhe, 1,7 × Breite, Deckkraft
+  0,75 · q), Deckel (`Transform.scale(scaleY: max(0,12, easeOutBack(q)))` um
+  die Scharnierlinie bei 58,3 % der Bildhöhe), Schatz (Deckkraft
+  `min(1, q · 2)`, aus der Kiste von unten: Versatz 0,13 · b · (1 −
+  easeOut(q))), Kiste – in der Lage 160/140 × 168/140 der Truhenbreite, 10/140
+  nach links und 34/140 nach oben gegenüber der Ecke von `truhe.png`
+  (`Stack` mit `Clip.none`). Die Truhe wächst an Platz 0 mit `Curves.easeOut`
+  über q von 180 auf 255, die Unterkante bleibt stehen (`SchatzSlots.truhe`,
+  `schatz_slots.dart`); Rückt die Karte weiter (r 0 → −1), schrumpft sie weich
+  auf 200 und bleibt offen und voll. Das Glühen gibt es nur bei vollständig
+  geschlossener Truhe; der Weichzeichner ist um `truheOffenGross/truheOffen`
+  gegengerechnet, damit das Glühen der aktuellen Truhe auf dem Bildschirm
+  unverändert bleibt. Wizzy steht an der rechten Kante der Truhe – bei der
+  offenen an ihrer Bildfläche (`SchatzSlots.truheBildUeberhang`, 10/140 · 255),
+  beim Lauf (0 → 1) gleiten Mitte und Breite auf einer Strecke vom Rand der
+  offenen Truhe zum Rand der nächsten, ohne den linken Rand über die offene
+  Truhe zu bewegen (vorher Sprung bei der Mitte des Laufs). Oberer Platz
+  unter der Kopfleiste: Die Bildfläche des Deckels ragt 34/140 · 200 über
+  den Rahmen der offenen Truhe, auf dem Entwurf (Kopfleiste 100 hoch) steht
+  sie frei; auf kleinen Bildschirmen ist die Kopfleiste relativ höher
+  (Touch-Ziel 72 dp – bei 411 × 891 rund 168 Entwurfs-Einheiten), dort
+  ragte der Deckel hinter die Leiste und wurde abgeschnitten. Deshalb
+  bekommt `SchatzSlots.platz(r, kopfUnten:)` die Unterkante der Kopfleiste
+  in Entwurfs-Koordinaten (übergibt `SchatzKarte` aus `ursprung` an jede
+  Truhe) und schiebt die offene Truhe am oberen Platz – und mit ihr die
+  Plätze darüber und das Weiterrücken – nur so weit nach unten, dass der
+  Deckel `BilderbuchMasse.truheKopfAbstand` (8) unter der Leiste steht
+  (411 × 891: rund 19 Einheiten, 800 × 1280 und 600 × 960: unverändert,
+  Entwurfsposition (400, 300)). `SchatzWelt`
+  (`lib/games/schatzsuche/welt.dart`): Das Konfetti bricht nicht mehr beim
+  Tippen aus, sondern einmalig, wenn `offen` die Schwelle 0,4 überschreitet
+  (320 ms nach der Antwort, im Spiel-Loop, pause-sicher);
+  `SchatzKarteAnsicht.aktualisieren` vergleicht zusätzlich `offen`, damit
+  das Karten-Widget jeden Schritt des Wackelns und Aufklappens neu zeichnet,
+  auch wenn die übrigen Werte stillstehen; neu
+  `SchatzWelt.animationenAus` – meldet der Screen aus
+  `MediaQuery.disableAnimations`, dann springt die Truhe sofort auf 1 (kein
+  Wackeln, kein Aufklappen, kein Konfetti). Keine neuen Pakete, nichts
+  gezeichnet, kein `CustomPainter`; Texte, Klänge, Rundenlogik, Sterne, XP
+  und `wechselDauer` (5 s) unverändert. Für die Abnahme trägt jede Ebene
+  einer Truhe einen Key (`SchatzKeys.truheGeschlossen/-Gluehen/-Strahlen/
+  -Deckel/-Schatz/-Koerper(index)`, `schatz-truhe-<ebene>-<index>`, in
+  `schatz_keys.dart`) – nur im Baum, wenn die Ebene sichtbar ist;
+  `tester.getRect` liefert den Anzeige-Rahmen der Ebene, die Widget-Art ist
+  die der Ebene (`Transform.rotate` geschlossen, `Opacity` Glühen/Strahlen,
+  `Transform.scale` Deckel, `Transform.translate` Schatz, Bild Kiste). Tests:
+  neu `test/ui/truhe_oeffnen_bilderbuch_test.dart` (26 Tests: `SchatzSlots` –
+  Öffnungs-Anteil, Maße, Breitenverlauf, feste Unterkante, Weiterrücken,
+  oberer Platz unter der Kopfleiste, Glühen, Wizzy, Ebenen-Verhältnisse;
+  Truhe im Karten-Widget – geschlossen, Wackeln ±5° bei offen 0,05/0,15,
+  Aufklappen bei 0,7 mit Ebenen-Reihenfolge, Deckel-Skalierung,
+  Schatz-Versatz, Lage der Kiste, offen bei 1, Weiterrücken bei r = −1,
+  Keys je Truhe (geschlossen nur Grafik und Glühen, offen vier Ebenen,
+  Rahmen wie die Bild-Finder);
+  Welt – 800 ms linear, Konfetti erst ab 0,4 und genau einmal,
+  `aktualisieren` meldet `offen` allein, abgeschaltete Animationen sofort
+  offen; Screen – `MediaQuery.disableAnimations` sofort offen, ohne Drehung,
+  mit Animationen erst Wackeln, falsche Antwort: Truhe nach 2 s zu (kein
+  Deckel, kein Schatz, keine Drehung, kein Konfetti, Glühen bleibt, Hinweis
+  statt Lob); echte App bei 800 × 1280, 600 × 960 und
+  411 × 891 dp: Wackeln bei 200 ms, Aufklappen bei 560 ms, offen bei
+  1000 ms, kein Überlauf, Deckel/Schatz/Kiste unter der Kopfleiste und nicht
+  über Wizzy, Wizzy im Bild; nach dem Lauf (5 s) und Nachrücken steht die
+  Truhe oben offen und voll (200 breit, Rahmen an der gerechneten Stelle
+  unter der Kopfleiste), Wizzy an der neuen Truhe, kein Überlauf;
+  Bildschirmfotos `build/abnahme-bilder/issue11-ap1-truhe-<moment>-<größe>.png`
+  mit moment = wackeln, klappauf, offen, nachgerueckt);
+  `test/ui/schatzsuche_bilderbuch_test.dart`
+  (Breitenverlauf und Glühen ab dem Wackeln auf das neue Verhalten umgestellt)
+  und `test/ui/theme_bilderbuch_test.dart` (fünf neue Assets in der
+  Datei-Prüfung). Abnahmetest der Rolle Test (Issue #11, AP1):
+  `test/abnahme/truhe_oeffnen_abnahme_test.dart` – sieben Tests über die
+  echte App (Seed 42): AP1-1 Wackeln nur mit `truhe.png` (−3,5°/+5°/−3,5°
+  um die Mitte), ab 320 ms vier Ebenen, Deckel um die Scharnierlinie, nach
+  800 ms offen, 255 breit mit stehender Unterkante, Münzen, lila und mint
+  Edelstein, Stern und Deckel-Innenraum per Farbpunkt am Bild; AP1-3a
+  falsche Antwort: nach 2 s keine Ebene, geschlossen mit Glühen und braunem
+  Holz; AP1-4 beim Nachrücken und am oberen Platz offen und voll, zweite
+  Truhe ebenso; AP1-5a `disableAnimations` vom ersten Frame an offen; AP1-7a
+  bei 800 × 1280, 600 × 960 und 411 × 891 dp kein Overflow, offene Truhe
+  überdeckt weder Kopfleiste noch Wizzy; acht Bildschirmfotos
+  `build/abnahme-bilder/issue11-ap1-<moment>[-<größe>].png` (moment =
+  wackeln, aufklappen, offen, falsche-antwort, oben-nachgerueckt,
+  ohne-animation, offen-600x960, offen-411x891).
+  `flutter analyze` ohne Befunde; `flutter test` komplett am finalen
+  Dateistand dieses Pull Requests: 1957 bestanden, 2 übersprungen, 0
+  fehlgeschlagen. Die beiden Abnahmetests der Rolle Test stehen auf dem
+  Ebenen-Stapel (beide bleiben im Baum – `ap5_schatzsuche_abnahme_test.dart`
+  ist die einzige Golden-Suite der Schatzsuche, AP10-24a):
+  `test/abnahme/ap5_schatzsuche_abnahme_test.dart` findet die Truhen über
+  `SchatzKeys.truhe*` statt über Index-Zählung: `truhe.png` je Truhe
+  2 · Truhenzahl − offen (Glühen-Silhouette immer, geschlossene Grafik nur
+  bei geschlossener Truhe), `truhe_offen.png` auf der Karte `findsNothing`
+  (nur noch Startseite); je offener Truhe vier Ebenen (Strahlen, Deckel,
+  Schatz, Kiste) mit Deckel-Skala 1 und Schatz-Deckkraft 1, Lage der
+  Bildfläche (160/140 · 200 breit, 168/140 · 200 hoch, 10/140 · 200 links
+  und 34/140 · 200 über dem Rahmen); Münzen per Farbpunkt in der
+  Bildfläche (Bildpunkte (340, 357) und (220, 357) der Quelle
+  `truhe_schatz.png`, 640 × 672); das Öffnen mit
+  `BilderbuchMasse.truheOeffnenDauer` (800 ms) statt fester 600 ms; dazu
+  Deckel, Schatz und Kiste der offenen Truhe unter der Kopfleiste und frei
+  von Wizzy. Die Pixel-Goldens `test/abnahme/goldens/ap5_schatzsuche_600x960.png`
+  (1200 × 1920) und `ap5_schatzsuche_800x1280.png` (1600 × 2560) sind mit
+  `flutter test --dart-define=GOLDENS=1 --update-goldens
+  test/abnahme/ap5_schatzsuche_abnahme_test.dart` neu erzeugt und
+  gesichtet (Entwurfs-Stand nach vier Truhen: vier brennende Flammen,
+  offene Truhe oben); der Vergleich mit `GOLDENS=1` ist grün. In
+  `truhe_oeffnen_abnahme_test.dart` prüft AP1-1 die Strahlen-Deckkraft bei
+  560 ms als genau `truheStrahlenDeckkraft · SchatzSlots.oeffnenQ(offen)`
+  (0,75 · q aus dem tatsächlichen `offen`; vorher Schwellwert > 0,4, bei
+  q = 0,5 aber 0,375), die Kalibrier-`debugPrint`-Zeile ist entfernt; AP1-4
+  prüft das weiche Schrumpfen beim Nachrücken Schritt für Schritt (fünf
+  Proben alle 50 ms: erste zwischen 200 und 255, nie breiter, mindestens
+  zwei Zwischenwerte, letzte 200).
 
 - **AP1 – Schatzkarte: Stämme reichen in die Kronen** (01.01.2027, Issue #10
   „Schatzkarte: Baumkronen schweben neben den Stämmen“): In

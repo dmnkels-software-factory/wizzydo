@@ -1,12 +1,14 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter/widgets.dart' show Alignment, Curves;
+
 import '../../../app_theme.dart';
 
 /// Platz einer Truhe auf der Schatzkarte im Entwurfs-Rahmen 800 × 1280.
 typedef TruhePlatz = ({Offset mitte, double breite, double deckkraft});
 
-/// Platzierung der Truhen und von Wizzy auf der Karte (Entwurf 05_schatzsuche,
+/// Platzierung der Truhen und Wizzys auf der Karte (Entwurf 05_schatzsuche,
 /// `build.py`: offene Truhe 200 breit bei (300, 200), aktuelle 180 bei
 /// (220, 440) mit Glühen, nächste 150 bei (290, 650) mit 85 %, Wizzy 120 bei
 /// (400, 470)). Reine Rechnung ohne Widgets – die relative Position [r] ist
@@ -15,10 +17,24 @@ typedef TruhePlatz = ({Offset mitte, double breite, double deckkraft});
 class SchatzSlots {
   SchatzSlots._();
 
-  /// Bildverhältnisse der Grafiken aus `assets/ui/`: Truhe 512 × 483 (zu und
-  /// offen), Wizzy 512 × 584.
+  /// Bildverhältnisse der Grafiken aus `assets/ui/`: Truhe 512 × 483 (zu),
+  /// Wizzy 512 × 584.
   static const double truheVerhaeltnis = 483 / 512;
   static const double wizzyVerhaeltnis = 584 / 512;
+
+  /// Ebenen der offenen Truhe (Issue #11 AP1; `truhe_deckel_offen`,
+  /// `truhe_schatz`, `truhe_koerper` aus `docs/design/quellen/truhe/`, viewBox
+  /// −10 −46 160 168 auf eine 140 breite Truhe): Bei Truhenbreite `b` sind
+  /// sie 160/140 · b breit und 168/140 · b hoch und liegen gegenüber der
+  /// linken oberen Ecke von `truhe.png` um 10/140 · b weiter links und
+  /// 34/140 · b weiter oben – so steht der Boden der Kiste genau auf dem
+  /// Boden der geschlossenen Truhe. Der Deckel klappt um seine Scharnierlinie
+  /// bei 58,3 % der Bildhöhe (`Alignment(0, 0.167)`).
+  static const double truheEbeneBreite = 160 / 140;
+  static const double truheEbeneHoehe = 168 / 140;
+  static const double truheEbeneLinks = -10 / 140;
+  static const double truheEbeneOben = -34 / 140;
+  static const Alignment truheDeckelDrehpunkt = Alignment(0, 0.167);
 
   /// Mitte, Breite und Deckkraft der Truhe an relativer Position [r].
   ///
@@ -26,8 +42,17 @@ class SchatzSlots {
   /// 0 … 1: von der aktuellen zur nächsten (schmaler, blasser);
   /// darüber / darunter: je Platz weiter (ausblendend hinter Kopfleiste bzw.
   /// Spruch-Band).
-  static TruhePlatz platz(double r) {
-    final oben = BilderbuchMasse.truhePlatzOben;
+  ///
+  /// [kopfUnten] (Entwurfs-Koordinate der Unterkante der Kopfleiste, Screen-
+  /// absolut; Standard: keine Vorgabe): Die offene Truhe am oberen Platz
+  /// rückt – und mit ihr die Plätze darüber – so weit nach unten, dass ihr
+  /// Deckel (Bildfläche [truheEbeneOben] über dem Rahmen) die Kopfleiste
+  /// nicht berührt ([BilderbuchMasse.truheKopfAbstand] frei). Auf dem Entwurf
+  /// (800 × 1280, Kopfleiste 100 hoch) ändert das nichts; auf kleinen
+  /// Bildschirmen ist die Kopfleiste relativ höher (Touch-Ziel 72 dp), dort
+  /// ragte der Deckel sonst hinter sie.
+  static TruhePlatz platz(double r, {double kopfUnten = double.negativeInfinity}) {
+    final oben = _platzOben(kopfUnten);
     final aktuell = BilderbuchMasse.truhePlatzAktuell;
     final naechste = BilderbuchMasse.truhePlatzNaechste;
     if (r <= -1) {
@@ -61,40 +86,115 @@ class SchatzSlots {
     );
   }
 
-  /// Breite der Truhe mit Öffnungs-Fortschritt [offen] (0 = zu, 1 = offen):
-  /// beim Öffnen wächst sie an ihrem Platz auf die Breite der offenen Truhe.
-  static double breite(double r, double offen) =>
-      _lerp(platz(r).breite, BilderbuchMasse.truheOffen, offen);
-
-  /// Deckkraft des Glühens: nur die aktuelle bzw. gerade ankommende,
-  /// noch geschlossene Truhe glüht, und schwächer, je weiter das Zeitfenster
-  /// abgelaufen ist ([fackelAnteil] 1 → 0) – die Fackel des bisherigen Looks
-  /// (kein Zahlen-Countdown).
-  static double gluehen(double r, double offen, double fackelAnteil) {
-    final aktuell = (1 - 2 * r).clamp(0.0, 1.0);
-    final fenster = _lerp(BilderbuchMasse.truheGlowMinDeckkraft, 1, fackelAnteil);
-    return (1 - offen) * aktuell * fenster;
+  /// Mitte der offenen Truhe am oberen Platz: Entwurfsposition
+  /// ([BilderbuchMasse.truhePlatzOben]), bei Vorgabe [kopfUnten] mindestens
+  /// so weit unten, dass ihr Deckel die Kopfleiste nicht berührt (siehe
+  /// [platz]).
+  static Offset _platzOben(double kopfUnten) {
+    final oben = BilderbuchMasse.truhePlatzOben;
+    if (!kopfUnten.isFinite) return oben;
+    final b = BilderbuchMasse.truheOffen;
+    final rahmenOben = oben.dy - b * truheVerhaeltnis / 2;
+    final deckelOben = rahmenOben + b * truheEbeneOben;
+    final nachUnten = math.max(0.0, kopfUnten + BilderbuchMasse.truheKopfAbstand - deckelOben);
+    return Offset(oben.dx, oben.dy + nachUnten);
   }
 
-  /// Wizzy an der Truhe mit relativer Position [r]: Oberkante 30 unter der
-  /// Oberkante der Truhe, linke Kante an ihrer rechten Kante (Entwurf: Truhe
-  /// 220 … 400, Wizzy ab 400).
+  /// Anteil des Aufklappens (0 … 1) im Öffnungs-Fortschritt [offen]: Bis
+  /// [BilderbuchMasse.truheWackelnBis] wackelt die Truhe nur (0), danach
+  /// klappt sie bis 1 linear auf.
+  static double oeffnenQ(double offen) =>
+      ((offen - BilderbuchMasse.truheWackelnBis) /
+              (1 - BilderbuchMasse.truheWackelnBis))
+          .clamp(0.0, 1.0);
+
+  /// Mitte, Breite und Deckkraft der Truhe an relativer Position [r] mit
+  /// Öffnungs-Fortschritt [offen] (0 = zu, 1 = offen; Issue #11 AP1): Beim
+  /// Öffnen wächst sie an Platz 0 mit `Curves.easeOut` von 180 auf
+  /// [BilderbuchMasse.truheOffenGross] – die Unterkante bleibt stehen, sie
+  /// wächst nach oben. Rückt die Karte weiter (r von 0 nach −1), schrumpft
+  /// sie weich auf die Breite der offenen Truhe (200); weiter oben bleibt sie
+  /// offen und voll. [kopfUnten] siehe [platz].
+  static TruhePlatz truhe(double r, double offen, {double kopfUnten = double.negativeInfinity}) {
+    final p = platz(r, kopfUnten: kopfUnten);
+    final zuwachs =
+        (BilderbuchMasse.truheOffenGross - BilderbuchMasse.truheAktuell) *
+        Curves.easeOut.transform(oeffnenQ(offen));
+    if (r >= 0) {
+      // Aktuelle → nächste: der Zuwachs klingt auf dem Weg zur nächsten ab.
+      final breite = p.breite + zuwachs * (1 - r).clamp(0.0, 1.0);
+      return (mitte: _mitteMitUnterkante(p, breite), breite: breite, deckkraft: p.deckkraft);
+    }
+    if (r > -1) {
+      // Aktuelle → oben: von der gewachsenen Truhe weich auf die offene
+      // Truhe (200) am oberen Platz.
+      final gross = _mitteMitUnterkante(platz(0), BilderbuchMasse.truheAktuell + zuwachs);
+      final t = r + 1;
+      return (
+        mitte: _lerpOffset(platz(-1, kopfUnten: kopfUnten).mitte, gross, t),
+        breite: _lerp(BilderbuchMasse.truheOffen, BilderbuchMasse.truheAktuell + zuwachs, t),
+        deckkraft: 1,
+      );
+    }
+    return p;
+  }
+
+  /// Breite der Truhe mit Öffnungs-Fortschritt [offen] (0 = zu, 1 = offen),
+  /// siehe [truhe].
+  static double breite(double r, double offen) => truhe(r, offen).breite;
+
+  /// Mitte der Truhe, wenn sie [breite] breit ist, mit unveränderter
+  /// Unterkante ihres Platzes [p] (beim Öffnen wächst sie nach oben).
+  static Offset _mitteMitUnterkante(TruhePlatz p, double breite) =>
+      Offset(p.mitte.dx, p.mitte.dy + (p.breite - breite) * truheVerhaeltnis / 2);
+
+  /// Überhang der Bildfläche der offenen Truhe über den Rahmen von
+  /// `truhe.png` (an jeder Seite 10/140 · b der gewachsenen Truhe), mit dem
+  /// Öffnen anwachsend, 0 bei geschlossener Truhe – Wizzy steht an der
+  /// Bildfläche, damit die Ebenen ihn nicht überdecken.
+  static double truheBildUeberhang(double offen) =>
+      -truheEbeneLinks *
+      BilderbuchMasse.truheOffenGross *
+      Curves.easeOut.transform(oeffnenQ(offen));
+
+  /// Wizzy an der Truhe mit relativer Position [r] (0 = an der aktuellen,
+  /// 1 = an der nächsten): Oberkante 30 unter der Oberkante der Truhe,
+  /// linke Kante an ihrer rechten Kante (Entwurf: Truhe 220 … 400, Wizzy ab
+  /// 400) plus [ueberhang] ([truheBildUeberhang] der offenen Truhe). Beim
+  /// Lauf (0 → 1) gleitet er vom Rand der aktuellen (offen: gewachsenen)
+  /// Truhe zum Rand der nächsten (geschlossen, 150 breit) – Mitte und Breite
+  /// auf derselben Strecke, kein Sprung; der Überhang bleibt während des
+  /// Laufs, damit Wizzy nie über der offenen Truhe steht.
   static ({Offset obenLinks, double breite, double hoehe}) wizzy(
     double r,
-    double offen,
-  ) {
-    final p = platz(r);
-    final truheBreite = breite(r, offen);
-    final truheHoehe = truheBreite * truheVerhaeltnis;
+    double offen, {
+    double ueberhang = 0,
+  }) {
+    final start = truhe(0, offen);
+    final ziel = platz(1);
+    final t = r.clamp(0.0, 1.0);
+    final mitte = _lerpOffset(start.mitte, ziel.mitte, t);
+    final breite = _lerp(start.breite, ziel.breite, t);
+    final truheHoehe = breite * truheVerhaeltnis;
     final w = BilderbuchMasse.wizzyKarte;
     return (
       obenLinks: Offset(
-        p.mitte.dx + truheBreite / 2,
-        p.mitte.dy - truheHoehe / 2 + BilderbuchMasse.wizzyTruheAbstand,
+        mitte.dx + breite / 2 + ueberhang,
+        mitte.dy - truheHoehe / 2 + BilderbuchMasse.wizzyTruheAbstand,
       ),
       breite: w,
       hoehe: w * wizzyVerhaeltnis,
     );
+  }
+
+  /// Deckkraft des Glühens: nur die aktuelle, noch geschlossene Truhe glüht
+  /// (ab dem ersten Wackeln nicht mehr), und schwächer, je weiter das
+  /// Zeitfenster abgelaufen ist ([fackelAnteil] 1 → 0) – die Fackel des
+  /// bisherigen Looks (kein Zahlen-Countdown).
+  static double gluehen(double r, double offen, double fackelAnteil) {
+    final aktuell = (1 - 2 * r).clamp(0.0, 1.0);
+    final fenster = _lerp(BilderbuchMasse.truheGlowMinDeckkraft, 1, fackelAnteil);
+    return (offen > 0 ? 0 : 1) * aktuell * fenster;
   }
 
   /// Lauf-Anteil von Wizzy zwischen 10 % und 70 % des Stationswechsels

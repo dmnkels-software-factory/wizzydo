@@ -40,7 +40,8 @@ import 'abnahme_helfer.dart';
 /// damit fest, die Goldens sind pixelstabil), auf dem Home die Karte
 /// „Schatzsuche“ antippen, den Zauberspruch lesen und ausrechnen, einen
 /// falschen Kristall antippen (freundlicher Hinweis, Kristall wackelt, Truhe
-/// bleibt zu), den richtigen antippen (Truhe springt auf, Flamme brennt,
+/// bleibt zu), den richtigen antippen (Truhe wackelt, klappt auf und zeigt
+/// Münzen und Edelsteine – Issue #11 –, Flamme brennt,
 /// Lob-Band), nach dem Lauf zur nächsten Truhe weiterspielen – nach vier
 /// Truhen steht der Entwurfs-Stand (offene Truhe oben, aktuelle Truhe mit
 /// Wizzy, nächste Truhe, vier Flammen an) –, die Runde zu Ende spielen und
@@ -86,8 +87,8 @@ void main() {
   ];
 
   /// Lauf zur nächsten Truhe: 5 s (Rundenlogik). 6 s pumpen lassen die
-  /// Öffnungs-Animation (0,45 s), Wizzys Lauf, das Nachrücken der Karte
-  /// (0,3 s) und das Konfetti (0,6 s) vollständig ablaufen.
+  /// Öffnungs-Animation (0,8 s, Issue #11), Wizzys Lauf, das Nachrücken der
+  /// Karte (0,3 s) und das Konfetti (0,6 s) vollständig ablaufen.
   const laufZurNaechstenTruhe = Duration(seconds: 6);
 
   /// Startwert der Test-Seam `LernolinoApp(schatzSeed:)` – die Aufgaben der
@@ -136,16 +137,49 @@ void main() {
 
   Finder karte() => find.byType(SchatzKarte);
 
-  /// Geschlossene Truhen auf der Karte in Stations-Reihenfolge: je Truhe zwei
-  /// Bilder (Glühen-Silhouette unter `ColorFiltered`, geschlossene Truhe).
-  Finder truheBild(int n) => find
-      .descendant(of: karte(), matching: bild(BilderbuchAssets.truhe))
-      .at(n);
+  /// Ebenen der Truhe [i] auf der Karte (Issue #11): Die Keys `SchatzKeys.truhe*`
+  /// sitzen auf dem äußersten Widget je Ebene und sind nur im Baum, wenn die
+  /// Ebene sichtbar ist – die Glühen-Silhouette immer (Opacity, bei offener
+  /// Truhe mit Deckkraft 0), die geschlossene Grafik (`truhe.png` unter dem
+  /// Wackel-`Transform`) nur bei geschlossener Truhe, die vier Ebenen der
+  /// offenen Truhe (Strahlen, Deckel, Schatz, Kiste) nur bei offener.
+  Finder ebene(Key k) => find.descendant(of: karte(), matching: find.byKey(k));
+  Finder geschlossen(int i) => ebene(SchatzKeys.truheGeschlossen(i));
+  Finder gluehen(int i) => ebene(SchatzKeys.truheGluehen(i));
+  Finder deckel(int i) => ebene(SchatzKeys.truheDeckel(i));
+  Finder schatz(int i) => ebene(SchatzKeys.truheSchatz(i));
+  Finder koerper(int i) => ebene(SchatzKeys.truheKoerper(i));
 
-  /// Offene Truhen auf der Karte in Stations-Reihenfolge (je Truhe eins).
-  Finder offeneTruhe(int index) => find
-      .descendant(of: karte(), matching: bild(BilderbuchAssets.truheOffen))
-      .at(index);
+  /// Das Bild unter einer Ebene (die Keys sitzen auf `Transform`/`Opacity`):
+  /// `tester.getRect` des Bildes enthält Drehung, Skalierung und Versatz der
+  /// Ebene – den Rahmen, den der Nutzer sieht.
+  Finder bildUnter(Finder ebene) =>
+      find.descendant(of: ebene, matching: find.byType(Image));
+
+  /// Rahmen der Truhe [i] (bei geschlossener und offener Truhe im Baum): das
+  /// `truhe.png` der Glühen-Silhouette – so breit wie ihr Platz; seine nächste
+  /// `Opacity` ist das Glühen, die übernächste die Deckkraft des Platzes.
+  Finder rahmenBild(int i) =>
+      find.descendant(of: gluehen(i), matching: bild(BilderbuchAssets.truhe));
+
+  /// Bildfläche der Ebenen der offenen Truhe [i] (Deckel, Schatz, Kiste liegen
+  /// übereinander; 160 × 168 auf 140 Truhenbreite) – die Bildpunkte der
+  /// Grafiken liegen darin proportional (640 × 672).
+  Rect ebenenFlaeche(WidgetTester tester, int i) =>
+      tester.getRect(bildUnter(koerper(i)));
+
+  /// Die vier Ebenen der offenen Truhe [i] (Strahlen, Deckel, Schatz, Kiste).
+  Finder offeneEbenen(int i) => find.descendant(
+    of: karte(),
+    matching: find.byWidgetPredicate(
+      (w) => <Key>{
+        SchatzKeys.truheStrahlen(i),
+        SchatzKeys.truheDeckel(i),
+        SchatzKeys.truheSchatz(i),
+        SchatzKeys.truheKoerper(i),
+      }.contains(w.key),
+    ),
+  );
 
   Finder wizzy() => bilderIn(karte(), BilderbuchAssets.wizzy);
 
@@ -229,16 +263,13 @@ void main() {
       reason: 'Die erste Aufgabe steht als Zauberspruch auf dem Band.',
     );
     // Die Welt füllt die Zahl der Truhen erst nach dem Laden (onLoad): bis
-    // je Truhe Glühen-Silhouette und geschlossene Grafik im Baum stehen.
+    // je Truhe Glühen-Silhouette und geschlossene Grafik im Baum stehen
+    // (`truhe.png` zweimal je Truhe, solange sie zu ist – Issue #11).
     final truhen = find.descendant(
       of: karte(),
       matching: bild(BilderbuchAssets.truhe),
     );
-    for (
-      var i = 0;
-      i < 30 && truhen.evaluate().length < 2 * truhenDerRunde;
-      i++
-    ) {
+    for (var i = 0; i < 30 && geschlossen(truhenDerRunde - 1).evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(
@@ -246,6 +277,10 @@ void main() {
       findsNWidgets(2 * truhenDerRunde),
       reason: 'Die Truhen der Runde stehen auf der Karte',
     );
+    for (var i = 0; i < truhenDerRunde; i++) {
+      expect(geschlossen(i), findsOneWidget, reason: 'Truhe $i ist zu');
+      expect(offeneEbenen(i), findsNothing, reason: 'Truhe $i: kein Deckel, kein Schatz');
+    }
     await ladeBilder(tester);
   }
 
@@ -733,18 +768,31 @@ void main() {
     // 30 unter ihrer Oberkante.
     expect(karte(), findsOneWidget, reason: 'Schatzkarte mit den Truhen');
     final truhenZahl = runde.truhenZahl;
+    // Issue #11 („truhe_offen.png bleibt für die Startseite“): Die offene
+    // Truhe der Karte ist der vier-Ebenen-Stapel (Strahlen, Deckel, Schatz,
+    // Kiste); `truhe.png` steht je Truhe als Glühen-Silhouette im Baum und
+    // zusätzlich als geschlossene Grafik, solange die Truhe zu ist.
     expect(
       find.descendant(of: karte(), matching: bild(BilderbuchAssets.truhe)),
-      findsNWidgets(2 * truhenZahl),
-      reason: 'Je Truhe Glühen-Silhouette und geschlossene Truhe',
+      findsNWidgets(2 * truhenZahl - offen),
+      reason: 'Je Truhe die Glühen-Silhouette, je geschlossener Truhe die geschlossene Grafik',
     );
     expect(
       find.descendant(of: karte(), matching: bild(BilderbuchAssets.truheOffen)),
-      findsNWidgets(truhenZahl),
-      reason: 'Je Truhe eine offene Truhe (blendet beim Öffnen ein)',
+      findsNothing,
+      reason: 'Das Einblendbild truhe_offen.png gehört nur noch zur Startseite',
     );
+    for (var i = 0; i < truhenZahl; i++) {
+      if (i < offen) {
+        expect(geschlossen(i), findsNothing, reason: 'Offene Truhe $i zeigt keine geschlossene Grafik');
+        expect(offeneEbenen(i), findsNWidgets(4), reason: 'Offene Truhe $i stapelt Strahlen, Deckel, Schatz und Kiste');
+      } else {
+        expect(geschlossen(i), findsOneWidget, reason: 'Geschlossene Truhe $i zeigt die geschlossene Grafik');
+        expect(offeneEbenen(i), findsNothing, reason: 'Geschlossene Truhe $i: kein Deckel, kein Schatz');
+      }
+    }
     final station = runde.station;
-    final aktuell = tester.getRect(truheBild(2 * station + 1));
+    final aktuell = tester.getRect(geschlossen(station));
     expect(
       aktuell.center,
       offsetMoreOrLessEquals(
@@ -765,24 +813,18 @@ void main() {
       reason: 'Aktuelle Truhe beginnt 440 von oben',
     );
     expect(
-      deckkraftVon(tester, truheBild(2 * station + 1)),
+      deckkraftVon(tester, bildUnter(geschlossen(station))),
       1,
       reason: 'Aktuelle Truhe ist zu (geschlossene Grafik sichtbar)',
     );
     expect(
-      deckkraftVon(tester, offeneTruhe(station)),
-      0,
-      reason: 'Aktuelle Truhe zeigt noch keine offene Grafik',
-    );
-    expect(
-      farbFilter(tester, truheBild(2 * station)),
+      farbFilter(tester, rahmenBild(station)),
       isTrue,
       reason:
           'Glühen-Silhouette der aktuellen Truhe liegt unter dem Farbfilter',
     );
-    final gluehen = deckkraftVon(tester, truheBild(2 * station));
     expect(
-      gluehen,
+      deckkraftVon(tester, rahmenBild(station)),
       greaterThan(0.2),
       reason: 'Aktuelle Truhe glüht warm (Entwurf: drop-shadow rgba(255,236,150,.9))',
     );
@@ -791,7 +833,7 @@ void main() {
       findsNWidgets(truhenZahl),
       reason: 'Glühen der Truhen ist weichgezeichnet (blur)',
     );
-    final naechste = tester.getRect(truheBild(2 * station + 3));
+    final naechste = tester.getRect(geschlossen(station + 1));
     expect(
       naechste.center,
       offsetMoreOrLessEquals(
@@ -811,31 +853,41 @@ void main() {
       reason: 'Nächste Truhe beginnt 650 von oben',
     );
     expect(
-      deckkraftVon(tester, truheBild(2 * station + 3)),
-      1,
-      reason: 'Nächste Truhe ist zu',
+      find.descendant(
+        of: geschlossen(station + 1),
+        matching: bild(BilderbuchAssets.truhe),
+      ),
+      findsOneWidget,
+      reason: 'Nächste Truhe ist zu (geschlossene Grafik, Issue #11)',
     );
-    final aeussereNaechste = platzDeckkraft(tester, truheBild(2 * station + 3));
+    // Die Deckkraft des Platzes (85 %) ist bei der geschlossenen Grafik deren
+    // nächste `Opacity` – sie hat seit Issue #11 keine eigene mehr.
+    expect(
+      deckkraftVon(tester, bildUnter(geschlossen(station + 1))),
+      closeTo(BilderbuchMasse.truheEntferntDeckkraft, 1e-9),
+      reason: 'Nächste Truhe mit 85 % Deckkraft (Entwurf opacity .85)',
+    );
+    final aeussereNaechste = platzDeckkraft(tester, rahmenBild(station + 1));
     expect(
       aeussereNaechste,
       closeTo(BilderbuchMasse.truheEntferntDeckkraft, 1e-9),
       reason: 'Nächste Truhe mit 85 % Deckkraft (Entwurf opacity .85)',
     );
     expect(
-      deckkraftVon(tester, truheBild(2 * station + 2)),
+      deckkraftVon(tester, rahmenBild(station + 1)),
       0,
       reason: 'Nächste Truhe glüht nicht',
     );
     // Truhen weiter weg sind ausgeblendet.
     if (station + 2 < truhenZahl) {
       expect(
-        platzDeckkraft(tester, truheBild(2 * station + 5)),
+        platzDeckkraft(tester, rahmenBild(station + 2)),
         0,
         reason: 'Übernächste Truhe ist nicht sichtbar',
       );
     }
     if (station >= 1) {
-      final offenRect = tester.getRect(offeneTruhe(station - 1));
+      final offenRect = tester.getRect(rahmenBild(station - 1));
       expect(
         offenRect.center,
         offsetMoreOrLessEquals(
@@ -856,36 +908,67 @@ void main() {
         inInclusiveRange(200 * skala - 1, 206 * skala),
         reason: 'Offene Truhe beginnt etwa 200 von oben',
       );
+      // Die Bildfläche der Ebenen (160 × 168 auf 140 Truhenbreite) ragt über
+      // den Rahmen hinaus: 10/140 · 200 zur Seite, 34/140 · 200 nach oben –
+      // so steht der Boden der Kiste auf dem Boden der geschlossenen Truhe.
+      final ebenen = ebenenFlaeche(tester, station - 1);
       expect(
-        deckkraftVon(tester, offeneTruhe(station - 1)),
-        1,
-        reason: 'Geöffnete Truhe zeigt die offene Grafik (Gold, Sterne)',
+        ebenen.width,
+        closeTo(BilderbuchMasse.truheOffen * SchatzSlots.truheEbeneBreite * skala, 0.5),
+        reason: 'Ebenen der offenen Truhe 160/140 · 200 breit',
       );
       expect(
-        deckkraftVon(tester, truheBild(2 * station - 1)),
-        0,
+        ebenen.height,
+        closeTo(BilderbuchMasse.truheOffen * SchatzSlots.truheEbeneHoehe * skala, 0.5),
+        reason: 'Ebenen der offenen Truhe 168/140 · 200 hoch',
+      );
+      expect(
+        ebenen.left,
+        closeTo(offenRect.left + BilderbuchMasse.truheOffen * skala * SchatzSlots.truheEbeneLinks, 0.5),
+        reason: 'Ebenen ragen 10/140 · 200 links über den Rahmen',
+      );
+      expect(
+        ebenen.top,
+        closeTo(offenRect.top + BilderbuchMasse.truheOffen * skala * SchatzSlots.truheEbeneOben, 0.5),
+        reason: 'Ebenen ragen 34/140 · 200 über den Rahmen (Deckel)',
+      );
+      expect(
+        deckkraftVon(tester, bildUnter(schatz(station - 1))),
+        1,
+        reason: 'Geöffnete Truhe: der Schatz (Münzen, Edelsteine) ist voll sichtbar',
+      );
+      expect(
+        tester.widget<Transform>(deckel(station - 1)).transform.entry(1, 1),
+        closeTo(1, 1e-9),
+        reason: 'Geöffnete Truhe: der Deckel ist voll aufgeklappt',
+      );
+      expect(
+        geschlossen(station - 1),
+        findsNothing,
         reason: 'Geöffnete Truhe zeigt nicht mehr die geschlossene Grafik',
       );
       expect(
-        deckkraftVon(tester, truheBild(2 * station - 2)),
+        deckkraftVon(tester, rahmenBild(station - 1)),
         0,
         reason: 'Geöffnete Truhe glüht nicht mehr',
       );
-      // Sichtbar: im geöffneten Deckel liegen Gold und Sterne (hell) – an
-      // derselben Stelle zeigt die geschlossene Truhe das braune Holz.
+      // Sichtbar: In der offenen Truhe liegen Münzen (Gold) – die Bildpunkte
+      // liegen in der Quelle `truhe_schatz.png` (640 × 672) auf den Münzen
+      // (340, 357) und (220, 357); an der Stelle der geschlossenen Truhe
+      // (Kistenkörper) zeigt das braune Holz.
       var helleProben = 0;
-      for (final (fx, fy) in const <(double, double)>[
-        (0.4, 0.44),
-        (0.6, 0.44),
+      for (final (qx, qy) in const <(double, double)>[
+        (340 / 640, 357 / 672),
+        (220 / 640, 357 / 672),
       ]) {
-        final c = await farbeAmPunkt(tester, relativ(offenRect, fx, fy));
+        final c = await farbeAmPunkt(tester, relativ(ebenen, qx, qy));
         final (r, g, _, _) = kanaele(c);
         if (r > 215 && g > 160) helleProben++;
       }
       expect(
         helleProben,
         greaterThanOrEqualTo(1),
-        reason: 'Gold/Sterne im geöffneten Deckel sind sichtbar (hell)',
+        reason: 'Münzen (Gold) in der offenen Truhe sind sichtbar (hell)',
       );
       final holz = await farbeAmPunkt(tester, relativ(aktuell, 0.4, 0.44));
       final (hr, hg, _, _) = kanaele(holz);
@@ -901,7 +984,7 @@ void main() {
       );
       if (station >= 2) {
         expect(
-          platzDeckkraft(tester, offeneTruhe(station - 2)),
+          platzDeckkraft(tester, rahmenBild(station - 2)),
           0,
           reason: 'Truhe zwei Stationen zurück ist hinter der Kopfleiste ausgeblendet',
         );
@@ -1461,7 +1544,7 @@ void main() {
       reason: 'Nächste Truhe über der Badge',
     );
     if (station >= 1) {
-      final offenRect = tester.getRect(offeneTruhe(station - 1));
+      final offenRect = tester.getRect(rahmenBild(station - 1));
       expect(
         offenRect.top,
         greaterThanOrEqualTo(kopfUnten - 1),
@@ -1472,6 +1555,28 @@ void main() {
         lessThanOrEqualTo(aktuell.top + 1),
         reason: 'Offene Truhe über der aktuellen',
       );
+      // Der aufgeklappte Deckel ragt über den Rahmen hinaus (Issue #11) –
+      // auch er bleibt unter der Kopfleiste und frei von Wizzy.
+      for (final (name, f) in <(String, Finder)>[
+        ('Deckel', deckel(station - 1)),
+        ('Schatz', schatz(station - 1)),
+        ('Kiste', koerper(station - 1)),
+      ]) {
+        final rect = tester.getRect(bildUnter(f));
+        expect(
+          rect.top,
+          greaterThanOrEqualTo(kopfUnten - 1),
+          reason: 'Offene Truhe: $name unter der Kopfleiste ($rect)',
+        );
+        expect(
+          rect.bottom <= wizzyRect.top + 0.5 ||
+              rect.right <= wizzyRect.left + 0.5 ||
+              wizzyRect.right <= rect.left + 0.5 ||
+              wizzyRect.bottom <= rect.top + 0.5,
+          isTrue,
+          reason: 'Offene Truhe: $name überdeckt Wizzy nicht ($rect, Wizzy $wizzyRect)',
+        );
+      }
     }
     expect(
       wizzyRect.bottom,
@@ -1708,9 +1813,14 @@ void main() {
           );
         }
         expect(
-          deckkraftVon(tester, offeneTruhe(0)),
-          0,
-          reason: 'Truhe bleibt zu',
+          geschlossen(0),
+          findsOneWidget,
+          reason: 'Truhe bleibt zu (geschlossene Grafik)',
+        );
+        expect(
+          offeneEbenen(0),
+          findsNothing,
+          reason: 'Truhe bleibt zu: kein Deckel, kein Schatz (Issue #11)',
         );
         expect(
           find.descendant(
@@ -1770,7 +1880,7 @@ void main() {
         );
 
         // Richtig tippen: Lob-Band statt Spruch-Band, keine Kristalle, die
-        // Truhe springt auf, die erste Flamme brennt.
+        // Truhe wackelt und klappt auf (Issue #11), die erste Flamme brennt.
         await tippeKristall(
           tester,
           richtig,
@@ -1806,16 +1916,28 @@ void main() {
           ),
           reason: 'Lob-Band so hoch wie das Spruch-Band (nichts springt)',
         );
-        await tester.pump(const Duration(milliseconds: 600));
+        // Issue #11: Die Truhe wackelt (320 ms) und klappt dann auf (Öffnen
+        // insgesamt 0,8 s) – nach der Öffnungszeit steht der Ebenen-Stapel.
+        await tester.pump(BilderbuchMasse.truheOeffnenDauer);
         expect(
-          deckkraftVon(tester, offeneTruhe(0)),
-          1,
-          reason: 'Die Truhe ist offen (Gold sichtbar)',
+          geschlossen(0),
+          findsNothing,
+          reason: 'Die geschlossene Grafik ist dem Ebenen-Stapel gewichen',
         );
         expect(
-          deckkraftVon(tester, truheBild(1)),
-          0,
-          reason: 'Die geschlossene Grafik ist ausgeblendet',
+          offeneEbenen(0),
+          findsNWidgets(4),
+          reason: 'Strahlen, Deckel, Schatz und Kiste der offenen Truhe',
+        );
+        expect(
+          deckkraftVon(tester, bildUnter(schatz(0))),
+          1,
+          reason: 'Die Truhe ist offen (Schatz voll sichtbar)',
+        );
+        expect(
+          tester.widget<Transform>(deckel(0)).transform.entry(1, 1),
+          closeTo(1, 1e-9),
+          reason: 'Der Deckel ist voll aufgeklappt',
         );
         expect(
           find.descendant(
@@ -1857,7 +1979,7 @@ void main() {
         expect(lobBand(), findsNothing);
         expect(find.text(SchatzTexte.zauberspruch), findsOneWidget);
         expect(antwort(0), findsOneWidget);
-        final offen1 = tester.getRect(offeneTruhe(0));
+        final offen1 = tester.getRect(rahmenBild(0));
         expect(
           offen1.center,
           offsetMoreOrLessEquals(
@@ -1866,7 +1988,17 @@ void main() {
           ),
           reason: 'Die offene Truhe steht oben (400, 300) × Maßstab',
         );
-        expect(deckkraftVon(tester, offeneTruhe(0)), 1);
+        expect(
+          offeneEbenen(0),
+          findsNWidgets(4),
+          reason: 'Die Truhe bleibt nach dem Lauf offen (Ebenen-Stapel)',
+        );
+        expect(deckkraftVon(tester, bildUnter(schatz(0))), 1);
+        expect(
+          tester.widget<Transform>(deckel(0)).transform.entry(1, 1),
+          closeTo(1, 1e-9),
+          reason: 'Der Deckel bleibt oben voll aufgeklappt',
+        );
 
         // Drei weitere Truhen – der Entwurfs-Stand (4 von 6 offen).
         for (var i = 1; i < 4; i++) {
