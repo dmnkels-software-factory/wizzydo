@@ -359,8 +359,8 @@ def bg_karte():
 <path d="M40 200 q20 -12 40 0 t40 0"/><path d="M640 420 q20 -12 40 0 t40 0"/><path d="M60 880 q20 -12 40 0 t40 0"/><path d="M660 1060 q20 -12 40 0 t40 0"/></g>
 <path d="M140 240 C220 140 600 130 680 260 C760 380 700 520 720 640 C740 780 760 960 640 1100 C520 1230 260 1230 160 1100 C60 980 100 820 90 680 C80 520 60 340 140 240Z" fill="#E8C27A"/>
 <path d="M150 250 C230 156 590 146 666 266 C742 380 686 520 706 640 C726 780 744 954 628 1088 C512 1212 268 1212 172 1090 C76 976 116 820 106 680 C96 524 78 346 150 250Z" fill="url(#bk_i)"/>
+<g fill="#5CBF6E"><path d="M200 446 h22 v48 h-22z" fill="#A0662E"/><path d="M610 866 h20 v46 h-20z" fill="#A0662E"/></g>
 <g fill="#7FD98C"><circle cx="210" cy="420" r="34"/><circle cx="240" cy="400" r="26"/><circle cx="620" cy="840" r="34"/><circle cx="590" cy="866" r="24"/><circle cx="600" cy="360" r="22"/></g>
-<g fill="#5CBF6E"><path d="M200 470 h22 v24 h-22z" fill="#A0662E"/><path d="M610 890 h20 v22 h-20z" fill="#A0662E"/></g>
 <path d="{pfad}" stroke="#C98A3F" stroke-width="16" fill="none" stroke-linecap="round" opacity=".35"/>
 <path d="{pfad}" stroke="#E8574A" stroke-width="6" fill="none" stroke-dasharray="4 18" stroke-linecap="round"/>
 <g opacity=".25" fill="#8E4F22"><circle cx="200" cy="760" r="10"/><circle cx="560" cy="560" r="8"/><circle cx="300" cy="1080" r="9"/></g>'''
