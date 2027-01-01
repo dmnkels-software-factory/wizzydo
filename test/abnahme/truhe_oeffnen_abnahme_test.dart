@@ -12,6 +12,7 @@ import 'package:lernolino/games/schatzsuche/welt.dart';
 import 'package:lernolino/main.dart';
 import 'package:lernolino/ui/screens/treasure_hunt/schatz_karte.dart';
 import 'package:lernolino/ui/screens/treasure_hunt/schatz_keys.dart';
+import 'package:lernolino/ui/screens/treasure_hunt/schatz_slots.dart';
 import 'package:lernolino/ui/screens/treasure_hunt/schatzsuche_screen.dart';
 import 'package:lernolino/ui/widgets/kopfleiste.dart';
 import 'package:lernolino/ui/widgets/skala.dart';
@@ -352,10 +353,6 @@ void main() {
     final mint = await an(458, 296);
     final stern = await an(325, 190);
     final innen = await an(320, 134);
-    debugPrint(
-      '$wann: $muenze, Edelstein lila $lila, Edelstein mint $mint, '
-      'Stern $stern, Deckel-Innenraum $innen (Fläche $flaeche)',
-    );
     for (final eintrag in muenze.entries) {
       final was = eintrag.key;
       final c = eintrag.value;
@@ -548,12 +545,21 @@ void main() {
         closeTo(flaecheFrueh.top + 0.583 * flaecheFrueh.height, 0.5),
         reason: 'Deckel dreht um die Scharnierlinie auf der Kiste',
       );
-      // 560 ms: Deckel weit oben (federt nach), Schatz voll sichtbar.
+      // 560 ms: Deckel weit oben (federt nach), Schatz voll sichtbar, die
+      // Strahlen mit 0,75 · q (q = 0,5 → 0,375) eingeblendet.
       await tester.pump(const Duration(milliseconds: 200));
       expect(welt.ansicht.offen[0], closeTo(0.7, 0.01));
       expect(deckelSkala(tester, 0), greaterThan(0.9), reason: 'Deckel klappt nach oben');
       expect(schatzDeckkraft(tester, 0), closeTo(1, 1e-9));
-      expect(strahlenDeckkraft(tester, 0), greaterThan(0.4));
+      expect(
+        strahlenDeckkraft(tester, 0),
+        closeTo(
+          BilderbuchMasse.truheStrahlenDeckkraft *
+              SchatzSlots.oeffnenQ(welt.ansicht.offen[0]),
+          1e-6,
+        ),
+        reason: 'Strahlen blenden mit 0,75 · q ein',
+      );
       final deckelMitte = tester.getRect(bildUnter(deckel(0)));
       expect(deckelMitte.top, lessThan(deckelFrueh.top - 1), reason: 'Deckel-Oberkante wandert nach oben');
       await ladeBilder(tester);
@@ -647,13 +653,41 @@ void main() {
       pruefeOffen(tester, 0, breite: BilderbuchMasse.truheOffenGross, skala: skala);
       await tester.pump(const Duration(milliseconds: 100));
       expect(runde.station, 1, reason: 'Wechsel zur nächsten Station');
-      // Beim Nachrücken: offen, volle Deckkraft, zwischen 255 und 200 breit.
-      await tester.pump(const Duration(milliseconds: 100));
-      pruefeOffen(tester, 0, skala: skala);
+      // Beim Nachrücken (0,3 s): offen, volle Deckkraft – und die Breite
+      // schrumpft weich, Schritt für Schritt von 255 auf 200, ohne Sprung.
+      final breiten = <double>[];
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        pruefeOffen(tester, 0, skala: skala);
+        breiten.add(tester.getRect(rahmenBild(0)).width);
+      }
       expect(
-        tester.getRect(rahmenBild(0)).width,
-        inInclusiveRange(BilderbuchMasse.truheOffen - 1, BilderbuchMasse.truheOffenGross + 1),
-        reason: 'Beim Nachrücken schrumpft die offene Truhe weich',
+        breiten.first,
+        inInclusiveRange(BilderbuchMasse.truheOffen, BilderbuchMasse.truheOffenGross),
+        reason: 'Beim Nachrücken schrumpft die offene Truhe weich von 255 richtung 200: $breiten',
+      );
+      for (var i = 1; i < breiten.length; i++) {
+        expect(
+          breiten[i],
+          lessThanOrEqualTo(breiten[i - 1] + 1e-6),
+          reason: 'Beim Nachrücken wird die offene Truhe nie breiter (weiches Schrumpfen): $breiten',
+        );
+      }
+      expect(
+        breiten
+            .where(
+              (b) =>
+                  b > BilderbuchMasse.truheOffen + 0.5 &&
+                  b < BilderbuchMasse.truheOffenGross - 0.5,
+            )
+            .length,
+        greaterThanOrEqualTo(2),
+        reason: 'Das Schrumpfen geht über Zwischenwerte zwischen 255 und 200: $breiten',
+      );
+      expect(
+        breiten.last,
+        closeTo(BilderbuchMasse.truheOffen, 0.5),
+        reason: 'Am Ende des Nachrückens ist die offene Truhe 200 breit: $breiten',
       );
       await ladeBilder(tester);
       await tester.pump(const Duration(milliseconds: 100));
