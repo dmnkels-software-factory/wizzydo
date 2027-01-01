@@ -124,6 +124,12 @@ class SchatzWelt extends FlameGame {
   /// Sicht-Zustand für das Karten-Widget.
   final SchatzKarteAnsicht ansicht = SchatzKarteAnsicht();
 
+  /// Abgeschaltete Animationen (`MediaQuery.disableAnimations`, Issue #11
+  /// AP1; meldet der Screen): Die Truhe springt beim Öffnen sofort in den
+  /// offenen Zustand – kein Wackeln, kein Aufklappen, kein Konfetti. Alle
+  /// übrigen Zeitabläufe (Zeitfenster, Lauf zur nächsten Truhe) bleiben.
+  bool animationenAus = false;
+
   /// Dauer der Öffnungs-Animation je Truhe in Sekunden.
   static double get oeffneDauer =>
       BilderbuchMasse.truheOeffnenDauer.inMilliseconds / 1000;
@@ -138,9 +144,6 @@ class SchatzWelt extends FlameGame {
 
   int _letzteStation = 0;
 
-  /// Zuletzt gesehene Zahl geöffneter Truhen (Ereignis-Erkennung Konfetti).
-  int _letzteGeoeffnet = 0;
-
   late final ConfettiBurst _konfetti = ConfettiBurst();
 
   /// Das GameWidget malt `backgroundColor()` über seine Fläche – durchsichtig,
@@ -154,33 +157,10 @@ class SchatzWelt extends FlameGame {
     for (var i = 0; i < runde.truhenZahl; i++) {
       ansicht.offen.add(0);
     }
-    _letzteGeoeffnet = runde.geoeffneteTruhen;
     _letzteStation = runde.station;
     _konfetti.priority = 50;
     await add(_konfetti);
-    runde.addListener(_onRundeGeaendert);
     _publizieren();
-  }
-
-  @override
-  void onDispose() {
-    runde.removeListener(_onRundeGeaendert);
-    super.onDispose();
-  }
-
-  /// Eine neu geöffnete Truhe: Münz-Regen (Sternchen) von der aktuellen Truhe
-  /// aus (Partikeldeckel 12, Entwurf 5/6) – die Mitte steht aus dem
-  /// Karten-Maßstab ([SchatzKarteAnsicht.truhenMitte]) schon fest, bevor die
-  /// Aufgabe beantwortet werden kann.
-  void _onRundeGeaendert() {
-    if (runde.geoeffneteTruhen > _letzteGeoeffnet) {
-      _letzteGeoeffnet = runde.geoeffneteTruhen;
-      _konfetti.burst(
-        Vector2(ansicht.truhenMitte.dx, ansicht.truhenMitte.dy),
-        count: 24,
-        sparkle: true,
-      );
-    }
   }
 
   @override
@@ -201,15 +181,39 @@ class SchatzWelt extends FlameGame {
     }
     _anschluss = math.min(1, _anschluss + dt / anschlussDauer);
 
-    // Öffnungs-Animationen vorantreiben.
+    // Öffnungs-Animationen vorantreiben: linear über oeffneDauer, bei
+    // abgeschalteten Animationen sofort offen. Das Konfetti bricht mit dem
+    // Aufklappen heraus (Issue #11 AP1: der Deckel beginnt bei
+    // [BilderbuchMasse.truheWackelnBis], nicht schon beim Tippen) – als
+    // einmaliges Ereignis beim Überschreiten der Schwelle erkannt; mit
+    // abgeschalteten Animationen gibt es keins.
     final offen = ansicht.offen;
     for (var i = 0; i < offen.length; i++) {
       final soll = i < runde.geoeffneteTruhen ? 1.0 : 0.0;
-      if (offen[i] < soll) {
-        offen[i] = math.min(soll, offen[i] + dt / oeffneDauer);
+      if (offen[i] >= soll) continue;
+      final vorher = offen[i];
+      offen[i] = animationenAus
+          ? soll
+          : math.min(soll, offen[i] + dt / oeffneDauer);
+      if (vorher < BilderbuchMasse.truheWackelnBis &&
+          offen[i] >= BilderbuchMasse.truheWackelnBis) {
+        _konfettiBeimOeffnen();
       }
     }
     _publizieren();
+  }
+
+  /// Die Truhe klappt auf: Münz-Regen (Sternchen) von der aktuellen Truhe
+  /// aus (Partikeldeckel 12, Entwurf 5/6) – die Mitte steht aus dem
+  /// Karten-Maßstab ([SchatzKarteAnsicht.truhenMitte]) schon fest, bevor die
+  /// Aufgabe beantwortet werden kann.
+  void _konfettiBeimOeffnen() {
+    if (animationenAus) return;
+    _konfetti.burst(
+      Vector2(ansicht.truhenMitte.dx, ansicht.truhenMitte.dy),
+      count: 24,
+      sparkle: true,
+    );
   }
 
   /// Überträgt den Sicht-Zustand an das Karten-Widget.

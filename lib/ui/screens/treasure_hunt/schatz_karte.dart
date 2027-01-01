@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/widgets.dart';
@@ -59,13 +60,33 @@ class SchatzKarte extends StatelessWidget {
   }
 }
 
-/// Rand um die Truhe für das Glühen (Weichzeichner schlägt nach außen aus).
-double _gluehenRand(double skala) => 3 * BilderbuchMasse.truheGlowSigma * skala;
+/// Weichzeichner des Glühens in dp. Die Truhengrafiken sind auf
+/// [BilderbuchMasse.truheOffenGross] dekodiert und werden auf die Breite des
+/// Platzes skaliert; der Weichzeichner bekommt den Faktor
+/// `truheOffenGross / truheOffen` gegengerechnet, damit das Glühen der
+/// aktuellen Truhe auf dem Bildschirm unverändert bleibt (vorher war 200
+/// die Dekodierbreite).
+double _gluehenSigma(double skala) =>
+    BilderbuchMasse.truheGlowSigma *
+    skala *
+    BilderbuchMasse.truheOffenGross /
+    BilderbuchMasse.truheOffen;
 
-/// Eine Truhe an der relativen Position `index − Station`: zu (mit Glühen
-/// als aktuelle) oder offen (Überblendung), in Größe und Deckkraft ihres
-/// Platzes. Ein einziger `AnimatedBuilder` füllt pro Frame Glühen, Blende
-/// und Platz.
+/// Rand um die Truhe für das Glühen (Weichzeichner schlägt nach außen aus).
+double _gluehenRand(double sigma) => 3 * sigma;
+
+/// Eine Truhe an der relativen Position `index − Station`, in Größe und
+/// Deckkraft ihres Platzes ([SchatzSlots.truhe]). Ein einziger
+/// `AnimatedBuilder` füllt pro Frame Glühen, Wackeln, Aufklappen und Platz.
+///
+/// Öffnen (Issue #11 AP1): Bis [BilderbuchMasse.truheWackelnBis] wackelt nur
+/// die geschlossene Truhe (`truhe.png`, zwei Schwingungen um die Mitte);
+/// danach stapelt sie statt der geschlossenen Grafik vier Ebenen von hinten
+/// nach vorne – Lichtstrahlen, aufklappender Deckel (`easeOutBack`, Drehpunkt
+/// die Scharnierlinie), von unten kommender Schatz, Kiste vorne – und wächst
+/// an Platz 0 nach oben, bis [BilderbuchMasse.truheOffenGross]. Die offene
+/// Truhe bleibt offen und voll, wenn die Karte weiterrückt. Das Glühen gibt
+/// es nur bei geschlossener Truhe.
 class _Truhe extends StatelessWidget {
   const _Truhe({
     required this.index,
@@ -80,24 +101,35 @@ class _Truhe extends StatelessWidget {
   /// Relative Position: 0 = aktuelle Truhe, −1 = vorherige (offen), +1 = nächste.
   double get _r => index - ansicht.station + (1 - ansicht.anschluss);
 
-  double get _offen => index < ansicht.offen.length ? ansicht.offen[index] : 0;
+  double get _offen =>
+      index >= 0 && index < ansicht.offen.length ? ansicht.offen[index] : 0;
 
   @override
   Widget build(BuildContext context) {
     final skala = BilderbuchSkala.of(context);
-    final maxBreite = BilderbuchMasse.truheOffen * skala;
+    // Dekodiermaß aller Truhengrafiken: die größte Breite, die eine Truhe
+    // annimmt (direkt nach dem Öffnen); alles Kleinere ist Skalierung.
+    final maxBreite = BilderbuchMasse.truheOffenGross * skala;
     final maxHoehe = maxBreite * SchatzSlots.truheVerhaeltnis;
-    final rand = _gluehenRand(skala);
-    final sigma = BilderbuchMasse.truheGlowSigma * skala;
+    final sigma = _gluehenSigma(skala);
+    final rand = _gluehenRand(sigma);
+    // Lage der Ebenen (Deckel, Schatz, Kiste) gegenüber der linken oberen
+    // Ecke von `truhe.png` – im Stapel mit Glühen-Rand.
+    final ebeneBreite = maxBreite * SchatzSlots.truheEbeneBreite;
+    final ebeneHoehe = maxBreite * SchatzSlots.truheEbeneHoehe;
+    final ebeneLinks = rand + maxBreite * SchatzSlots.truheEbeneLinks;
+    final ebeneOben = rand + maxBreite * SchatzSlots.truheEbeneOben;
+    final strahlen = maxBreite * BilderbuchMasse.truheStrahlenFaktor;
     return AnimatedBuilder(
       animation: ansicht,
       builder: (context, _) {
         final r = _r;
         final offen = _offen;
         final gluehen = SchatzSlots.gluehen(r, offen, ansicht.fackelAnteil);
-        final platz = SchatzSlots.platz(r);
-        final breite = SchatzSlots.breite(r, offen) * skala;
+        final platz = SchatzSlots.truhe(r, offen);
+        final breite = platz.breite * skala;
         final mitte = platz.mitte * skala + versatz;
+        final q = SchatzSlots.oeffnenQ(offen);
         return Positioned(
           left: 0,
           top: 0,
@@ -113,6 +145,8 @@ class _Truhe extends StatelessWidget {
                   height: maxHoehe + 2 * rand,
                   child: Stack(
                     alignment: Alignment.center,
+                    // Deckel (Nachfedern) und Strahlen ragen über die Truhe hinaus.
+                    clipBehavior: Clip.none,
                     children: [
                       // Glühen: warme Silhouette der Truhe, weichgezeichnet. Der
                       // Rand sitzt innen im Filter, damit der Weichzeichner über
@@ -143,24 +177,95 @@ class _Truhe extends StatelessWidget {
                           ),
                         ),
                       ),
-                      // Geschlossene Truhe, blendet beim Öffnen aus.
-                      Opacity(
-                        opacity: 1 - offen,
-                        child: BilderbuchBild(
-                          BilderbuchAssets.truhe,
-                          breite: maxBreite,
-                          hoehe: maxHoehe,
-                        ),
-                      ),
-                      // Offene Truhe mit Gold, blendet beim Öffnen ein.
-                      Opacity(
-                        opacity: offen,
-                        child: BilderbuchBild(
-                          BilderbuchAssets.truheOffen,
-                          breite: maxBreite,
-                          hoehe: maxHoehe,
-                        ),
-                      ),
+                      if (offen < BilderbuchMasse.truheWackelnBis)
+                        // Wackeln: nur die geschlossene Truhe, zwei Schwingungen
+                        // um ihre Mitte, am Ende gerade stehend.
+                        Transform.rotate(
+                          angle: math.sin(offen / BilderbuchMasse.truheWackelnBis * 4 * math.pi) *
+                              BilderbuchMasse.truheWackelnGrad *
+                              math.pi /
+                              180,
+                          child: BilderbuchBild(
+                            BilderbuchAssets.truhe,
+                            breite: maxBreite,
+                            hoehe: maxHoehe,
+                          ),
+                        )
+                      else
+                        ...[
+                          // 1. Lichtstrahlen hinter der Truhe: Mitte auf der
+                          // Truhe, 1,7 × Truhenbreite, Deckkraft mit dem Aufklappen.
+                          Positioned(
+                            left: rand + (maxBreite - strahlen) / 2,
+                            top: rand + (maxHoehe - strahlen) / 2,
+                            width: strahlen,
+                            height: strahlen,
+                            child: Opacity(
+                              opacity: BilderbuchMasse.truheStrahlenDeckkraft * q,
+                              child: BilderbuchBild(
+                                BilderbuchAssets.truheStrahlen,
+                                breite: strahlen,
+                                hoehe: strahlen,
+                              ),
+                            ),
+                          ),
+                          // 2. Deckel: klappt um die Scharnierlinie nach oben auf
+                          // und federt nach (easeOutBack).
+                          Positioned(
+                            left: ebeneLinks,
+                            top: ebeneOben,
+                            width: ebeneBreite,
+                            height: ebeneHoehe,
+                            child: Transform.scale(
+                              scaleY: math.max(
+                                BilderbuchMasse.truheDeckelMinScale,
+                                Curves.easeOutBack.transform(q),
+                              ),
+                              alignment: SchatzSlots.truheDeckelDrehpunkt,
+                              child: BilderbuchBild(
+                                BilderbuchAssets.truheDeckelOffen,
+                                breite: ebeneBreite,
+                                hoehe: ebeneHoehe,
+                              ),
+                            ),
+                          ),
+                          // 3. Schatz: blendet ein und kommt aus der Kiste von
+                          // unten hoch.
+                          Positioned(
+                            left: ebeneLinks,
+                            top: ebeneOben,
+                            width: ebeneBreite,
+                            height: ebeneHoehe,
+                            child: Transform.translate(
+                              offset: Offset(
+                                0,
+                                BilderbuchMasse.truheSchatzVersatz *
+                                    maxBreite *
+                                    (1 - Curves.easeOut.transform(q)),
+                              ),
+                              child: Opacity(
+                                opacity: math.min(1, q * 2),
+                                child: BilderbuchBild(
+                                  BilderbuchAssets.truheSchatz,
+                                  breite: ebeneBreite,
+                                  hoehe: ebeneHoehe,
+                                ),
+                              ),
+                            ),
+                          ),
+                          // 4. Kiste vorne (deckt den unteren Teil des Schatzes).
+                          Positioned(
+                            left: ebeneLinks,
+                            top: ebeneOben,
+                            width: ebeneBreite,
+                            height: ebeneHoehe,
+                            child: BilderbuchBild(
+                              BilderbuchAssets.truheKoerper,
+                              breite: ebeneBreite,
+                              hoehe: ebeneHoehe,
+                            ),
+                          ),
+                        ],
                     ],
                   ),
                 ),
@@ -194,8 +299,17 @@ class _WizzyAufDerKarte extends StatelessWidget {
         final lauf = SchatzSlots.lauf(ansicht.laufFortschritt);
         final rw = laufend ? lauf : 1 - ansicht.anschluss;
         final station = ansicht.station;
-        final offen = rw < 0.5 ? _offen(station) : _offen(station + 1);
-        final ort = SchatzSlots.wizzy(rw, offen);
+        // Wizzy steht am Rand der aktuellen Truhe (offen: an ihrer
+        // Bildfläche) und läuft von dort zum Rand der nächsten. Beim
+        // Nachrücken der Karte gleitet der Überhang der soeben geöffneten
+        // Truhe (jetzt eine Station zurück) mit ihm zurück.
+        final offen = _offen(station);
+        final ueberhang =
+            SchatzSlots.truheBildUeberhang(offen) +
+            (laufend
+                ? 0
+                : rw * SchatzSlots.truheBildUeberhang(_offen(station - 1)));
+        final ort = SchatzSlots.wizzy(rw, offen, ueberhang: ueberhang);
         final obenLinks =
             ort.obenLinks * skala + versatz + Offset(0, SchatzSlots.huepf(lauf) * skala);
         return Positioned(
@@ -216,5 +330,6 @@ class _WizzyAufDerKarte extends StatelessWidget {
     );
   }
 
-  double _offen(int index) => index < ansicht.offen.length ? ansicht.offen[index] : 0;
+  double _offen(int index) =>
+      index >= 0 && index < ansicht.offen.length ? ansicht.offen[index] : 0;
 }

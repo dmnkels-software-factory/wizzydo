@@ -155,10 +155,15 @@ void main() {
       expect(mitte.dy, 412.5);
     });
 
-    test('Öffnen: Breite wächst an Ort und Stelle auf 200', () {
+    test('Öffnen (Issue #11 AP1): wächst an Platz 0 mit easeOut auf 255, weiter oben weich auf 200',
+        () {
       expect(SchatzSlots.breite(0, 0), 180);
-      expect(SchatzSlots.breite(0, 0.5), 190);
-      expect(SchatzSlots.breite(0, 1), 200);
+      expect(SchatzSlots.breite(0, 0.4), 180, reason: 'Wackeln ändert die Größe nicht');
+      expect(SchatzSlots.breite(0, 0.7),
+          closeTo(180 + 75 * Curves.easeOut.transform(0.5), 1e-9));
+      expect(SchatzSlots.breite(0, 1), 255);
+      expect(SchatzSlots.breite(-0.5, 1), closeTo(227.5, 1e-9), reason: 'auf dem Weg nach oben halb');
+      expect(SchatzSlots.breite(-1, 1), 200, reason: 'offene Truhe oben 200 breit');
       expect(SchatzSlots.breite(1, 0), 150);
     });
 
@@ -166,6 +171,7 @@ void main() {
         () {
       expect(SchatzSlots.gluehen(0, 0, 1), 1);
       expect(SchatzSlots.gluehen(0, 0, 0), BilderbuchMasse.truheGlowMinDeckkraft);
+      expect(SchatzSlots.gluehen(0, 0.2, 1), 0, reason: 'ab dem Wackeln kein Glühen mehr');
       expect(SchatzSlots.gluehen(0, 1, 1), 0, reason: 'offene Truhe glüht nicht');
       expect(SchatzSlots.gluehen(-1, 1, 1), 0);
       expect(SchatzSlots.gluehen(1, 0, 1), 0, reason: 'nächste Truhe glüht nicht');

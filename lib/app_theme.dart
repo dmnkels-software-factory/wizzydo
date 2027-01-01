@@ -1166,9 +1166,30 @@ class BilderbuchMasse {
   static const double truheGlowSigma = 12;
   static const double truheGlowMinDeckkraft = 0.25;
 
-  /// Öffnen der Truhe (0,45 s), Nachrücken der Karte nach dem Lauf (0,3 s);
-  /// Wizzy läuft zwischen 10 % und 70 % des Stationswechsels.
-  static const Duration truheOeffnenDauer = Duration(milliseconds: 450);
+  /// Öffnen der Truhe (0,8 s; Issue #11 AP1): Bis [truheWackelnBis] wackelt
+  /// nur die geschlossene Truhe, dann klappt der Deckel auf (Deckel-Stapel
+  /// aus `assets/ui/truhe_*.png`), der Schatz kommt von unten und die Truhe
+  /// wächst an Ort und Stelle von 180 auf [truheOffenGross] – die Unterkante
+  /// bleibt stehen. Rückt die Karte weiter, schrumpft sie weich auf
+  /// [truheOffen]. Nachrücken der Karte nach dem Lauf (0,3 s); Wizzy läuft
+  /// zwischen 10 % und 70 % des Stationswechsels.
+  static const Duration truheOeffnenDauer = Duration(milliseconds: 800);
+  static const double truheWackelnBis = 0.4;
+  static const double truheOffenGross = 255;
+
+  /// Wackeln der geschlossenen Truhe (zwei Schwingungen um ihre Mitte, ±5°).
+  static const double truheWackelnGrad = 5;
+
+  /// Aufklappen (Issue #11 AP1): Lichtstrahlen hinter der Truhe, 1,7 ×
+  /// Truhenbreite, mit bis zu 75 % Deckkraft; der Deckel klappt mit
+  /// Nachfedern (`Curves.easeOutBack`); der Schatz kommt von unten – Versatz
+  /// 0,13 × Truhenbreite zu Beginn – und ist ab der Hälfte des Aufklappens
+  /// voll sichtbar.
+  static const double truheStrahlenFaktor = 1.7;
+  static const double truheStrahlenDeckkraft = 0.75;
+  static const double truheSchatzVersatz = 0.13;
+  static const double truheDeckelMinScale = 0.12;
+
   static const Duration karteAnschlussDauer = Duration(milliseconds: 300);
   static const double wizzyLaufVon = 0.1;
   static const double wizzyLaufBis = 0.7;
@@ -2568,8 +2589,19 @@ class BilderbuchAssets {
   static const String bgArena = 'assets/ui/bg_arena.png';
   static const String bgMarkt = 'assets/ui/bg_markt.png';
 
+  /// Geschlossene Truhe der Schatzkarte; `truheOffen` nur noch für die
+  /// Startseite. Die offene Truhe der Karte stapelt seit Issue #11 AP1 vier
+  /// Ebenen (Quellen `docs/design/quellen/truhe/`, 640 × 672 bzw. 720 × 720):
+  /// Lichtstrahlen hinter der Truhe, offener Deckel, Schatz (Münzen und
+  /// Edelsteine), Kiste vorne; `edelstein` (256 × 256) ist der fliegende
+  /// Edelstein des Edelsteinflugs (Issue #11 AP2).
   static const String truhe = 'assets/ui/truhe.png';
   static const String truheOffen = 'assets/ui/truhe_offen.png';
+  static const String truheStrahlen = 'assets/ui/truhe_strahlen.png';
+  static const String truheDeckelOffen = 'assets/ui/truhe_deckel_offen.png';
+  static const String truheSchatz = 'assets/ui/truhe_schatz.png';
+  static const String truheKoerper = 'assets/ui/truhe_koerper.png';
+  static const String edelstein = 'assets/ui/edelstein.png';
   static const String ligaHolz = 'assets/ui/liga_holz.png';
   static const String ligaBronze = 'assets/ui/liga_bronze.png';
   static const String ligaSilber = 'assets/ui/liga_silber.png';

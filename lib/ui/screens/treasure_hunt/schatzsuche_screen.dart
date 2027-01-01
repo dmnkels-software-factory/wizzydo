@@ -69,6 +69,13 @@ import 'schatz_keys.dart';
 /// Spiel-Loop die Rundenlogik, die Animationen der Karte und das Konfetti;
 /// die Karte selbst malt [SchatzKarte] aus den Grafiken in `assets/ui/`.
 ///
+/// Issue #11 AP1: Nach einer richtigen Antwort wackelt die Truhe, klappt
+/// sichtbar auf (Ebenen `truhe_*.png`: Strahlen, Deckel, Schatz, Kiste) und
+/// wächst nach oben; das Konfetti bricht erst mit dem Aufklappen heraus. Bei
+/// abgeschalteten Animationen (`MediaQuery.disableAnimations`) steht sie
+/// sofort offen – der Screen meldet die Einstellung über
+/// [SchatzWelt.animationenAus] an die Welt, alles hängt weiter am Spiel-Loop.
+///
 /// Issue #88 AP2: Die Schatzsuche hängt an der zentralen [PausenSteuerung]
 /// der App ([PausenKoppelung]): Solange der Eltern-Bereich geöffnet, ein
 /// Bottom-Sheet offen oder die App im Hintergrund ist, steht der Spiel-Loop
@@ -190,6 +197,12 @@ class _SchatzsucheScreenState extends State<SchatzsucheScreen>
     super.didChangeDependencies();
     _scopedController = ProgressScope.maybeOf(context);
     _vorlesen = VorleseScope.maybeOf(context);
+    // Issue #11 AP1: Abgeschaltete Animationen (`MediaQuery.disableAnimations`)
+    // erreicht die Welt – die Truhe springt dann sofort in den offenen
+    // Zustand, ohne Wackeln, Aufklappen und Konfetti. Mit Abhängigkeit, damit
+    // ein Wechsel zur Laufzeit ankommt.
+    _animationenAus = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    _welt?.animationenAus = _animationenAus;
     // Mit Abhängigkeit: Der Lautsprecher-Knopf folgt dem Schalterzustand.
     _audio = context.dependOnInheritedWidgetOfExactType<AudioScope>()?.notifier;
     if (_runde == null) {
@@ -225,13 +238,18 @@ class _SchatzsucheScreenState extends State<SchatzsucheScreen>
     }
   }
 
+  /// Ob die Animationen abgeschaltet sind (`MediaQuery.disableAnimations`,
+  /// Issue #11 AP1) – aus dem Kontext gelesen, an jede Welt weitergegeben.
+  bool _animationenAus = false;
+
   /// Die Welt einer Runde: Sie erfährt über den Scope, ob gerade vorgelesen
   /// wird – das Zeitfenster einer Frage beginnt erst nach dem Vorlesen
-  /// (AP2, siehe [SchatzWelt.sprichtVorlesen]).
+  /// (AP2, siehe [SchatzWelt.sprichtVorlesen]) – und ob Animationen
+  /// abgeschaltet sind ([SchatzWelt.animationenAus]).
   SchatzWelt _neueWelt(SchatzRunde runde) => SchatzWelt(
     runde: runde,
     sprichtVorlesen: () => _vorlesen?.spricht ?? false,
-  );
+  )..animationenAus = _animationenAus;
 
   @override
   void dispose() {
