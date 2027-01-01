@@ -1101,8 +1101,8 @@ test/welten/                   Tests der Sticker-Welten (Issue #38 AP1–AP4): `
 test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern); aus Issue #10:
                                issue10_ap1_schatzkarte_staemme_abnahme_test.dart (AP1:
                                Pixelprüfung der Schatzkarte – Stämme reichen in die Kronen,
-                               8 Tests; Bild `build/abnahme-bilder/issue10-schatzkarte-
-                               staemme-800x1280.png`); aus Issue #8:
+                               7 Tests; Bilder `build/abnahme-bilder/issue10-ap1-*.png`);
+                               aus Issue #8:
                                issue8_ap1_aufstieg_abnahme_test.dart (AP1: 15/16 richtige, volles
                                Fenster, Abstieg; Bilder `build/abnahme-bilder/issue8-ap1-*.png`),
                                issue8_ap2_stufenwahl_abnahme_test.dart (AP2, 5 Tests mit echter
@@ -1461,23 +1461,32 @@ Owner es umbenennt (bestehende Links leiten um).
   Deckung, die das Bild selbst an jeder Stelle zeigt. Keine weiteren Stellen
   des Bildes, kein App-Code, keine neuen Pakete; `test/bild_pruefwerte.json`
   unverändert (führt nur Icons, Motive, Münzen, Scheine). Tests: neu
-  `test/abnahme/issue10_ap1_schatzkarte_staemme_abnahme_test.dart` (8 Tests:
-  Bildmaße 1600 × 2560; Stamm 1 von y=454 bis 494 und Stamm 2 von y=880 bis
-  912 auf ganzer Breite Stammfarbe `#A0662E` – die früheren Lücken sind
-  geschlossen; Kronenfarbe `#7FD98C`, wo Stamm und Krone überlappen; die
-  Senkrechte durch die Kronenmitte zeigt bis zum Stammende nur Krone oder
-  Stamm; Breite und Unterkante unverändert; Stichproben weit weg von den
-  Stämmen unverändert; dazu in der laufenden App bei 800 × 1280 dp die
-  ehemaligen Lückenstellen beider Bäume in Stammfarbe, Bildschirmfoto
-  `build/abnahme-bilder/issue10-schatzkarte-staemme-800x1280.png`; vor der
-  Änderung schlugen vier der Tests fehl). Die Goldens der Schatzsuche
+  `test/abnahme/issue10_ap1_schatzkarte_staemme_abnahme_test.dart` (7 Tests,
+  von der Rolle Test geschrieben: 1 × Bildmaße 1600 × 2560 aus PNG-Kopf und
+  dekodiertem Bild; 2 × PNG-Pixelprüfung je Baum – Stamm `#A0662E` von
+  y=446 bis 494 bzw. y=866 bis 912 ohne Lücke, die Krone `#7FD98C` überdeckt
+  die Stamm-Spitze, die früheren Lückenstellen (y=454–470 bzw. 874–890) sind
+  durchgehend Stamm, Randspalten Stamm und Nachbarspalten Sand (Breite
+  unverändert), unter der Unterkante Sand; 1 × Gegenprobe: dieselbe Prüfung
+  erkennt den rekonstruierten alten Stand (Sand in den Stamm-Verlängerungen)
+  als Lücke; 1 × Quellprüfung in `art.py`: beide Pfad-Kommandos wörtlich
+  vorhanden, die alten entfernt, Stämme vor der Kronen-Gruppe; 2 × App-Ablauf
+  Home → „Schatzsuche“ bei 600 × 960 und 800 × 1280 dp: Farbe auf dem
+  Bildschirm an den früheren Lückenstellen beider Bäume ist Stamm, Krone
+  über dem Stamm grün, neben dem Stamm Sand, keine Lücke auf der
+  Stamm-Senkrechten; Bilder `build/abnahme-bilder/issue10-ap1-schatzkarte-
+  baeume-600x960.png` und `-800x1280.png` sowie die zweifach vergrößerten
+  Ausschnitte `issue10-ap1-baum1-ausschnitt-800x1280.png` und
+  `issue10-ap1-baum2-ausschnitt-800x1280.png`). Die Goldens der Schatzsuche
   `test/abnahme/goldens/ap5_schatzsuche_600x960.png` und `_800x1280.png`
   sind neu erzeugt (`flutter test --dart-define=GOLDENS=1 --update-goldens
-  test/abnahme/ap5_schatzsuche_abnahme_test.dart`) und gesichtet: Sie weichen
-  von den bisherigen nur an den Bäumen ab (1603 bzw. 2796 Pixel); kein
-  anderes Golden zeigt die Karte (alle übrigen Screens und das Rundenende
-  nutzen `bg_wiese`). `flutter analyze` ohne Befunde; `flutter test` komplett
-  am finalen Dateistand: 1925 bestanden, 2 übersprungen, 0 fehlgeschlagen.
+  test/abnahme/ap5_schatzsuche_abnahme_test.dart`) und gesichtet: Sie
+  weichen von den bisherigen nur an den beiden Bäumen ab (im byteweisen
+  Vergleich 1603 bzw. 2796 Pixel, mit Farbtoleranz 1582 bzw. 2781 – Zählung
+  der Rolle Test; außerhalb der Baumregionen 0); kein anderes Golden zeigt
+  die Karte (alle übrigen Screens und das Rundenende nutzen `bg_wiese`).
+  `flutter analyze` ohne Befunde; `flutter test` komplett am finalen
+  Dateistand: 1924 bestanden, 2 übersprungen, 0 fehlgeschlagen.
 - **AP1 – Drachen-Bedenkzeit im Rechen-Duell verlängern** (31.12.2026, Issue #9
   „Rechen-Duell: in höheren Stufen zu wenig Zeit“; Code, Unit-/Widget-Tests
   und README sind vollständig – der Zusatz „Teil 1“ im Titel von PR #28 stammt
