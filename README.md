@@ -1098,7 +1098,11 @@ test/welten/                   Tests der Sticker-Welten (Issue #38 AP1–AP4): `
                                Umschalten im Eltern-Bereich inkl. SQLite-Neustart ohne erneute
                                Auswahl, Fortschrittserhalt 7/15 hin & zurück + Weiterzählen + 15/15-
                                Feierwechsel, Design-Regeln in 4 Formaten, Offline & Sentry-Datenschutz)
-test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern); aus Issue #8:
+test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern); aus Issue #10:
+                               issue10_ap1_schatzkarte_staemme_abnahme_test.dart (AP1:
+                               Pixelprüfung der Schatzkarte – Stämme reichen in die Kronen,
+                               8 Tests; Bild `build/abnahme-bilder/issue10-schatzkarte-
+                               staemme-800x1280.png`); aus Issue #8:
                                issue8_ap1_aufstieg_abnahme_test.dart (AP1: 15/16 richtige, volles
                                Fenster, Abstieg; Bilder `build/abnahme-bilder/issue8-ap1-*.png`),
                                issue8_ap2_stufenwahl_abnahme_test.dart (AP2, 5 Tests mit echter
@@ -1438,6 +1442,42 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP1 – Schatzkarte: Stämme reichen in die Kronen** (01.01.2027, Issue #10
+  „Schatzkarte: Baumkronen schweben neben den Stämmen“): In
+  `docs/design/quellen/art.py`, Funktion `bg_karte`, beginnen beide Stämme
+  oben bei y=446 (Höhe 48) bzw. y=866 (Höhe 46) – `M200 446 h22 v48 h-22z`
+  und `M610 866 h20 v46 h-20z` statt `M200 470 h22 v24` und `M610 890 h20
+  v22` – und werden vor den Kronen gezeichnet; Unterkanten (y=494 bzw. 912)
+  und Breiten (22 bzw. 20) sind unverändert, die Kronen überdecken die
+  Stamm-Oberenden. `assets/ui/bg_karte.png` ist weiterhin 1600 × 2560 px und
+  außerhalb der beiden Stamm-Verlängerungen pixelidentisch mit dem bisherigen
+  Bild (PNG-Pixel x 400–443, y 892–939 und x 1220–1259, y 1732–1779; Nachweis
+  per Pixelvergleich mit dem Stand aus git: 2796 geänderte Pixel, alle in
+  diesen Rechtecken). Zur Erzeugung: Ein Neu-Rendern des SVG über Chrome
+  159 diente als Referenz und ändert gegenüber dem abgelegten Bild außerhalb
+  der Rechtecke ±1 in den Verläufen (Dithering) und bis etwa 20 an
+  Anti-Aliasing-Kanten – deshalb wurden nur die beiden Rechtecke in das
+  vorhandene Bild übernommen, die Kronenkante über dem neuen Stamm mit der
+  Deckung, die das Bild selbst an jeder Stelle zeigt. Keine weiteren Stellen
+  des Bildes, kein App-Code, keine neuen Pakete; `test/bild_pruefwerte.json`
+  unverändert (führt nur Icons, Motive, Münzen, Scheine). Tests: neu
+  `test/abnahme/issue10_ap1_schatzkarte_staemme_abnahme_test.dart` (8 Tests:
+  Bildmaße 1600 × 2560; Stamm 1 von y=454 bis 494 und Stamm 2 von y=880 bis
+  912 auf ganzer Breite Stammfarbe `#A0662E` – die früheren Lücken sind
+  geschlossen; Kronenfarbe `#7FD98C`, wo Stamm und Krone überlappen; die
+  Senkrechte durch die Kronenmitte zeigt bis zum Stammende nur Krone oder
+  Stamm; Breite und Unterkante unverändert; Stichproben weit weg von den
+  Stämmen unverändert; dazu in der laufenden App bei 800 × 1280 dp die
+  ehemaligen Lückenstellen beider Bäume in Stammfarbe, Bildschirmfoto
+  `build/abnahme-bilder/issue10-schatzkarte-staemme-800x1280.png`; vor der
+  Änderung schlugen vier der Tests fehl). Die Goldens der Schatzsuche
+  `test/abnahme/goldens/ap5_schatzsuche_600x960.png` und `_800x1280.png`
+  sind neu erzeugt (`flutter test --dart-define=GOLDENS=1 --update-goldens
+  test/abnahme/ap5_schatzsuche_abnahme_test.dart`) und gesichtet: Sie weichen
+  von den bisherigen nur an den Bäumen ab (1603 bzw. 2796 Pixel); kein
+  anderes Golden zeigt die Karte (alle übrigen Screens und das Rundenende
+  nutzen `bg_wiese`). `flutter analyze` ohne Befunde; `flutter test` komplett
+  am finalen Dateistand: 1925 bestanden, 2 übersprungen, 0 fehlgeschlagen.
 - **AP1 – Drachen-Bedenkzeit im Rechen-Duell verlängern** (31.12.2026, Issue #9
   „Rechen-Duell: in höheren Stufen zu wenig Zeit“; Code, Unit-/Widget-Tests
   und README sind vollständig – der Zusatz „Teil 1“ im Titel von PR #28 stammt
