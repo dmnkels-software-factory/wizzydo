@@ -1,0 +1,15 @@
+[
+  {
+    "id": "AP1",
+    "name": "Schatzkarte: Stämme reichen in die Kronen",
+    "ziel": "Auf der Schatzkarte sind beide Baumstämme sichtbar mit ihren Kronen verbunden, ohne Lücke.",
+    "kriterien": [
+      "AK1 – „Jeder Stamm reicht sichtbar in seine Krone“: Auf der Schatzkarte der laufenden App stehen beide Bäume mit Stamm und Krone verbunden; zwischen Krone und Stamm ist keine Lücke mehr. [test]",
+      "AK2 – Die Stämme beginnen oben bei y=446 (Höhe 48) bzw. y=866 (Höhe 46), unten und in der Breite unverändert; wo Stamm und Krone überlappen, ist die Krone zu sehen. [test]",
+      "AK3 – Ein Abnahmetest in test/abnahme/ prüft AK1 und AK2 direkt an assets/ui/bg_karte.png (Pixelprüfung, gleiche Bildmaße wie bisher) und schlägt mit dem Bildstand vor der Änderung fehl. [test]",
+      "AK4 – flutter analyze läuft ohne Befunde. [schritt:flutter analyze]",
+      "AK5 – flutter test läuft grün — mit den neu erzeugten Goldens der Schatzsuche und, falls ein Test es verlangt, aktualisiertem test/bild_pruefwerte.json. [schritt:flutter test]"
+    ],
+    "braucht": []
+  }
+]
