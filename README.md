@@ -1574,21 +1574,40 @@ Owner es umbenennt (bestehende Links leiten um).
   Holz; AP1-4 beim Nachrücken und am oberen Platz offen und voll, zweite
   Truhe ebenso; AP1-5a `disableAnimations` vom ersten Frame an offen; AP1-7a
   bei 800 × 1280, 600 × 960 und 411 × 891 dp kein Overflow, offene Truhe
-  überdeckt weder Kopfleiste noch Wizzy; Bildschirmfotos
-  `build/abnahme-bilder/issue11-ap1-<moment>[-<größe>].png`.
-  `flutter analyze` ohne Befunde; `flutter test` komplett am Dateistand
-  dieses Pull Requests: 1950 bestanden, 2 übersprungen, 7 fehlgeschlagen,
-  alle in `test/abnahme`. Sechs in `ap5_schatzsuche_abnahme_test.dart`: Die
-  Datei erwartet je Truhe das bisherige Einblendbild `truhe_offen.png` in
-  der Karte („Je Truhe eine offene Truhe (blendet beim Öffnen ein)“) und
-  widerspricht damit der Anforderung „`truhe_offen.png` bleibt für die
-  Startseite“; ebenso sind die Pixel-Goldens
-  `test/abnahme/goldens/ap5_schatzsuche_*.png` (nur mit `GOLDENS=1` im
-  Spiel) noch die des alten Look – die offene Truhe sieht jetzt anders
-  aus. Der siebte ist AP1-1 in `truhe_oeffnen_abnahme_test.dart`: Bei
-  560 ms erwartet der Test Strahlen-Deckkraft > 0,4, die Anforderung
-  („Deckkraft 0,75 · q“) ergibt bei q = 0,5 genau 0,375 – der Schwellwert
-  des Tests ist zu hoch; die sechs anderen Fälle der Datei sind grün.
+  überdeckt weder Kopfleiste noch Wizzy; acht Bildschirmfotos
+  `build/abnahme-bilder/issue11-ap1-<moment>[-<größe>].png` (moment =
+  wackeln, aufklappen, offen, falsche-antwort, oben-nachgerueckt,
+  ohne-animation, offen-600x960, offen-411x891).
+  `flutter analyze` ohne Befunde; `flutter test` komplett am finalen
+  Dateistand dieses Pull Requests: 1957 bestanden, 2 übersprungen, 0
+  fehlgeschlagen. Die beiden Abnahmetests der Rolle Test stehen auf dem
+  Ebenen-Stapel (beide bleiben im Baum – `ap5_schatzsuche_abnahme_test.dart`
+  ist die einzige Golden-Suite der Schatzsuche, AP10-24a):
+  `test/abnahme/ap5_schatzsuche_abnahme_test.dart` findet die Truhen über
+  `SchatzKeys.truhe*` statt über Index-Zählung: `truhe.png` je Truhe
+  2 · Truhenzahl − offen (Glühen-Silhouette immer, geschlossene Grafik nur
+  bei geschlossener Truhe), `truhe_offen.png` auf der Karte `findsNothing`
+  (nur noch Startseite); je offener Truhe vier Ebenen (Strahlen, Deckel,
+  Schatz, Kiste) mit Deckel-Skala 1 und Schatz-Deckkraft 1, Lage der
+  Bildfläche (160/140 · 200 breit, 168/140 · 200 hoch, 10/140 · 200 links
+  und 34/140 · 200 über dem Rahmen); Münzen per Farbpunkt in der
+  Bildfläche (Bildpunkte (340, 357) und (220, 357) der Quelle
+  `truhe_schatz.png`, 640 × 672); das Öffnen mit
+  `BilderbuchMasse.truheOeffnenDauer` (800 ms) statt fester 600 ms; dazu
+  Deckel, Schatz und Kiste der offenen Truhe unter der Kopfleiste und frei
+  von Wizzy. Die Pixel-Goldens `test/abnahme/goldens/ap5_schatzsuche_600x960.png`
+  (1200 × 1920) und `ap5_schatzsuche_800x1280.png` (1600 × 2560) sind mit
+  `flutter test --dart-define=GOLDENS=1 --update-goldens
+  test/abnahme/ap5_schatzsuche_abnahme_test.dart` neu erzeugt und
+  gesichtet (Entwurfs-Stand nach vier Truhen: vier brennende Flammen,
+  offene Truhe oben); der Vergleich mit `GOLDENS=1` ist grün. In
+  `truhe_oeffnen_abnahme_test.dart` prüft AP1-1 die Strahlen-Deckkraft bei
+  560 ms als genau `truheStrahlenDeckkraft · SchatzSlots.oeffnenQ(offen)`
+  (0,75 · q aus dem tatsächlichen `offen`; vorher Schwellwert > 0,4, bei
+  q = 0,5 aber 0,375), die Kalibrier-`debugPrint`-Zeile ist entfernt; AP1-4
+  prüft das weiche Schrumpfen beim Nachrücken Schritt für Schritt (fünf
+  Proben alle 50 ms: erste zwischen 200 und 255, nie breiter, mindestens
+  zwei Zwischenwerte, letzte 200).
 
 - **AP1 – Schatzkarte: Stämme reichen in die Kronen** (01.01.2027, Issue #10
   „Schatzkarte: Baumkronen schweben neben den Stämmen“): In
