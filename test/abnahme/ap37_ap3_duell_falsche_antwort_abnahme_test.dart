@@ -39,7 +39,9 @@ import 'spiel_ablauf_helfer.dart';
 /// Zeit ist fake: Funkis Timer und die kurzen Darstellungen nach einem Stern
 /// (1,4 s) laufen über den Ticker des Screens und werden allein über
 /// `tester.pump(<Dauer>)` angetrieben. In Klasse 1 (Holz-Liga) tippt Funki
-/// nach 8 s; das Kind tippt in den Abläufen immer vorher.
+/// nach 12 s (`DuellRunde.drachenVerzoegerung`, Issue #9 AP1); das Kind tippt
+/// in den Abläufen immer vorher, der Time-out-Ablauf wartet in Halbsekunden-
+/// Schritten, bis Funki von selbst tippt.
 ///
 /// Die Schriften Fredoka und Nunito werden geladen, damit Text und Ziffern
 /// auf den Bildschirmfotos lesbar sind.
