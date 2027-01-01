@@ -1119,7 +1119,12 @@ test/welten/                   Tests der Sticker-Welten (Issue #38 AP1–AP4): `
                                Umschalten im Eltern-Bereich inkl. SQLite-Neustart ohne erneute
                                Auswahl, Fortschrittserhalt 7/15 hin & zurück + Weiterzählen + 15/15-
                                Feierwechsel, Design-Regeln in 4 Formaten, Offline & Sentry-Datenschutz)
-test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern); aus Issue #10:
+test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern); aus Issue #11:
+                               truhe_oeffnen_abnahme_test.dart (AP1: Truhe wackelt und
+                               klappt auf – 7 Tests mit echter App, u. a. falsche Antwort
+                               bleibt zu, offen beim Nachrücken, disableAnimations, kein
+                               Overflow bei 800×1280/600×960/411×891; Bilder
+                               `build/abnahme-bilder/issue11-ap1-*.png`); aus Issue #10:
                                issue10_ap1_schatzkarte_staemme_abnahme_test.dart (AP1:
                                Pixelprüfung der Schatzkarte – Stämme reichen in die Kronen,
                                7 Tests; Bilder `build/abnahme-bilder/issue10-ap1-*.png`);
@@ -1559,15 +1564,31 @@ Owner es umbenennt (bestehende Links leiten um).
   `test/ui/schatzsuche_bilderbuch_test.dart`
   (Breitenverlauf und Glühen ab dem Wackeln auf das neue Verhalten umgestellt)
   und `test/ui/theme_bilderbuch_test.dart` (fünf neue Assets in der
-  Datei-Prüfung). `flutter analyze` ohne Befunde; `flutter test` komplett am
-  finalen Stand: 1944 bestanden, 2 übersprungen, 6 fehlgeschlagen – alle
-  sechs in `test/abnahme/ap5_schatzsuche_abnahme_test.dart`: Die Datei
-  erwartet je Truhe das bisherige Einblendbild `truhe_offen.png` in der
-  Karte („Je Truhe eine offene Truhe (blendet beim Öffnen ein)“) und
+  Datei-Prüfung). Abnahmetest der Rolle Test (Issue #11, AP1):
+  `test/abnahme/truhe_oeffnen_abnahme_test.dart` – sieben Tests über die
+  echte App (Seed 42): AP1-1 Wackeln nur mit `truhe.png` (−3,5°/+5°/−3,5°
+  um die Mitte), ab 320 ms vier Ebenen, Deckel um die Scharnierlinie, nach
+  800 ms offen, 255 breit mit stehender Unterkante, Münzen, lila und mint
+  Edelstein, Stern und Deckel-Innenraum per Farbpunkt am Bild; AP1-3a
+  falsche Antwort: nach 2 s keine Ebene, geschlossen mit Glühen und braunem
+  Holz; AP1-4 beim Nachrücken und am oberen Platz offen und voll, zweite
+  Truhe ebenso; AP1-5a `disableAnimations` vom ersten Frame an offen; AP1-7a
+  bei 800 × 1280, 600 × 960 und 411 × 891 dp kein Overflow, offene Truhe
+  überdeckt weder Kopfleiste noch Wizzy; Bildschirmfotos
+  `build/abnahme-bilder/issue11-ap1-<moment>[-<größe>].png`.
+  `flutter analyze` ohne Befunde; `flutter test` komplett am Dateistand
+  dieses Pull Requests: 1950 bestanden, 2 übersprungen, 7 fehlgeschlagen,
+  alle in `test/abnahme`. Sechs in `ap5_schatzsuche_abnahme_test.dart`: Die
+  Datei erwartet je Truhe das bisherige Einblendbild `truhe_offen.png` in
+  der Karte („Je Truhe eine offene Truhe (blendet beim Öffnen ein)“) und
   widerspricht damit der Anforderung „`truhe_offen.png` bleibt für die
-  Startseite“. Ebenso sind die Pixel-Goldens
+  Startseite“; ebenso sind die Pixel-Goldens
   `test/abnahme/goldens/ap5_schatzsuche_*.png` (nur mit `GOLDENS=1` im
-  Spiel) noch die des alten Look – die offene Truhe sieht jetzt anders aus.
+  Spiel) noch die des alten Look – die offene Truhe sieht jetzt anders
+  aus. Der siebte ist AP1-1 in `truhe_oeffnen_abnahme_test.dart`: Bei
+  560 ms erwartet der Test Strahlen-Deckkraft > 0,4, die Anforderung
+  („Deckkraft 0,75 · q“) ergibt bei q = 0,5 genau 0,375 – der Schwellwert
+  des Tests ist zu hoch; die sechs anderen Fälle der Datei sind grün.
 
 - **AP1 – Schatzkarte: Stämme reichen in die Kronen** (01.01.2027, Issue #10
   „Schatzkarte: Baumkronen schweben neben den Stämmen“): In
