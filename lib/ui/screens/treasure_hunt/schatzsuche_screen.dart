@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flame/game.dart';
+import 'package:flame/game.dart' show GameWidget;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app_theme.dart';
@@ -28,6 +28,7 @@ import 'fackel_pille.dart';
 import 'schatz_frage_block.dart';
 import 'schatz_karte.dart';
 import 'schatz_keys.dart';
+import 'schatz_slots.dart';
 
 /// Spielbildschirm „Zahlen-Schatzsuche“ (N10) im Bilderbuch-Stil (AP5,
 /// Entwurf 05_schatzsuche).
@@ -75,6 +76,18 @@ import 'schatz_keys.dart';
 /// abgeschalteten Animationen (`MediaQuery.disableAnimations`) steht sie
 /// sofort offen – der Screen meldet die Einstellung über
 /// [SchatzWelt.animationenAus] an die Welt, alles hängt weiter am Spiel-Loop.
+///
+/// Issue #11 AP2: Ist die Truhe offen, fliegt ein Edelstein (`edelstein.png`,
+/// Key `SchatzKeys.edelstein`) aus ihr zur Flamme der neuen Truhe in der
+/// Fackel-Pille und entzündet sie dort – 700 ms nach dem Öffnen, also 1,5 s
+/// nach der Antwort; die Flamme brennt erst, wenn er ankommt
+/// ([FackelPille.brennend]), und wird einmal kurz größer. Der Flug ist wie
+/// alles andere ein reiner Zeitwert der Welt ([SchatzKarteAnsicht.edelstein],
+/// kein eigener Timer oder AnimationController) und steht damit in der Pause
+/// (Eltern-Bereich, Hintergrund) still. Start und Ziel werden einmal beim
+/// Flugstart gemessen (Ziel: Mitte der neuen Flamme per GlobalKey und
+/// `RenderBox.localToGlobal`, in den Stack umgerechnet). Bei abgeschalteten
+/// Animationen fliegt nichts: Die Flamme brennt sofort.
 ///
 /// Issue #88 AP2: Die Schatzsuche hängt an der zentralen [PausenSteuerung]
 /// der App ([PausenKoppelung]): Solange der Eltern-Bereich geöffnet, ein
@@ -183,6 +196,28 @@ class _SchatzsucheScreenState extends State<SchatzsucheScreen>
   /// Zähler der Runden dieses Screens: „Nochmal“ hebt ihn an, der Spielbereich
   /// (Karte, Welt, Frage-Block) entsteht darunter mit neuem Schlüssel.
   int _durchlauf = 0;
+
+  /// GlobalKeys der Flammen der Fackel-Pille (Issue #11 AP2, Index = Truhe):
+  /// Der Screen misst damit die Mitte der neuen Flamme als Ziel des
+  /// Edelsteins. Stabil im State, damit sie zwischen den Builds nicht die
+  /// Identität wechseln; wächst mit der Truhenzahl der Runde.
+  final List<GlobalKey> _fackelKeys = <GlobalKey>[];
+
+  /// Key des Inhalts-Stacks (`_inhalt`): sein Ursprung rechnet die
+  /// Bildschirm-Koordinaten der Flamme in den Stack um.
+  final GlobalKey _inhaltKey = GlobalKey();
+
+  /// Gemessener Flug (Issue #11 AP2): Zielflamme, Größe des Stacks beim
+  /// Messen, Start und Zielpunkt (beide im Entwurf 800 × 1280) – einmal beim
+  /// Flugstart gemessen; `null`, solange nichts gemessen ist.
+  ({int ziel, Size groesse, Offset start, Offset zielMitte})? _flug;
+
+  List<GlobalKey> _fackelKeysFuer(int anzahl) {
+    while (_fackelKeys.length < anzahl) {
+      _fackelKeys.add(GlobalKey());
+    }
+    return _fackelKeys;
+  }
 
   ProgressController get _controller =>
       _scopedController ?? (_ownController ??= ProgressController());
@@ -377,6 +412,9 @@ class _SchatzsucheScreenState extends State<SchatzsucheScreen>
     // pausiert (Issue #88 AP2), startet ihr Loop erst mit dem Fortsetzen.
     welt.paused = _pausiert;
     _banner.beenden();
+    // Der Edelsteinflug der alten Runde ist nichts mehr wert (neue Flammen,
+    // neue Maße): beim nächsten Flug wird neu gemessen.
+    _flug = null;
     setState(() {
       _eigeneRunde = true;
       _runde = runde;
@@ -458,16 +496,35 @@ class _SchatzsucheScreenState extends State<SchatzsucheScreen>
     double kopfImEntwurf,
   ) {
     final audio = _audio;
+    final fackelKeys = _fackelKeysFuer(runde.truhenZahl);
     return Stack(
+      key: _inhaltKey,
       children: [
         Column(
           children: [
             Kopfleiste(
               zurueckKey: SchatzKeys.zurueck,
               onZurueck: _zurueck,
-              mitte: FackelPille(
-                anzahl: runde.truhenZahl,
-                offen: runde.geoeffneteTruhen,
+              // Die Pille folgt dem Sicht-Zustand der Welt: Brennend ist eine
+              // Flamme erst, wenn der Edelstein angekommen ist (Issue #11 AP2)
+              // – während des Flugs eine weniger als geöffnet; die neu
+              // entzündete pulsiert einmal (pulsIndex).
+              mitte: AnimatedBuilder(
+                animation: welt.ansicht,
+                builder: (context, _) {
+                  final ansicht = welt.ansicht;
+                  final offen = runde.geoeffneteTruhen;
+                  return FackelPille(
+                    anzahl: runde.truhenZahl,
+                    offen: offen,
+                    brennend: ansicht.edelstein < 1
+                        ? math.max(0, offen - 1)
+                        : offen,
+                    fackelKeys: fackelKeys,
+                    pulsIndex: ansicht.puls < 1 && offen > 0 ? offen - 1 : null,
+                    puls: ansicht.puls,
+                  );
+                },
               ),
               onTon: audio?.toggle,
               onTonLang: audio == null
@@ -505,6 +562,22 @@ class _SchatzsucheScreenState extends State<SchatzsucheScreen>
             ),
           ],
         ),
+        // Der fliegende Edelstein (Issue #11 AP2): oberste Ebene über Karte
+        // und Kopfleiste, ohne Eingaben, nur bei laufendem Flug im Baum –
+        // ein reines Abbild von `ansicht.edelstein`, das mit der Welt steht
+        // (Pause) und weiterläuft. Ohne Breite/Höhe: lockere constraints,
+        // die Bildfläche behält ihre Größe.
+        Positioned(
+          left: 0,
+          top: 0,
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: welt.ansicht,
+              builder: (context, _) =>
+                  _edelsteinFlug(context, runde, welt.ansicht),
+            ),
+          ),
+        ),
         if (runde.phase == SchatzRundenPhase.abgeschlossen)
           // Gemeinsames Rundenende (AP9, Entwurf 09_rundenende): füllt den
           // ganzen Screen – auch über der Kopfleiste, die es mit eigener
@@ -530,5 +603,97 @@ class _SchatzsucheScreenState extends State<SchatzsucheScreen>
           ),
       ],
     );
+  }
+
+  /// Der fliegende Edelstein (Issue #11 AP2) auf seiner Bahn von der offenen
+  /// Truhe zur Flamme der neuen Truhe – nur im Baum, solange der Flug läuft
+  /// (`ansicht.fliegtZu`: Truhe offen, Edelstein noch nicht angekommen) und
+  /// die Runde nicht schon zu Ende ist. Die Bahn rechnet
+  /// [SchatzSlots.edelstein] in Entwurfs-Koordinaten aus dem einmal gemessenen
+  /// Start und Ziel ([_messerFlug]); das Bild ist auf
+  /// [BilderbuchMasse.edelsteinStart] dekodiert und wird über den Rahmen
+  /// skaliert, `Transform` verschiebt und skaliert nur – kein Layout pro
+  /// Frame. Der Key [SchatzKeys.edelstein] sitzt unter dem `Transform`, damit
+  /// `tester.getRect` den skalierten und verschobenen Anzeige-Rahmen liefert.
+  Widget _edelsteinFlug(
+    BuildContext context,
+    SchatzRunde runde,
+    SchatzKarteAnsicht ansicht,
+  ) {
+    final t = ansicht.edelstein;
+    final zielIndex = runde.geoeffneteTruhen - 1;
+    if (!ansicht.fliegtZu(zielIndex) ||
+        runde.phase == SchatzRundenPhase.abgeschlossen) {
+      return const SizedBox.shrink();
+    }
+    final flug = _messerFlug(context, zielIndex);
+    if (flug == null) return const SizedBox.shrink();
+    final skala = BilderbuchSkala.of(context);
+    final ort = SchatzSlots.edelstein(flug.start, flug.zielMitte, t);
+    final mitte = ort.mitte * skala;
+    final breite = ort.breite * skala;
+    final basis = BilderbuchMasse.edelsteinStart * skala;
+    return Transform(
+      // Die Bildfläche (basis × basis, oben links im Stack) wird um die
+      // Breite des Edelsteins skaliert und so verschoben, dass seine Mitte
+      // auf der Bahn liegt.
+      transform: Matrix4.translationValues(
+            mitte.dx - breite / 2,
+            mitte.dy - breite / 2,
+            0,
+          )..scaleByDouble(breite / basis, breite / basis, breite / basis, 1),
+      child: KeyedSubtree(
+        key: SchatzKeys.edelstein,
+        child: SizedBox(
+          width: basis,
+          height: basis,
+          child: BilderbuchBild(
+            BilderbuchAssets.edelstein,
+            breite: basis,
+            hoehe: basis,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Start und Ziel des Flugs zur Flamme [zielIndex] (Issue #11 AP2): einmal
+  /// gemessen, solange Zielflamme und Größe des Stacks gleich sind. Der
+  /// Start ist die Mitte der offenen Truhe (Entwurf, aus dem Karten-Slot
+  /// gerechnet – die Entwurfs-Koordinaten sind absolut zum Screen); das Ziel
+  /// die Mitte der Flamme, per GlobalKey und `RenderBox.localToGlobal` in den
+  /// Stack umgerechnet und durch den Maßstab geteilt. `null`, wenn die Flamme
+  /// oder der Stack noch nicht gemessen werden können (noch kein Frame
+  /// gelegt) – dann versucht der nächste Frame es erneut.
+  ({Offset start, Offset zielMitte})? _messerFlug(
+    BuildContext context,
+    int zielIndex,
+  ) {
+    final stack = _inhaltKey.currentContext?.findRenderObject() as RenderBox?;
+    final fackel = zielIndex < _fackelKeys.length
+        ? _fackelKeys[zielIndex].currentContext?.findRenderObject()
+              as RenderBox?
+        : null;
+    if (stack == null ||
+        fackel == null ||
+        !stack.attached ||
+        !fackel.attached ||
+        !stack.hasSize ||
+        !fackel.hasSize) {
+      return null;
+    }
+    final groesse = stack.size;
+    final flug = _flug;
+    if (flug != null && flug.ziel == zielIndex && flug.groesse == groesse) {
+      return (start: flug.start, zielMitte: flug.zielMitte);
+    }
+    final skala = BilderbuchSkala.of(context);
+    final ursprung = stack.localToGlobal(Offset.zero);
+    final zielMitte =
+        (fackel.localToGlobal(fackel.size.center(Offset.zero)) - ursprung) /
+        skala;
+    final start = SchatzSlots.edelsteinStart();
+    _flug = (ziel: zielIndex, groesse: groesse, start: start, zielMitte: zielMitte);
+    return (start: start, zielMitte: zielMitte);
   }
 }

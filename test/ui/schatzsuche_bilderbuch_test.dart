@@ -186,11 +186,12 @@ void main() {
       expect(w.hoehe, closeTo(120 * 584 / 512, 0.01));
     });
 
-    test('Lauf und Hüpfen: drei Hüpfer, an Anfang und Ende 0', () {
+    test('Lauf und Hüpfen: zwischen 40 % und 90 % des Wechsels (Issue #11 AP2, '
+        'nach der Ankunft des Edelsteins), drei Hüpfer, an Anfang und Ende 0', () {
       expect(SchatzSlots.lauf(0), 0);
-      expect(SchatzSlots.lauf(0.1), 0);
-      expect(SchatzSlots.lauf(0.4), closeTo(0.5, 0.001));
-      expect(SchatzSlots.lauf(0.7), 1);
+      expect(SchatzSlots.lauf(0.4), 0, reason: 'Wizzy wartet auf den Edelstein');
+      expect(SchatzSlots.lauf(0.65), closeTo(0.5, 0.001));
+      expect(SchatzSlots.lauf(0.9), 1);
       expect(SchatzSlots.lauf(1), 1);
       expect(SchatzSlots.huepf(0), 0);
       expect(SchatzSlots.huepf(1), 0);
