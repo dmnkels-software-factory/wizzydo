@@ -55,7 +55,8 @@ void main() {
   ];
 
   /// Feiner Frame-Schritt für lange Wartezeiten: 250 ms. Würde das Duell
-  /// heimlich weiterlaufen, antwortete Funki nach 8 s – binnen jeder Wartezeit.
+  /// heimlich weiterlaufen, antwortete Funki nach 12 s (Klasse 1, Holz-Liga,
+  /// `DuellRunde.drachenVerzoegerung`, Issue #9 AP1) – binnen jeder Wartezeit.
   const warteSchritt = Duration(milliseconds: 250);
 
   /// Setzt den App-Lifecycle nach dem Test zuverlässig zurück auf `resumed`,
@@ -768,7 +769,7 @@ void main() {
 
       // 4,5 s nach Rückkehr in feinen 100-ms-Schritten: Funki schweigt
       // weiterhin – die pausierte Zeit zählt nicht (ohne Stillstand hätte
-      // er längst geantwortet; ein Neustart der Uhr ließe ihn 8 s warten).
+      // er längst geantwortet; ein Neustart der Uhr ließe ihn 12 s warten).
       await lasseZeitVergehen(tester, const Duration(milliseconds: 4500));
       erwarteDuellUnveraendert(
         tester,

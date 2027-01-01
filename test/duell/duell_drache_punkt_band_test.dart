@@ -60,8 +60,14 @@ void main() {
     ('800x1280', grossGeraet),
   ];
 
-  /// Klasse 1, Holz-Liga: Funki tippt nach `max(3, 9 − 1 − 0) = 8 s`.
-  const funkiSekunden = 8;
+  /// Funkis Bedenkzeit im Duell dieser Tests (Klasse 1, Holz-Liga) in ganzen
+  /// Sekunden – über die Formel abgelesen statt fest eingeschrieben, seit
+  /// Issue 9 AP1 (`max(8 s, [12, 12, 14, 18][Stufe − 1] − Liga)`): 12 s,
+  /// vorher 8 s. Puffer der Warteschleife: 4 s.
+  final funkiSekunden = DuellRunde.drachenVerzoegerung(
+    klasse: 1,
+    ligaIndex: 0,
+  ).round();
 
   /// Pumpt einen frischen Duell-Screen für ein Duell mit festem [seed] und
   /// erzwungenem Drachen-Treffer (wie im Golden `duell_rundenverlust`).
