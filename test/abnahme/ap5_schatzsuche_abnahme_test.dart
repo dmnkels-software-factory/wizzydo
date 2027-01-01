@@ -41,8 +41,9 @@ import 'abnahme_helfer.dart';
 /// „Schatzsuche“ antippen, den Zauberspruch lesen und ausrechnen, einen
 /// falschen Kristall antippen (freundlicher Hinweis, Kristall wackelt, Truhe
 /// bleibt zu), den richtigen antippen (Truhe wackelt, klappt auf und zeigt
-/// Münzen und Edelsteine – Issue #11 –, Flamme brennt,
-/// Lob-Band), nach dem Lauf zur nächsten Truhe weiterspielen – nach vier
+/// Münzen und Edelsteine – Issue #11 –, der Edelstein fliegt zur Flamme und
+/// entzündet sie 1,5 s nach der Antwort – Issue #11 AP2 –, Lob-Band), nach
+/// dem Lauf zur nächsten Truhe weiterspielen – nach vier
 /// Truhen steht der Entwurfs-Stand (offene Truhe oben, aktuelle Truhe mit
 /// Wizzy, nächste Truhe, vier Flammen an) –, die Runde zu Ende spielen und
 /// über „Fertig“ zum Home zurück. Alles auf beiden Zielgeräten (Fire HD 10
@@ -1726,9 +1727,10 @@ void main() {
   for (final (name, groesse) in geraete) {
     testWidgets(
       'AP5-1b: Zauberspruch lesen → falscher Kristall: Hinweis, Kristall '
-      'wackelt, Truhe bleibt zu → richtiger Kristall: Truhe öffnet, Flamme '
-      'brennt, Lob-Band → nach dem Lauf die nächste Aufgabe → nach vier Truhen '
-      'der Entwurfs-Stand → Runde zu Ende → „Fertig“ → Home ($name dp)',
+      'wackelt, Truhe bleibt zu → richtiger Kristall: Truhe öffnet, Edelstein '
+      'fliegt zur Flamme, Flamme brennt, Lob-Band → nach dem Lauf die nächste '
+      'Aufgabe → nach vier Truhen der Entwurfs-Stand → Runde zu Ende → '
+      '„Fertig“ → Home ($name dp)',
       (tester) async {
         await starteApp(tester, groesse);
         await oeffneSchatzsuche(tester);
@@ -1880,7 +1882,9 @@ void main() {
         );
 
         // Richtig tippen: Lob-Band statt Spruch-Band, keine Kristalle, die
-        // Truhe wackelt und klappt auf (Issue #11), die erste Flamme brennt.
+        // Truhe wackelt und klappt auf (Issue #11), der Edelstein fliegt zur
+        // Flamme und die erste Flamme brennt nach seiner Ankunft (Issue #11
+        // AP2: 1,5 s nach der Antwort).
         await tippeKristall(
           tester,
           richtig,
@@ -1939,13 +1943,39 @@ void main() {
           closeTo(1, 1e-9),
           reason: 'Der Deckel ist voll aufgeklappt',
         );
+        // Issue #11 AP2: Mit dem Öffnen ist der Edelstein zur ersten Flamme
+        // unterwegs (950 ms nach der Antwort) – sie brennt erst, wenn er
+        // 1,5 s nach der Antwort ankommt; bis dahin bleibt sie grau.
+        expect(
+          inScreen(find.byKey(SchatzKeys.edelstein)),
+          findsOneWidget,
+          reason:
+              'Der Edelstein ist nach dem Öffnen von der Truhe zur Flamme '
+              'unterwegs',
+        );
+        expect(
+          find.descendant(
+            of: fackelPille(),
+            matching: find.byType(ColorFiltered),
+          ),
+          findsNWidgets(truhenDerRunde),
+          reason:
+              'Die erste Flamme brennt erst, wenn der Edelstein ankommt '
+              '(noch grau)',
+        );
+        await tester.pump(BilderbuchMasse.edelsteinFlugDauer);
+        expect(
+          inScreen(find.byKey(SchatzKeys.edelstein)),
+          findsNothing,
+          reason: 'Der Edelstein ist angekommen (nicht mehr im Bild)',
+        );
         expect(
           find.descendant(
             of: fackelPille(),
             matching: find.byType(ColorFiltered),
           ),
           findsNWidgets(truhenDerRunde - 1),
-          reason: 'Die erste Flamme brennt',
+          reason: 'Die erste Flamme brennt nach der Ankunft des Edelsteins',
         );
         final flammen = find.descendant(
           of: fackelPille(),
