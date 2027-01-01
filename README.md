@@ -1527,7 +1527,7 @@ Owner es umbenennt (bestehende Links leiten um).
   Wackeln, kein Aufklappen, kein Konfetti). Keine neuen Pakete, nichts
   gezeichnet, kein `CustomPainter`; Texte, Klänge, Rundenlogik, Sterne, XP
   und `wechselDauer` (5 s) unverändert. Tests: neu
-  `test/ui/truhe_oeffnen_bilderbuch_test.dart` (24 Tests: `SchatzSlots` –
+  `test/ui/truhe_oeffnen_bilderbuch_test.dart` (25 Tests: `SchatzSlots` –
   Öffnungs-Anteil, Maße, Breitenverlauf, feste Unterkante, Weiterrücken,
   oberer Platz unter der Kopfleiste, Glühen, Wizzy, Ebenen-Verhältnisse;
   Truhe im Karten-Widget – geschlossen, Wackeln ±5° bei offen 0,05/0,15,
@@ -1536,7 +1536,9 @@ Owner es umbenennt (bestehende Links leiten um).
   Welt – 800 ms linear, Konfetti erst ab 0,4 und genau einmal,
   `aktualisieren` meldet `offen` allein, abgeschaltete Animationen sofort
   offen; Screen – `MediaQuery.disableAnimations` sofort offen, ohne Drehung,
-  mit Animationen erst Wackeln; echte App bei 800 × 1280, 600 × 960 und
+  mit Animationen erst Wackeln, falsche Antwort: Truhe nach 2 s zu (kein
+  Deckel, kein Schatz, keine Drehung, kein Konfetti, Glühen bleibt, Hinweis
+  statt Lob); echte App bei 800 × 1280, 600 × 960 und
   411 × 891 dp: Wackeln bei 200 ms, Aufklappen bei 560 ms, offen bei
   1000 ms, kein Überlauf, Deckel/Schatz/Kiste unter der Kopfleiste und nicht
   über Wizzy, Wizzy im Bild; nach dem Lauf (5 s) und Nachrücken steht die
@@ -1548,7 +1550,7 @@ Owner es umbenennt (bestehende Links leiten um).
   (Breitenverlauf und Glühen ab dem Wackeln auf das neue Verhalten umgestellt)
   und `test/ui/theme_bilderbuch_test.dart` (fünf neue Assets in der
   Datei-Prüfung). `flutter analyze` ohne Befunde; `flutter test` komplett am
-  finalen Stand: 1942 bestanden, 2 übersprungen, 6 fehlgeschlagen – alle
+  finalen Stand: 1943 bestanden, 2 übersprungen, 6 fehlgeschlagen – alle
   sechs in `test/abnahme/ap5_schatzsuche_abnahme_test.dart`: Die Datei
   erwartet je Truhe das bisherige Einblendbild `truhe_offen.png` in der
   Karte („Je Truhe eine offene Truhe (blendet beim Öffnen ein)“) und

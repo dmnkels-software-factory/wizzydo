@@ -10,6 +10,7 @@ import 'package:lernolino/games/schatzsuche/welt.dart';
 import 'package:lernolino/main.dart';
 import 'package:lernolino/screens/puzzle/confetti.dart';
 import 'package:lernolino/ui/screens/treasure_hunt/schatz_karte.dart';
+import 'package:lernolino/ui/screens/treasure_hunt/schatz_keys.dart';
 import 'package:lernolino/ui/screens/treasure_hunt/schatz_slots.dart';
 import 'package:lernolino/ui/screens/treasure_hunt/schatzsuche_screen.dart';
 import 'package:lernolino/ui/widgets/kopfleiste.dart';
@@ -549,6 +550,9 @@ void main() {
     Finder inScreen(Finder matching) =>
         find.descendant(of: find.byType(SchatzsucheScreen), matching: matching);
 
+    ConfettiBurst konfettiVon(SchatzWelt welt) =>
+        welt.children.whereType<ConfettiBurst>().single;
+
     testWidgets('MediaQuery.disableAnimations: nach richtiger Antwort sofort alle Ebenen offen, keine Drehung',
         (tester) async {
       final runde = SchatzRunde(klasse: 1, rng: math.Random(42));
@@ -587,6 +591,47 @@ void main() {
       expect(drehungen(find.byType(SchatzKarte)), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 1000));
       expect(inScreen(bild(BilderbuchAssets.truheDeckelOffen)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('falsche Antwort: Truhe bleibt zu – nach 2 s kein Deckel, kein Schatz, keine Drehung, kein Konfetti, Glühen bleibt',
+        (tester) async {
+      final runde = SchatzRunde(klasse: 1, rng: math.Random(42));
+      await tester.pumpWidget(MaterialApp(home: SchatzsucheScreen(runde: runde)));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 100));
+      final welt = tester
+          .widget<GameWidget>(
+            inScreen(find.byWidgetPredicate((w) => w is GameWidget)),
+          )
+          .game! as SchatzWelt;
+      expect(welt.ansicht.offen.length, runde.truhenZahl, reason: 'Welt geladen');
+      final falsch = runde.aufgabe!.optionen.firstWhere((o) => o != runde.aufgabe!.antwort);
+      await tester.tap(inScreen(find.text('$falsch')).hitTestable());
+      // Zwei Sekunden – länger als Wackeln (320 ms) und Aufklappen (800 ms)
+      // zusammen: nichts davon beginnt.
+      await tester.pump(const Duration(milliseconds: 2000));
+      expect(runde.versuche, 1, reason: 'die falsche Antwort wurde gezählt');
+      expect(welt.ansicht.offen[0], 0, reason: 'Truhe bleibt zu');
+      for (final asset in const <String>[
+        BilderbuchAssets.truheDeckelOffen,
+        BilderbuchAssets.truheSchatz,
+        BilderbuchAssets.truheKoerper,
+        BilderbuchAssets.truheStrahlen,
+        BilderbuchAssets.truheOffen,
+      ]) {
+        expect(inScreen(bild(asset)), findsNothing, reason: '$asset nach einer falschen Antwort nicht im Baum');
+      }
+      expect(drehungen(find.byType(SchatzKarte)), findsNothing, reason: 'kein Wackeln der Truhe');
+      expect(konfettiVon(welt).activeParticleCount, 0, reason: 'kein Konfetti');
+      // Die aktuelle Truhe glüht weiter (zeitlich etwas abgeklungen) und zeigt
+      // die geschlossene Grafik; der Hinweis steht in der Badge-Zeile.
+      final geschlossen = inScreen(bild(BilderbuchAssets.truhe)).first;
+      expect(farbFilter(tester, geschlossen), isTrue, reason: 'erstes truhe.png ist die Glühen-Silhouette');
+      expect(deckkraftVon(tester, geschlossen), greaterThanOrEqualTo(BilderbuchMasse.truheGlowMinDeckkraft));
+      expect(deckkraftVon(tester, inScreen(bild(BilderbuchAssets.truhe)).at(1)), 1, reason: 'geschlossene Grafik sichtbar');
+      expect(find.text(SchatzTexte.hinweis), findsOneWidget);
+      expect(find.text(SchatzTexte.lob), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
