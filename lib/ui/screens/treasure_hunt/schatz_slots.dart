@@ -42,8 +42,17 @@ class SchatzSlots {
   /// 0 … 1: von der aktuellen zur nächsten (schmaler, blasser);
   /// darüber / darunter: je Platz weiter (ausblendend hinter Kopfleiste bzw.
   /// Spruch-Band).
-  static TruhePlatz platz(double r) {
-    final oben = BilderbuchMasse.truhePlatzOben;
+  ///
+  /// [kopfUnten] (Entwurfs-Koordinate der Unterkante der Kopfleiste, Screen-
+  /// absolut; Standard: keine Vorgabe): Die offene Truhe am oberen Platz
+  /// rückt – und mit ihr die Plätze darüber – so weit nach unten, dass ihr
+  /// Deckel (Bildfläche [truheEbeneOben] über dem Rahmen) die Kopfleiste
+  /// nicht berührt ([BilderbuchMasse.truheKopfAbstand] frei). Auf dem Entwurf
+  /// (800 × 1280, Kopfleiste 100 hoch) ändert das nichts; auf kleinen
+  /// Bildschirmen ist die Kopfleiste relativ höher (Touch-Ziel 72 dp), dort
+  /// ragte der Deckel sonst hinter sie.
+  static TruhePlatz platz(double r, {double kopfUnten = double.negativeInfinity}) {
+    final oben = _platzOben(kopfUnten);
     final aktuell = BilderbuchMasse.truhePlatzAktuell;
     final naechste = BilderbuchMasse.truhePlatzNaechste;
     if (r <= -1) {
@@ -77,6 +86,20 @@ class SchatzSlots {
     );
   }
 
+  /// Mitte der offenen Truhe am oberen Platz: Entwurfsposition
+  /// ([BilderbuchMasse.truhePlatzOben]), bei Vorgabe [kopfUnten] mindestens
+  /// so weit unten, dass ihr Deckel die Kopfleiste nicht berührt (siehe
+  /// [platz]).
+  static Offset _platzOben(double kopfUnten) {
+    final oben = BilderbuchMasse.truhePlatzOben;
+    if (!kopfUnten.isFinite) return oben;
+    final b = BilderbuchMasse.truheOffen;
+    final rahmenOben = oben.dy - b * truheVerhaeltnis / 2;
+    final deckelOben = rahmenOben + b * truheEbeneOben;
+    final nachUnten = math.max(0.0, kopfUnten + BilderbuchMasse.truheKopfAbstand - deckelOben);
+    return Offset(oben.dx, oben.dy + nachUnten);
+  }
+
   /// Anteil des Aufklappens (0 … 1) im Öffnungs-Fortschritt [offen]: Bis
   /// [BilderbuchMasse.truheWackelnBis] wackelt die Truhe nur (0), danach
   /// klappt sie bis 1 linear auf.
@@ -91,9 +114,9 @@ class SchatzSlots {
   /// [BilderbuchMasse.truheOffenGross] – die Unterkante bleibt stehen, sie
   /// wächst nach oben. Rückt die Karte weiter (r von 0 nach −1), schrumpft
   /// sie weich auf die Breite der offenen Truhe (200); weiter oben bleibt sie
-  /// offen und voll.
-  static TruhePlatz truhe(double r, double offen) {
-    final p = platz(r);
+  /// offen und voll. [kopfUnten] siehe [platz].
+  static TruhePlatz truhe(double r, double offen, {double kopfUnten = double.negativeInfinity}) {
+    final p = platz(r, kopfUnten: kopfUnten);
     final zuwachs =
         (BilderbuchMasse.truheOffenGross - BilderbuchMasse.truheAktuell) *
         Curves.easeOut.transform(oeffnenQ(offen));
@@ -108,7 +131,7 @@ class SchatzSlots {
       final gross = _mitteMitUnterkante(platz(0), BilderbuchMasse.truheAktuell + zuwachs);
       final t = r + 1;
       return (
-        mitte: _lerpOffset(BilderbuchMasse.truhePlatzOben, gross, t),
+        mitte: _lerpOffset(platz(-1, kopfUnten: kopfUnten).mitte, gross, t),
         breite: _lerp(BilderbuchMasse.truheOffen, BilderbuchMasse.truheAktuell + zuwachs, t),
         deckkraft: 1,
       );

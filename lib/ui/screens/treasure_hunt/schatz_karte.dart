@@ -51,7 +51,12 @@ class SchatzKarte extends StatelessWidget {
         builder: (context, _) => Stack(
           children: [
             for (var i = 0; i < ansicht.offen.length; i++)
-              _Truhe(index: i, ansicht: ansicht, versatz: versatz),
+              _Truhe(
+                index: i,
+                ansicht: ansicht,
+                versatz: versatz,
+                kopfUnten: -ursprung.dy,
+              ),
             _WizzyAufDerKarte(ansicht: ansicht, versatz: versatz),
           ],
         ),
@@ -87,16 +92,23 @@ double _gluehenRand(double sigma) => 3 * sigma;
 /// an Platz 0 nach oben, bis [BilderbuchMasse.truheOffenGross]. Die offene
 /// Truhe bleibt offen und voll, wenn die Karte weiterrückt. Das Glühen gibt
 /// es nur bei geschlossener Truhe.
+///
+/// [kopfUnten]: Unterkante der Kopfleiste in Entwurfs-Koordinaten des Screens
+/// (aus [SchatzKarte.ursprung]) – die offene Truhe am oberen Platz rückt auf
+/// kleinen Bildschirmen so weit nach unten, dass ihr Deckel frei bleibt
+/// (`SchatzSlots.platz`).
 class _Truhe extends StatelessWidget {
   const _Truhe({
     required this.index,
     required this.ansicht,
     required this.versatz,
+    required this.kopfUnten,
   });
 
   final int index;
   final SchatzKarteAnsicht ansicht;
   final Offset versatz;
+  final double kopfUnten;
 
   /// Relative Position: 0 = aktuelle Truhe, −1 = vorherige (offen), +1 = nächste.
   double get _r => index - ansicht.station + (1 - ansicht.anschluss);
@@ -126,7 +138,7 @@ class _Truhe extends StatelessWidget {
         final r = _r;
         final offen = _offen;
         final gluehen = SchatzSlots.gluehen(r, offen, ansicht.fackelAnteil);
-        final platz = SchatzSlots.truhe(r, offen);
+        final platz = SchatzSlots.truhe(r, offen, kopfUnten: kopfUnten);
         final breite = platz.breite * skala;
         final mitte = platz.mitte * skala + versatz;
         final q = SchatzSlots.oeffnenQ(offen);

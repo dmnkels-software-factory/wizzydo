@@ -1190,6 +1190,13 @@ class BilderbuchMasse {
   static const double truheSchatzVersatz = 0.13;
   static const double truheDeckelMinScale = 0.12;
 
+  /// Abstand (im 800-Rahmen) zwischen der Unterkante der Kopfleiste und dem
+  /// Deckel der offenen Truhe am oberen Platz: Auf dem Entwurf steht sie
+  /// frei; auf kleinen Bildschirmen ist die Kopfleiste (Touch-Ziel 72 dp)
+  /// relativ höher, dort rückt die offene Truhe nach unten, bis der Deckel
+  /// diesen Abstand hat (`SchatzSlots.platz`).
+  static const double truheKopfAbstand = 8;
+
   static const Duration karteAnschlussDauer = Duration(milliseconds: 300);
   static const double wizzyLaufVon = 0.1;
   static const double wizzyLaufBis = 0.7;

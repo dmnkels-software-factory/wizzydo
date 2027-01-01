@@ -60,8 +60,15 @@ class SchatzKarteAnsicht extends ChangeNotifier {
 
   SchatzRundenPhase get phase => _phase;
 
+  /// Zuletzt gemeldeter Stand von [offen] (Vergleich in [aktualisieren]).
+  List<double> _offenStand = const <double>[];
+
   /// Übernimmt den Zustand und benachrichtigt nur, wenn sich etwas geändert
-  /// hat (ruht, wenn nichts animiert wird).
+  /// hat (ruht, wenn nichts animiert wird) – auch der Öffnungs-Fortschritt
+  /// [offen] der Truhen zählt als Änderung (Issue #11 AP1: die Welt ändert die
+  /// Liste an Ort und Stelle; das Karten-Widget zeichnet deshalb jeden
+  /// Schritt des Wackelns und Aufklappens neu, auch wenn die übrigen Werte
+  /// stillstehen).
   void aktualisieren({
     required int station,
     required double anschluss,
@@ -69,13 +76,16 @@ class SchatzKarteAnsicht extends ChangeNotifier {
     required double fackelAnteil,
     required SchatzRundenPhase phase,
   }) {
-    if (station == _station &&
+    final offenGeaendert = !listEquals(offen, _offenStand);
+    if (!offenGeaendert &&
+        station == _station &&
         anschluss == _anschluss &&
         laufFortschritt == _laufFortschritt &&
         fackelAnteil == _fackelAnteil &&
         phase == _phase) {
       return;
     }
+    if (offenGeaendert) _offenStand = List.of(offen);
     _station = station;
     _anschluss = anschluss;
     _laufFortschritt = laufFortschritt;

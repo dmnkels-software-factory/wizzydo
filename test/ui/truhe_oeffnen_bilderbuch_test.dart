@@ -175,6 +175,42 @@ void main() {
       expect(SchatzSlots.truhe(-1.5, 1).deckkraft, 0);
     });
 
+    test('Oberer Platz unter der Kopfleiste: auf dem Entwurf unverändert, auf kleinen Bildschirmen Deckel frei', () {
+      // Deckel-Oberkante der offenen Truhe am oberen Platz (200 breit): Rahmen
+      // 205,7 minus 34/140 · 200 = 157,1 über dem Screen-Ursprung.
+      final deckelOben = 300 - 200 * SchatzSlots.truheVerhaeltnis / 2 + 200 * SchatzSlots.truheEbeneOben;
+      expect(deckelOben, closeTo(157.1, 0.1));
+      // Ohne Vorgabe und auf dem Entwurf (Kopfleiste bis 100): Entwurfsposition.
+      expect(SchatzSlots.platz(-1).mitte, const Offset(400, 300));
+      expect(SchatzSlots.platz(-1, kopfUnten: 100).mitte, const Offset(400, 300));
+      expect(SchatzSlots.truhe(-1, 1, kopfUnten: 100).mitte, const Offset(400, 300));
+      // 411 × 891 (Maßstab 0,514): Kopfleiste 86,4 dp = 168 Entwurfs-Einheiten –
+      // die Truhe rückt so weit, dass der Deckel 8 Einheiten unter der Leiste steht.
+      const kopfUnten = 86.4 / (411 / 800);
+      final unten = SchatzSlots.platz(-1, kopfUnten: kopfUnten).mitte;
+      expect(unten.dx, 400, reason: 'waagerecht unverändert');
+      expect(
+        unten.dy - 200 * SchatzSlots.truheVerhaeltnis / 2 + 200 * SchatzSlots.truheEbeneOben,
+        closeTo(kopfUnten + BilderbuchMasse.truheKopfAbstand, 1e-9),
+        reason: 'Deckel-Oberkante = Unterkante der Kopfleiste + Abstand',
+      );
+      expect(unten.dy, greaterThan(300), reason: 'nur nach unten');
+      expect(unten.dy, lessThan(330), reason: 'um weniger als 30 Einheiten');
+      // Die Plätze darüber und das Weiterrücken gehen vom verschobenen Platz aus.
+      expect(SchatzSlots.truhe(-1, 1, kopfUnten: kopfUnten).mitte, unten);
+      expect(
+        SchatzSlots.platz(-2, kopfUnten: kopfUnten).mitte.dy,
+        closeTo(unten.dy - 225, 1e-9),
+      );
+      final halb = SchatzSlots.truhe(-0.5, 1, kopfUnten: kopfUnten);
+      expect(halb.mitte.dx, closeTo(355, 1e-9));
+      expect(halb.mitte.dy, closeTo((SchatzSlots.truhe(0, 1).mitte.dy + unten.dy) / 2, 1e-9));
+      expect(halb.breite, closeTo(227.5, 1e-9));
+      // Geschlossene Truhen und die Plätze unten/unten sind nicht betroffen.
+      expect(SchatzSlots.truhe(0, 0, kopfUnten: kopfUnten).mitte, const Offset(310, 525));
+      expect(SchatzSlots.platz(1, kopfUnten: kopfUnten).mitte, const Offset(365, 720));
+    });
+
     test('Glühen nur der vollständig geschlossenen Truhe – ab dem Wackeln keins mehr', () {
       expect(SchatzSlots.gluehen(0, 0, 1), 1);
       expect(SchatzSlots.gluehen(0, 0.01, 1), 0, reason: 'Wackeln: Glühen aus');
@@ -411,6 +447,34 @@ void main() {
     ConfettiBurst konfettiVon(SchatzWelt welt) =>
         welt.children.whereType<ConfettiBurst>().single;
 
+    test('aktualisieren meldet auch den Öffnungs-Fortschritt allein – die Karte zeichnet jeden Schritt neu', () {
+      final a = SchatzKarteAnsicht()..offen.addAll(<double>[0, 0, 0]);
+      var aufrufe = 0;
+      a.addListener(() => aufrufe++);
+      void melden() => a.aktualisieren(
+        station: 0,
+        anschluss: 1,
+        laufFortschritt: 0.5,
+        fackelAnteil: 1,
+        phase: SchatzRundenPhase.wechsel,
+      );
+      melden();
+      expect(aufrufe, 1, reason: 'erster Zustand');
+      melden();
+      expect(aufrufe, 1, reason: 'ohne Änderung keine Meldung');
+      a.offen[0] = 0.3;
+      melden();
+      expect(aufrufe, 2, reason: 'Wackeln allein löst eine Meldung aus');
+      a.offen[0] = 0.6;
+      melden();
+      expect(aufrufe, 3, reason: 'Aufklappen allein löst eine Meldung aus');
+      melden();
+      expect(aufrufe, 3, reason: 'gleicher Wert: keine Meldung');
+      a.offen.add(0);
+      melden();
+      expect(aufrufe, 4, reason: 'Truhen kommen dazu (onLoad): Meldung');
+    });
+
     testWidgets('offen läuft in 800 ms linear von 0 nach 1; Konfetti erst beim Aufklappen (0,4), nicht beim Tippen',
         (tester) async {
       final welt = await pumpeWelt(tester);
@@ -578,8 +642,16 @@ void main() {
         expect(welt.ansicht.offen[0], closeTo(0.25, 0.01), reason: 'Wackeln');
         await foto('wackeln-$name');
 
-        await tester.pump(const Duration(milliseconds: 800));
+        // Mitten im Aufklappen (560 ms, q = 0,4): Deckel halb oben, Schatz
+        // kommt aus der Kiste, Strahlen blenden ein.
+        await tester.pump(const Duration(milliseconds: 360));
+        expect(welt.ansicht.offen[0], closeTo(0.7, 0.01), reason: 'Aufklappen');
+        await ladeBilder(tester);
+        await foto('klappauf-$name');
+
+        await tester.pump(const Duration(milliseconds: 440));
         expect(welt.ansicht.offen[0], 1, reason: 'nach 1000 ms vollständig offen');
+        await tester.pump(const Duration(milliseconds: 100));
         await ladeBilder(tester);
         await foto('offen-$name');
 
@@ -599,6 +671,58 @@ void main() {
           expect(rect.right, lessThanOrEqualTo(groesse.width + 0.5));
         }
         expect(wizzy.right, lessThanOrEqualTo(groesse.width + 0.5), reason: 'Wizzy ganz im Bild');
+
+        // Weiterrücken (5 s Lauf, 0,3 s Nachrücken): Die Truhe steht oben am
+        // Platz der offenen Truhe (200 breit, Mitte (400, 300)) – offen und
+        // voll; Wizzy steht an der neuen, geschlossenen Truhe. Kein Überlauf,
+        // die Ebenen überdecken Wizzy nicht und reichen nicht unter die
+        // Kopfleiste.
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 1400));
+        }
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(runde.station, 1, reason: 'nach dem Lauf die nächste Aufgabe');
+        expect(welt.ansicht.offen[0], 1, reason: 'die Truhe bleibt offen');
+        expect(welt.ansicht.offen[1], 0, reason: 'die nächste Truhe ist zu');
+        await ladeBilder(tester);
+        await foto('nachgerueckt-$name');
+        expect(tester.takeException(), isNull, reason: 'kein Überlauf beim Weiterrücken bei $name');
+        final skala = BilderbuchSkala.fuer(groesse);
+        final koerperOben = tester.getRect(inScreen(bild(BilderbuchAssets.truheKoerper)));
+        expect(
+          koerperOben.width,
+          closeTo(BilderbuchMasse.truheOffen * 160 / 140 * skala, 0.5),
+          reason: 'Breite am oberen Platz',
+        );
+        expect(koerperOben.center.dx, closeTo(BilderbuchMasse.truhePlatzOben.dx * skala, 0.5));
+        // Rahmen (Silhouette von truhe.png) der Truhe oben: Entwurfsposition,
+        // auf kleinen Bildschirmen (Kopfleiste relativ höher) so weit unter
+        // der Leiste, dass der Deckel frei bleibt – so rechnet es der Screen
+        // (Kopfleiste = Außenabstand + Touch-Ziel) und so zeigt er sie.
+        final rahmenOben = tester.getRect(inScreen(bild(BilderbuchAssets.truhe)).first);
+        final kopfImEntwurf =
+            BilderbuchMasse.kopfPadding +
+            BilderbuchSkala.touchMit(skala, BilderbuchMasse.rund) / skala;
+        final erwartet = SchatzSlots.truhe(-1, 1, kopfUnten: kopfImEntwurf).mitte * skala;
+        expect(rahmenOben.center, offsetMoreOrLessEquals(erwartet, epsilon: 0.5));
+        expect(kopf.bottom, closeTo(kopfImEntwurf * skala, 0.5), reason: 'Kopfleiste so hoch wie gerechnet');
+        expect(deckkraftVon(tester, inScreen(bild(BilderbuchAssets.truheSchatz))), 1, reason: 'Schatz vollständig sichtbar');
+        expect(
+          transformUeber(tester, inScreen(bild(BilderbuchAssets.truheDeckelOffen))).transform.entry(1, 1),
+          closeTo(1, 1e-9),
+          reason: 'Deckel voll aufgeklappt',
+        );
+        final wizzyNeu = tester.getRect(inScreen(bild(BilderbuchAssets.wizzy)));
+        for (final asset in const <String>[
+          BilderbuchAssets.truheDeckelOffen,
+          BilderbuchAssets.truheSchatz,
+          BilderbuchAssets.truheKoerper,
+        ]) {
+          final rect = tester.getRect(inScreen(bild(asset)));
+          expect(rect.overlaps(wizzyNeu), isFalse, reason: '$asset überdeckt Wizzy nach dem Weiterrücken nicht bei $name ($rect vs $wizzyNeu)');
+          expect(rect.top, greaterThanOrEqualTo(kopf.bottom - 0.5), reason: '$asset unter der Kopfleiste nach dem Weiterrücken bei $name ($rect vs $kopf)');
+        }
       });
     }
   });

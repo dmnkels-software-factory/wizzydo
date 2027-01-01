@@ -780,7 +780,9 @@ lib/ui/screens/treasure_hunt/ Schatzsuche 05_schatzsuche (AP5a): schatzsuche_scr
                                `truhe_deckel_offen`, `truhe_schatz`, `truhe_koerper` – und wächst
                                nach oben auf 255), schatz_slots.dart (Plätze der Truhen/Wizzys nach
                                Entwurf, Lauf/Hüpfen; seit Issue #11 AP1 `truhe(r, offen)` für
-                               Wachsen mit fester Unterkante und Wizzy am Rand der Bildfläche),
+                               Wachsen mit fester Unterkante und Wizzy am Rand der Bildfläche sowie
+                               `platz(r, kopfUnten:)`: offene Truhe am oberen Platz auf kleinen
+                               Bildschirmen so weit unter der Kopfleiste, dass der Deckel frei bleibt),
                                schatz_frage_block.dart (Badge-Zeile,
                                Spruch-Band mit ZauberSpruchText, Lob-Band, Kristalle),
                                antwort_kristall.dart (Kristall mit Zahl, Wobble; seit dem
@@ -971,11 +973,13 @@ test/ui/                       Tests des Bilderbuch-Stils (AP1a/AP2b/AP3a/AP4): 
                                mit einem Fehler; schreibt die Bildschirmfotos
                                `build/abnahme-bilder/issue2-ap2-*.png`; seit Issue #11 AP1
                                truhe_oeffnen_bilderbuch_test: Öffnen der Truhe – SchatzSlots
-                               (Breitenverlauf 180 → 255 → 200, feste Unterkante), Phasen im
+                               (Breitenverlauf 180 → 255 → 200, feste Unterkante, oberer Platz
+                               unter der Kopfleiste), Phasen im
                                Karten-Widget (Wackeln ±5°, vier Ebenen, offen, Weiterrücken),
                                Zeitverlauf in der Welt (800 ms, Konfetti bei 0,4),
                                `disableAnimations`, echte App in 800×1280/600×960/411×891 ohne
-                               Überlauf und ohne Überdeckung von Kopfleiste/Wizzy; schreibt
+                               Überlauf und ohne Überdeckung von Kopfleiste/Wizzy, auch nach dem
+                               Lauf; schreibt
                                `build/abnahme-bilder/issue11-ap1-*.png`), Antwort-Kristalle der
                                Schatzsuche (antwort_kristall_test: sechsstellige Zahlen in
                                beiden Zielgrößen einzeilig, gleich groß und innerhalb des
@@ -1499,39 +1503,59 @@ Owner es umbenennt (bestehende Links leiten um).
   offenen an ihrer Bildfläche (`SchatzSlots.truheBildUeberhang`, 10/140 · 255),
   beim Lauf (0 → 1) gleiten Mitte und Breite auf einer Strecke vom Rand der
   offenen Truhe zum Rand der nächsten, ohne den linken Rand über die offene
-  Truhe zu bewegen (vorher Sprung bei der Mitte des Laufs). `SchatzWelt`
+  Truhe zu bewegen (vorher Sprung bei der Mitte des Laufs). Oberer Platz
+  unter der Kopfleiste: Die Bildfläche des Deckels ragt 34/140 · 200 über
+  den Rahmen der offenen Truhe, auf dem Entwurf (Kopfleiste 100 hoch) steht
+  sie frei; auf kleinen Bildschirmen ist die Kopfleiste relativ höher
+  (Touch-Ziel 72 dp – bei 411 × 891 rund 168 Entwurfs-Einheiten), dort
+  ragte der Deckel hinter die Leiste und wurde abgeschnitten. Deshalb
+  bekommt `SchatzSlots.platz(r, kopfUnten:)` die Unterkante der Kopfleiste
+  in Entwurfs-Koordinaten (übergibt `SchatzKarte` aus `ursprung` an jede
+  Truhe) und schiebt die offene Truhe am oberen Platz – und mit ihr die
+  Plätze darüber und das Weiterrücken – nur so weit nach unten, dass der
+  Deckel `BilderbuchMasse.truheKopfAbstand` (8) unter der Leiste steht
+  (411 × 891: rund 19 Einheiten, 800 × 1280 und 600 × 960: unverändert,
+  Entwurfsposition (400, 300)). `SchatzWelt`
   (`lib/games/schatzsuche/welt.dart`): Das Konfetti bricht nicht mehr beim
   Tippen aus, sondern einmalig, wenn `offen` die Schwelle 0,4 überschreitet
-  (320 ms nach der Antwort, im Spiel-Loop, pause-sicher); neu
+  (320 ms nach der Antwort, im Spiel-Loop, pause-sicher);
+  `SchatzKarteAnsicht.aktualisieren` vergleicht zusätzlich `offen`, damit
+  das Karten-Widget jeden Schritt des Wackelns und Aufklappens neu zeichnet,
+  auch wenn die übrigen Werte stillstehen; neu
   `SchatzWelt.animationenAus` – meldet der Screen aus
   `MediaQuery.disableAnimations`, dann springt die Truhe sofort auf 1 (kein
   Wackeln, kein Aufklappen, kein Konfetti). Keine neuen Pakete, nichts
   gezeichnet, kein `CustomPainter`; Texte, Klänge, Rundenlogik, Sterne, XP
   und `wechselDauer` (5 s) unverändert. Tests: neu
-  `test/ui/truhe_oeffnen_bilderbuch_test.dart` (22 Tests: `SchatzSlots` –
+  `test/ui/truhe_oeffnen_bilderbuch_test.dart` (24 Tests: `SchatzSlots` –
   Öffnungs-Anteil, Maße, Breitenverlauf, feste Unterkante, Weiterrücken,
-  Glühen, Wizzy, Ebenen-Verhältnisse; Truhe im Karten-Widget – geschlossen,
-  Wackeln ±5° bei offen 0,05/0,15, Aufklappen bei 0,7 mit Ebenen-Reihenfolge,
-  Deckel-Skalierung, Schatz-Versatz, Lage der Kiste, offen bei 1, Weiterrücken
-  bei r = −1; Welt im GameWidget – 800 ms linear, Konfetti erst ab 0,4 und
-  genau einmal, abgeschaltete Animationen sofort offen; Screen –
-  `MediaQuery.disableAnimations` sofort offen, ohne Drehung, mit Animationen
-  erst Wackeln; echte App bei 800 × 1280, 600 × 960 und 411 × 891 dp: Wackeln
-  bei 200 ms, offen bei 1000 ms, kein Überlauf, Deckel/Schatz/Kiste unter der
-  Kopfleiste und nicht über Wizzy, Wizzy im Bild; Bildschirmfotos
-  `build/abnahme-bilder/issue11-ap1-truhe-wackeln-<größe>.png` und
-  `issue11-ap1-truhe-offen-<größe>.png`); `test/ui/schatzsuche_bilderbuch_test.dart`
+  oberer Platz unter der Kopfleiste, Glühen, Wizzy, Ebenen-Verhältnisse;
+  Truhe im Karten-Widget – geschlossen, Wackeln ±5° bei offen 0,05/0,15,
+  Aufklappen bei 0,7 mit Ebenen-Reihenfolge, Deckel-Skalierung,
+  Schatz-Versatz, Lage der Kiste, offen bei 1, Weiterrücken bei r = −1;
+  Welt – 800 ms linear, Konfetti erst ab 0,4 und genau einmal,
+  `aktualisieren` meldet `offen` allein, abgeschaltete Animationen sofort
+  offen; Screen – `MediaQuery.disableAnimations` sofort offen, ohne Drehung,
+  mit Animationen erst Wackeln; echte App bei 800 × 1280, 600 × 960 und
+  411 × 891 dp: Wackeln bei 200 ms, Aufklappen bei 560 ms, offen bei
+  1000 ms, kein Überlauf, Deckel/Schatz/Kiste unter der Kopfleiste und nicht
+  über Wizzy, Wizzy im Bild; nach dem Lauf (5 s) und Nachrücken steht die
+  Truhe oben offen und voll (200 breit, Rahmen an der gerechneten Stelle
+  unter der Kopfleiste), Wizzy an der neuen Truhe, kein Überlauf;
+  Bildschirmfotos `build/abnahme-bilder/issue11-ap1-truhe-<moment>-<größe>.png`
+  mit moment = wackeln, klappauf, offen, nachgerueckt);
+  `test/ui/schatzsuche_bilderbuch_test.dart`
   (Breitenverlauf und Glühen ab dem Wackeln auf das neue Verhalten umgestellt)
   und `test/ui/theme_bilderbuch_test.dart` (fünf neue Assets in der
   Datei-Prüfung). `flutter analyze` ohne Befunde; `flutter test` komplett am
-  finalen Stand: 1940 bestanden, 2 übersprungen, 6 fehlgeschlagen – alle sechs
-  in `test/abnahme/ap5_schatzsuche_abnahme_test.dart`: Die Datei erwartet je
-  Truhe das bisherige Einblendbild `truhe_offen.png` in der Karte („Je Truhe
-  eine offene Truhe (blendet beim Öffnen ein)“) und widerspricht damit der
-  Anforderung „`truhe_offen.png` bleibt für die Startseite“. Ebenso sind die
-  Pixel-Goldens `test/abnahme/goldens/ap5_schatzsuche_*.png` (nur mit
-  `GOLDENS=1` im Spiel) noch die des alten Look – die offene Truhe sieht
-  jetzt anders aus.
+  finalen Stand: 1942 bestanden, 2 übersprungen, 6 fehlgeschlagen – alle
+  sechs in `test/abnahme/ap5_schatzsuche_abnahme_test.dart`: Die Datei
+  erwartet je Truhe das bisherige Einblendbild `truhe_offen.png` in der
+  Karte („Je Truhe eine offene Truhe (blendet beim Öffnen ein)“) und
+  widerspricht damit der Anforderung „`truhe_offen.png` bleibt für die
+  Startseite“. Ebenso sind die Pixel-Goldens
+  `test/abnahme/goldens/ap5_schatzsuche_*.png` (nur mit `GOLDENS=1` im
+  Spiel) noch die des alten Look – die offene Truhe sieht jetzt anders aus.
 
 - **AP1 – Schatzkarte: Stämme reichen in die Kronen** (01.01.2027, Issue #10
   „Schatzkarte: Baumkronen schweben neben den Stämmen“): In
