@@ -791,7 +791,9 @@ lib/ui/screens/treasure_hunt/ Schatzsuche 05_schatzsuche (AP5a): schatzsuche_scr
                                Hinweis-Wackeln ohne Orange bei wiederholtem Tipp), fackel_pille.dart,
                                schatz_keys.dart (bestehende Keys, Texte; seit AP2
                                `SchatzTexte.hinweisWiederholt` für das Hinweis-Banner über der
-                               Badge-Zeile des Fragen-Blocks)
+                               Badge-Zeile des Fragen-Blocks; seit Issue #11 AP1
+                               `SchatzKeys.truheGeschlossen/-Gluehen/-Strahlen/-Deckel/-Schatz/-Koerper`
+                               je Truhe der Karte für die Abnahme)
 lib/ui/screens/market/       Mathe-Markt 06_mathe_markt – Bausteine des Bilderbuch-Screens (seit
                                AP6b vom MarktScreen in lib/games/markt/stand_screen.dart benutzt):
                                markt_keys.dart
@@ -1526,13 +1528,21 @@ Owner es umbenennt (bestehende Links leiten um).
   `MediaQuery.disableAnimations`, dann springt die Truhe sofort auf 1 (kein
   Wackeln, kein Aufklappen, kein Konfetti). Keine neuen Pakete, nichts
   gezeichnet, kein `CustomPainter`; Texte, Klänge, Rundenlogik, Sterne, XP
-  und `wechselDauer` (5 s) unverändert. Tests: neu
-  `test/ui/truhe_oeffnen_bilderbuch_test.dart` (25 Tests: `SchatzSlots` –
+  und `wechselDauer` (5 s) unverändert. Für die Abnahme trägt jede Ebene
+  einer Truhe einen Key (`SchatzKeys.truheGeschlossen/-Gluehen/-Strahlen/
+  -Deckel/-Schatz/-Koerper(index)`, `schatz-truhe-<ebene>-<index>`, in
+  `schatz_keys.dart`) – nur im Baum, wenn die Ebene sichtbar ist;
+  `tester.getRect` liefert den Anzeige-Rahmen der Ebene, die Widget-Art ist
+  die der Ebene (`Transform.rotate` geschlossen, `Opacity` Glühen/Strahlen,
+  `Transform.scale` Deckel, `Transform.translate` Schatz, Bild Kiste). Tests:
+  neu `test/ui/truhe_oeffnen_bilderbuch_test.dart` (26 Tests: `SchatzSlots` –
   Öffnungs-Anteil, Maße, Breitenverlauf, feste Unterkante, Weiterrücken,
   oberer Platz unter der Kopfleiste, Glühen, Wizzy, Ebenen-Verhältnisse;
   Truhe im Karten-Widget – geschlossen, Wackeln ±5° bei offen 0,05/0,15,
   Aufklappen bei 0,7 mit Ebenen-Reihenfolge, Deckel-Skalierung,
-  Schatz-Versatz, Lage der Kiste, offen bei 1, Weiterrücken bei r = −1;
+  Schatz-Versatz, Lage der Kiste, offen bei 1, Weiterrücken bei r = −1,
+  Keys je Truhe (geschlossen nur Grafik und Glühen, offen vier Ebenen,
+  Rahmen wie die Bild-Finder);
   Welt – 800 ms linear, Konfetti erst ab 0,4 und genau einmal,
   `aktualisieren` meldet `offen` allein, abgeschaltete Animationen sofort
   offen; Screen – `MediaQuery.disableAnimations` sofort offen, ohne Drehung,
@@ -1550,7 +1560,7 @@ Owner es umbenennt (bestehende Links leiten um).
   (Breitenverlauf und Glühen ab dem Wackeln auf das neue Verhalten umgestellt)
   und `test/ui/theme_bilderbuch_test.dart` (fünf neue Assets in der
   Datei-Prüfung). `flutter analyze` ohne Befunde; `flutter test` komplett am
-  finalen Stand: 1943 bestanden, 2 übersprungen, 6 fehlgeschlagen – alle
+  finalen Stand: 1944 bestanden, 2 übersprungen, 6 fehlgeschlagen – alle
   sechs in `test/abnahme/ap5_schatzsuche_abnahme_test.dart`: Die Datei
   erwartet je Truhe das bisherige Einblendbild `truhe_offen.png` in der
   Karte („Je Truhe eine offene Truhe (blendet beim Öffnen ein)“) und

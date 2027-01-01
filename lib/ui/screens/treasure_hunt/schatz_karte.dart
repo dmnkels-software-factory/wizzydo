@@ -8,6 +8,7 @@ import '../../../games/schatzsuche/runde.dart';
 import '../../../games/schatzsuche/welt.dart';
 import '../../widgets/hintergrund.dart';
 import '../../widgets/skala.dart';
+import 'schatz_keys.dart';
 import 'schatz_slots.dart';
 
 /// Die Schatzkarte als Flutter-Widget (Entwurf 05_schatzsuche): die Truhen
@@ -165,6 +166,7 @@ class _Truhe extends StatelessWidget {
                       // die Truhe hinaus sichtbar bleibt. Auf dem Sand der Karte
                       // ist es so leise wie im Entwurf (Farbe ≈ Sand).
                       Opacity(
+                        key: SchatzKeys.truheGluehen(index),
                         opacity: gluehen,
                         child: RepaintBoundary(
                           child: ImageFiltered(
@@ -193,6 +195,7 @@ class _Truhe extends StatelessWidget {
                         // Wackeln: nur die geschlossene Truhe, zwei Schwingungen
                         // um ihre Mitte, am Ende gerade stehend.
                         Transform.rotate(
+                          key: SchatzKeys.truheGeschlossen(index),
                           angle: math.sin(offen / BilderbuchMasse.truheWackelnBis * 4 * math.pi) *
                               BilderbuchMasse.truheWackelnGrad *
                               math.pi /
@@ -213,6 +216,7 @@ class _Truhe extends StatelessWidget {
                             width: strahlen,
                             height: strahlen,
                             child: Opacity(
+                              key: SchatzKeys.truheStrahlen(index),
                               opacity: BilderbuchMasse.truheStrahlenDeckkraft * q,
                               child: BilderbuchBild(
                                 BilderbuchAssets.truheStrahlen,
@@ -229,6 +233,7 @@ class _Truhe extends StatelessWidget {
                             width: ebeneBreite,
                             height: ebeneHoehe,
                             child: Transform.scale(
+                              key: SchatzKeys.truheDeckel(index),
                               scaleY: math.max(
                                 BilderbuchMasse.truheDeckelMinScale,
                                 Curves.easeOutBack.transform(q),
@@ -249,6 +254,7 @@ class _Truhe extends StatelessWidget {
                             width: ebeneBreite,
                             height: ebeneHoehe,
                             child: Transform.translate(
+                              key: SchatzKeys.truheSchatz(index),
                               offset: Offset(
                                 0,
                                 BilderbuchMasse.truheSchatzVersatz *
@@ -273,6 +279,7 @@ class _Truhe extends StatelessWidget {
                             height: ebeneHoehe,
                             child: BilderbuchBild(
                               BilderbuchAssets.truheKoerper,
+                              key: SchatzKeys.truheKoerper(index),
                               breite: ebeneBreite,
                               hoehe: ebeneHoehe,
                             ),

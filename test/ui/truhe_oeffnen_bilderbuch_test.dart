@@ -430,6 +430,51 @@ void main() {
       expect(bild(BilderbuchAssets.truheOffen), findsNothing, reason: 'truhe_offen.png nur noch auf der Startseite');
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('Keys je Truhe (SchatzKeys): geschlossen nur Grafik und Glühen, offen die vier Ebenen – Rahmen wie die Bild-Finder',
+        (tester) async {
+      // Truhe 0 offen am oberen Platz, Truhe 1 aktuell und geschlossen, Truhe 2 nächste.
+      await pumpeKarte(tester, ansichtMit([1, 0, 0], station: 1));
+      Finder key(Key k) => find.byKey(k);
+      String assetUnter(Finder ebene) => bilderIn(ebene).single;
+
+      // Offene Truhe 0: Glühen mit Deckkraft 0, vier Ebenen, keine geschlossene Grafik.
+      expect(key(SchatzKeys.truheGeschlossen(0)), findsNothing);
+      expect(tester.widget<Opacity>(key(SchatzKeys.truheGluehen(0))).opacity, 0);
+      expect(assetUnter(key(SchatzKeys.truheStrahlen(0))), BilderbuchAssets.truheStrahlen);
+      expect(assetUnter(key(SchatzKeys.truheDeckel(0))), BilderbuchAssets.truheDeckelOffen);
+      expect(assetUnter(key(SchatzKeys.truheSchatz(0))), BilderbuchAssets.truheSchatz);
+      expect(assetUnter(key(SchatzKeys.truheKoerper(0))), BilderbuchAssets.truheKoerper);
+      for (final ebene in <Key>[
+        SchatzKeys.truheDeckel(1),
+        SchatzKeys.truheSchatz(1),
+        SchatzKeys.truheKoerper(1),
+        SchatzKeys.truheDeckel(2),
+      ]) {
+        expect(key(ebene), findsNothing, reason: 'Ebenen nur der offenen Truhe');
+      }
+
+      // Geschlossene Truhe 1: Grafik unter dem Wackel-Transform (hier 0°), Glühen an.
+      final geschlossen = key(SchatzKeys.truheGeschlossen(1));
+      expect(bilderIn(geschlossen), [BilderbuchAssets.truhe]);
+      expect(gradVon(tester.widget<Transform>(geschlossen).transform), closeTo(0, 1e-9));
+      expect(tester.widget<Opacity>(key(SchatzKeys.truheGluehen(1))).opacity, greaterThan(0));
+      final rahmen = tester.getRect(geschlossen);
+      expect(rahmen.width, closeTo(BilderbuchMasse.truheAktuell, 0.5));
+      expect(rahmen.center, offsetMoreOrLessEquals(const Offset(310, 525), epsilon: 0.5));
+
+      // Die Keys führen zu denselben Widgets und Rahmen wie die Bild-Finder.
+      final koerper = tester.getRect(key(SchatzKeys.truheKoerper(0)));
+      final bildRect = tester.getRect(bild(BilderbuchAssets.truheKoerper));
+      expect(koerper.left, closeTo(bildRect.left, 1e-6));
+      expect(koerper.top, closeTo(bildRect.top, 1e-6));
+      expect(koerper.width, closeTo(BilderbuchMasse.truheOffen * 160 / 140, 0.5));
+      expect(koerper.center.dx, closeTo(400, 0.5));
+      expect(tester.widget<Transform>(key(SchatzKeys.truheDeckel(0))).transform.entry(1, 1), closeTo(1, 1e-9));
+      expect(deckkraftVon(tester, find.descendant(of: key(SchatzKeys.truheSchatz(0)), matching: bild(BilderbuchAssets.truheSchatz))), 1);
+      expect(tester.widget<Opacity>(key(SchatzKeys.truheStrahlen(0))).opacity, closeTo(0.75, 1e-9));
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('Welt – Zeitverlauf im Spiel-Loop', () {
