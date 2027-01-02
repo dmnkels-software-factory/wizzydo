@@ -314,8 +314,9 @@ void main() {
     }
   }
 
-  /// Bildschirmfoto nach `build/abnahme-bilder/` (kein Prüfkriterium);
-  /// [paket] trennt die Bilder der Arbeitspakete („ap1“, „ap2“).
+  /// Bildschirmfoto nach `build/abnahme-bilder/<paket>-<ablauf>.png` (kein
+  /// Prüfkriterium); [paket] trennt die Bilder der Arbeitspakete („ap1“,
+  /// „ap2“), eine Nummer vor dem Ablauf hält die Schrittfolge im Paket.
   Future<void> bildschirmfoto(
     WidgetTester tester,
     String name, {
@@ -327,9 +328,7 @@ void main() {
     try {
       await expectLater(
         find.byType(LernolinoApp),
-        matchesGoldenFile(
-          '../../build/abnahme-bilder/issue11-$paket-$name.png',
-        ),
+        matchesGoldenFile('../../build/abnahme-bilder/$paket-$name.png'),
       );
     } finally {
       autoUpdateGoldenFiles = vorher;
@@ -1033,7 +1032,7 @@ void main() {
       // Sichtbar: An der Stelle, wo der Edelstein steht, ist er gemalt –
       // nach der Ankunft zeigt der Bildschirm dort etwas anderes.
       final edelsteinFarbe = await farbeAmPunkt(tester, mitte.center);
-      await bildschirmfoto(tester, 'edelsteinflug', paket: 'ap2');
+      await bildschirmfoto(tester, '01-edelsteinflug', paket: 'ap2');
 
       // 1450 ms: kurz vor der Ankunft – dicht an der Flamme, fast auf Zielgröße
       // geschrumpft; die Flamme brennt noch nicht (1,5 s nicht erreicht).
@@ -1071,7 +1070,7 @@ void main() {
       );
       expect(fackelSkala(tester, 0), greaterThan(1), reason: 'Die neu entzündete Flamme wird einmal kurz größer (Puls)');
       await dekodiereOhneZeit(tester);
-      await bildschirmfoto(tester, 'flamme-brennt', paket: 'ap2');
+      await bildschirmfoto(tester, '02-flamme-brennt', paket: 'ap2');
       expect(tester.takeException(), isNull);
     },
     timeout: const Timeout(Duration(minutes: 5)),
@@ -1139,7 +1138,7 @@ void main() {
       );
       expect(brennt(0), isFalse, reason: 'Die Flamme brennt bei offenem Eltern-Bereich nicht');
       await dekodiereOhneZeit(tester);
-      await bildschirmfoto(tester, 'pause-elternbereich', paket: 'ap2');
+      await bildschirmfoto(tester, '03-pause-elternbereich', paket: 'ap2');
 
       // Schließen durch Tipp neben das Sheet: Das Spiel läuft ab dem Tipp
       // weiter (das Sheet blendet nur noch aus) – der Edelstein fliegt von
@@ -1215,7 +1214,7 @@ void main() {
       await erwarteFlammeGrau(tester, 0, '2 s nach der falschen Antwort');
       expect(find.bySemanticsLabel('Truhe 1 von $truhenDerRunde'), findsOneWidget, reason: 'Kein Fortschritt');
       expect(find.text(SchatzTexte.hinweis), findsOneWidget, reason: 'Der Hinweis steht weiter');
-      await bildschirmfoto(tester, 'falsche-antwort', paket: 'ap2');
+      await bildschirmfoto(tester, '04-falsche-antwort', paket: 'ap2');
       expect(falscheZahl, isNot(runde.aufgabe!.antwort));
 
       // Jetzt die richtige Antwort: Der Edelstein fliegt, die Flamme brennt
@@ -1278,7 +1277,7 @@ void main() {
       expect(grauFilter(), findsNWidgets(truhenDerRunde - 1));
       await erwarteFlammeBrennt(tester, 0, '1,6 s nach der Antwort');
       expect(find.bySemanticsLabel('Truhe 2 von $truhenDerRunde'), findsOneWidget);
-      await bildschirmfoto(tester, 'ohne-animation', paket: 'ap2');
+      await bildschirmfoto(tester, '05-ohne-animation-flamme', paket: 'ap2');
       expect(tester.takeException(), isNull);
     },
     timeout: const Timeout(Duration(minutes: 5)),
@@ -1345,7 +1344,7 @@ void main() {
       expect(rundenEnde(), findsNothing, reason: 'Während des Flugs ist die Runde noch nicht zu Ende');
       expect(find.text(SchatzTexte.lob), findsOneWidget);
       await dekodiereOhneZeit(tester);
-      await bildschirmfoto(tester, 'letzte-truhe-flug', paket: 'ap2');
+      await bildschirmfoto(tester, '06-letzte-truhe-flug', paket: 'ap2');
 
       await tester.pump(const Duration(milliseconds: 400));
       expect(edelstein(), findsNothing, reason: 'Letzte Truhe: Flug nach 1,6 s fertig');
@@ -1371,7 +1370,7 @@ void main() {
 
   // ---- Kriterium 7b: Kein Overflow während des Edelsteinflugs --------------
 
-  for (final (name, groesse) in geraete) {
+  for (final (nr, (name, groesse)) in geraete.indexed) {
     testWidgets(
       'AP2-7b: Bei $name dp kein Overflow während des Edelsteinflugs – am Start über der Truhe, im Bogen, kurz vor der Flamme und nach der Ankunft mit Puls; der Edelstein bleibt im Bild und überdeckt Wizzy nicht (echte App)',
       (tester) async {
@@ -1411,7 +1410,11 @@ void main() {
         pruefeFlug('im Bogen (1,2 s)');
         await dekodiereOhneZeit(tester);
         pruefeFlug('im Bogen, Bilder dekodiert (1,2 s)');
-        if (name != '800x1280') await bildschirmfoto(tester, 'edelsteinflug-$name', paket: 'ap2');
+        // 800x1280 zeigt schon „ap2-01-edelsteinflug“; hier die zwei kleinen
+        // Größen (Nr. 07, 08 – höchstens 8 Bilder je Paket).
+        if (name != '800x1280') {
+          await bildschirmfoto(tester, '0${nr + 6}-edelsteinflug-$name', paket: 'ap2');
+        }
         await tester.pump(const Duration(milliseconds: 200));
         pruefeFlug('kurz vor der Flamme (1,4 s)');
 
