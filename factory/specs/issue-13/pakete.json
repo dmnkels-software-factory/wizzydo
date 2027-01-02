@@ -1,0 +1,37 @@
+[
+  {
+    "id": "AP1",
+    "name": "Build-relevante Änderungen erkennen und Bau überspringen",
+    "ziel": "Das Skript entscheidet anhand der übergebenen Änderungsliste, ob der Prüfbau nötig ist, und meldet das Überspringen, wenn nicht.",
+    "kriterien": [
+      "Das Skript erkennt eine Änderungsliste als build-relevant, wenn sie mindestens einen Pfad unter `android/`, eine Datei mit Endung `.gradle`, die Datei `pubspec.yaml` oder einen Pfad unter `tool/` enthält – je Pfadart ein Testfall. [test]",
+      "Ohne build-relevante Änderung (z. B. nur `lib/`-Dateien, Tests, `README.md`) wird nicht gebaut; das Skript meldet das Überspringen in der Ausgabe und endet mit Exit-Code 0. [test]"
+    ],
+    "braucht": []
+  },
+  {
+    "id": "AP2",
+    "name": "Mit Pipeline-Befehl bauen und Release-APK prüfen",
+    "ziel": "Bei build-relevanter Änderung baut das Skript in sauberer Umgebung mit dem exakten Pipeline-Befehl und prüft das Release-APK mit verify_apk und Icon-Prüfung.",
+    "kriterien": [
+      "Bei build-relevanter Änderung stellt das Skript die saubere Umgebung her (Build-Artefakte entfernen, Abhängigkeiten frisch holen, keine lokalen Schlüssel) und führt danach den exakten Bau-Befehl der Pipeline aus; der ausgeführte Befehl steht in der Ausgabe. [test]",
+      "Auf dem gebauten Release-APK führt das Skript `dart run tool/verify_apk.dart` aus; die Ausgabe nennt diese Prüfung mit ihrem Ergebnis. [test]",
+      "Auf dem gebauten Release-APK läuft die Icon-Prüfung: Das APK enthält das Launcher-Icon und es liegt im Paket (gleichwertig zur Registry-Prüfung apk/icon); die Ausgabe nennt das Ergebnis. [test]"
+    ],
+    "braucht": [
+      "AP1"
+    ]
+  },
+  {
+    "id": "AP3",
+    "name": "Bei Fehlschlag Fehlerstatus setzen und Prüfung nennen",
+    "ziel": "Jeder Fehlschlag endet mit Exit-Code ≠ 0 und nennt die gescheiterte Prüfung, sodass die Übergabe gesperrt ist.",
+    "kriterien": [
+      "Schlägt eine der Prüfungen fehl (Bau, `tool/verify_apk.dart` oder Icon-Prüfung), endet das Skript mit Exit-Code ≠ 0 und die Ausgabe nennt die gescheiterte Prüfung namentlich; damit ist die Übergabe gesperrt. [test]",
+      "`flutter analyze` und `flutter test` laufen grün; die Test-Suite enthält die Fälle Trigger bei build-relevanter Änderung, kein Trigger ohne und Sperre bei fehlschlagender Prüfung. [schritt:flutter analyze, schritt:flutter test]"
+    ],
+    "braucht": [
+      "AP2"
+    ]
+  }
+]
