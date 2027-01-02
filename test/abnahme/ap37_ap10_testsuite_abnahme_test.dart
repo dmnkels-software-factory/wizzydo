@@ -462,10 +462,17 @@ void main() {
       // - Bedenkzeit-Abnahme (Issue #9 AP1, Kriterium 3): Die README muss die
       //   neue Drachen-Formel beschreiben, die alte Formel darf in keiner
       //   Schreibweise mehr vorkommen – genau das liest dieser Test am Text.
+      // - Übergabeprüfung-Abnahme (Issue „Prüfung ergänzen: bestehende-tests-
+      //   nach-verhaltensaenderung-nicht-angepasst“, AP2, Kriterium 5): Die
+      //   README muss im Abschnitt „Übergabeprüfung“ den exakten Aufruf, die
+      //   Regel für beide Übergabepunkte (Entwicklung → Test, Test → Review),
+      //   die Sperrregel bei roter Suite und den Sperr-Meldetext dokumentieren
+      //   – genau das liest dieser Test am Text.
       const readmeWhitelist = <String>{
         'test/fehlerberichte/datenschutz_wachtest_test.dart',
         'test/abnahme/ap37_ap6_sentry_datenschutz_abnahme_test.dart',
         'test/abnahme/rechen_duell_bedenkzeit_test.dart',
+        'test/abnahme/uebergabepruefung_readme_test.dart',
       };
       for (final pflicht in readmeWhitelist) {
         expect(
