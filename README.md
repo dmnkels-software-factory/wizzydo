@@ -313,6 +313,7 @@ automatischen Breadcrumb-Quellen des SDK sind aus, eine Allow-Liste lässt nur
 | APK bauen (Zielgeräte-Auslieferung inkl. 32-Bit, Ziel-Befehl für Registry) | `flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=FEHLERBERICHTE_DSN={fehlerberichte.dsn} --dart-define=FEHLERBERICHTE_UMGEBUNG={fehlerberichte.umgebung}` |
 | APK verifizieren (minSdk, Icon, Rename, Sound-Dateien, Assets, ABIs, Signaturzustand) | `dart run tool/verify_apk.dart` |
 | APK zusätzlich auf beide Ziel-ABIs (`arm64-v8a` + `armeabi-v7a`) prüfen | `dart run tool/verify_apk.dart --require-arm32` |
+| Build-relevante PR-Änderung erkennen – Prüfbau-Entscheidung nach Änderungsliste (ein geänderter Pfad pro Zeile; build-relevant = Pfad unter `android/` oder `tool/`, Endung `.gradle`/`.gradle.kts`, Name `pubspec.yaml`; ohne Treffer `BAU-ENTSCHEIDUNG: übersprungen …` und Exit-Code 0, mit Treffer seit AP1 Sperre `ERGEBNIS: FEHLGESCHLAGEN (Bau)` mit Exit-Code 2, bis der Prüfbau mit dem Pipeline-Befehl folgt) | `dart run tool/verify_build_change.dart --geaendert <datei>` |
 | Lokal starten (Gerät/Emulator nötig) | `flutter run` |
 
 Die beiden `--dart-define`s der Fehlerberichte setzt nur die Factory beim Bau
@@ -968,6 +969,25 @@ tool/apk_zip.dart              ZIP-/AXML-/PNG-/Badging-Leser (`nativeCodesAusBad
                                `tool/apk_icon_zuerst.dart` (unit-getestet in
                                `test/apk_icon_pfad_contract_test.dart` und
                                `test/apk_icon_zuerst_test.dart`)
+tool/verify_build_change.dart  Prüfskript für build-relevante Änderungen (Issue „Prüfung ergänzen:
+                               build-aenderung-nicht-mit-pipeline-befehl-verifiziert“, Stand AP1;
+                               Aufruf aus der Projektwurzel: `dart run tool/verify_build_change.dart
+                               --geaendert <datei>`): liest die Änderungsliste (ein Pfad pro Zeile),
+                               normalisiert die Pfade (trimmen, `\` → `/`, führendes `./`) und meldet
+                               `BAU-ENTSCHEIDUNG: build-relevant (<erster Pfad>)`, wenn ein Pfad unter
+                               `android/` oder `tool/` liegt, auf `.gradle`/`.gradle.kts` endet oder
+                               `pubspec.yaml` heißt, sonst `BAU-ENTSCHEIDUNG: übersprungen (keine
+                               build-relevante Änderung)` mit `ERGEBNIS: OK` (Exit-Code 0). Bei
+                               build-relevanter Änderung sperrt der Stand AP1 mit `FEHLGESCHLAGEN: Bau – …`
+                               und `ERGEBNIS: FEHLGESCHLAGEN (Bau)` (Exit-Code 2), bis der Prüfbau mit dem
+                               exakten Pipeline-Befehl und die APK-Prüfungen folgen (AP2/AP3); Bedienfehler
+                               (Argumente, fehlende Eingabedatei) enden mit Nutzungshinweis und Exit-Code 1.
+                               Fest im Skript liegen bereits die Platzhalter-Defines des Prüfbaus, der
+                               exakte Bau-Befehl der Pipeline (`bauBefehl`), der Release-APK-Pfad, die
+                               Exit-Codes 0/1/2/3/4 und die Prüfnamen `Bau`/`verify_apk`/`apk-icon`. Nur
+                               `dart:io`/`dart:convert`, keine Secrets, beim Import ohne Nebenwirkung
+                               (unit-getestet in `test/verify_build_change_test.dart`, inkl. einem
+                               Prozesslauf des Skip-Falls)
 tools/android_sdk_setup.dart    Android-SDK-Bootstrap für den Build-Runner (lädt fehlende
                                SDK-Komponenten von dl.google.com, überspringt vorhandene, meldet
                                SDK und JDK per `flutter config` an; nur Werkzeug, nicht in der APK)
@@ -1006,6 +1026,12 @@ test/                          Unit- und Widget-Tests (u. a. icon_assets, assets
                                Prüfungen von README/pubspec/build.gradle;
                                `test/apk_icon_pfad_contract_test.dart` testet `tool/apk_zip.dart`
                                mit synthetischen ZIP-/AXML-Daten (ohne `app-release.apk` im Test);
+                               `test/verify_build_change_test.dart` testet seit AP1 (Issue
+                               „build-aenderung-nicht-mit-pipeline-befehl-verifiziert“) das
+                               Prüfskript `tool/verify_build_change.dart` ohne Bau: je Pfadart ein
+                               Trigger-Fall, Negativfälle und Normalisierung, die festen Konstanten,
+                               Skip-Lauf (Exit 0) und Sperre (Exit 2) im Direktaufruf, Bedienfehler
+                               und ein Prozesslauf des Skip-Falls (19 Tests);
                                test/markt/klasse4_markt_test.dart prüft AP9 (Property-Test über 600
                                Seeds/3.000 Aufgaben ≤ 2.000 € und ≤ 6 Tipps, kein 1000-€-Schein,
                                1000 € und 2000 € aus 500ern im MarktScreen und echte App-Runde in
@@ -1589,6 +1615,47 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP1 – Build-relevante Änderungen erkennen und Bau überspringen**
+  (02.01.2027, Issue „Prüfung ergänzen: build-aenderung-nicht-mit-
+  pipeline-befehl-verifiziert“): Neu `tool/verify_build_change.dart`
+  (Aufruf aus der Projektwurzel: `dart run tool/verify_build_change.dart
+  --geaendert <datei>`, Datei mit den geänderten Pfaden, ein Pfad pro Zeile;
+  nur `dart:io`/`dart:convert`, keine Secrets, beim Import ohne
+  Nebenwirkung). Das Skript normalisiert die Pfade (trimmen, `\` → `/`,
+  führendes `./`) und stuft einen Pfad als build-relevant ein, wenn er unter
+  `android/` oder `tool/` liegt, auf `.gradle` oder `.gradle.kts` endet
+  (Groß-/Kleinschreibung egal) oder `pubspec.yaml` heißt (auch in
+  Unterverzeichnissen). Entscheidung ohne Treffer: `MODUS: PRUEFBAU`,
+  `BAU-ENTSCHEIDUNG: übersprungen (keine build-relevante Änderung)`,
+  `ERGEBNIS: OK`, Exit-Code 0 – es wird nichts gebaut. Mit Treffer:
+  `BAU-ENTSCHEIDUNG: build-relevant (<erster Pfad>)` und – bis der Prüfbau
+  mit dem exakten Pipeline-Befehl und die APK-Prüfungen mit AP2/AP3 folgen –
+  die Sperre `FEHLGESCHLAGEN: Bau – …`, `ERGEBNIS: FEHLGESCHLAGEN (Bau)`,
+  Exit-Code 2, damit kein Prüfbau als bestanden gilt, ohne gelaufen zu sein.
+  Bedienfehler (keine Argumente, `--geaendert` ohne Datei, doppeltes
+  `--geaendert`, unbekannte Option, fehlende Eingabedatei) enden mit
+  deutscher Meldung, Nutzungshinweis und Exit-Code 1. Die Konstanten für
+  AP2 liegen bereits fest im Skript: Platzhalter `https://public@pruefbau.invalid/1`
+  und `pruefbau` (erfundene Werte, keine Secrets), Argumentliste und Text
+  des exakten Bau-Befehls der Pipeline mit beiden `--dart-define`s
+  (`bauBefehlArgumente`, `bauBefehl`), Release-APK-Pfad, Exit-Codes 0/1/2/3/4
+  und die Prüfnamen `Bau`/`verify_apk`/`apk-icon`. Neu
+  `test/verify_build_change_test.dart` (19 Tests ohne Bau: je Pfadart ein
+  Trigger-Fall, Negativfälle inkl. ähnlicher Namen, Normalisierung, feste
+  Konstanten, Skip-Lauf und Sperre im Direktaufruf, Bedienfehler, ein
+  Prozesslauf des Skip-Falls). Tabellenzeile in „Befehle“ und Einträge in der
+  Projektstruktur ergänzt. Keine Änderung an App, Gradle, Manifest, Goldens
+  oder Abnahmetests, keine neuen Pakete. Offen: AP2 (`flutter clean`,
+  `flutter pub get`, exakter Bau-Befehl mit Protokollierung, verify_apk- und
+  Icon-Prüfung, Prüfmodus `--apk`) und AP3 (Fehlschlagspfade mit
+  FEHLGESCHLAGEN-/ERGEBNIS-Zeilen); der Abnahmetest der Rolle Test für AK1/AK2
+  steht noch aus. Geprüft: `flutter analyze` ohne Befunde; die volle Suite am
+  finalen Stand in zwei Teilen (alle 121 Testdateien außerhalb `test/abnahme/`
+  mit 1472 bestandenen Tests und die 80 Abnahmetestdateien außer dem
+  Gate-Probetest `pre_handover_check_abnahme_test.dart` mit 546 bestandenen
+  Tests; der Probetest startet je Lauf einen verschachtelten Volllauf und
+  läuft von der Factory) grün, darunter der Testsuite-Wachtest und die
+  AP10-Wachteste, die auch die neue Testdatei ohne Befund prüfen.
 - **AP2 – Übergabeprüfung als verpflichtendes Gate verankern**
   (02.01.2027, Issue „Prüfung ergänzen: bestehende-tests-nach-
   verhaltensaenderung-nicht-angepasst“): Neuer README-Abschnitt
