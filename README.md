@@ -1150,11 +1150,17 @@ test/welten/                   Tests der Sticker-Welten (Issue #38 AP1–AP4): `
                                Auswahl, Fortschrittserhalt 7/15 hin & zurück + Weiterzählen + 15/15-
                                Feierwechsel, Design-Regeln in 4 Formaten, Offline & Sentry-Datenschutz)
 test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern); aus Issue #11:
-                               truhe_oeffnen_abnahme_test.dart (AP1: Truhe wackelt und
-                               klappt auf – 7 Tests mit echter App, u. a. falsche Antwort
-                               bleibt zu, offen beim Nachrücken, disableAnimations, kein
-                               Overflow bei 800×1280/600×960/411×891; Bilder
-                               `build/abnahme-bilder/issue11-ap1-*.png`); aus Issue #10:
+                               truhe_oeffnen_abnahme_test.dart (15 Tests mit echter App:
+                               AP1 – Truhe wackelt und klappt auf, 7 Tests, u. a. falsche
+                               Antwort bleibt zu, offen beim Nachrücken, disableAnimations,
+                               kein Overflow bei 800×1280/600×960/411×891; AP2 – Edelstein
+                               fliegt zur nächsten Flamme und entzündet sie, 8 Tests: Flug
+                               in 1,5 s, Pause im Eltern-Bereich während des Flugs, falsche
+                               Antwort ohne Flug, disableAnimations ohne Flug, letzte Truhe
+                               mit Rundenende nach dem Flug, kein Overflow bei
+                               800×1280/600×960/411×891 während des Flugs; Bilder
+                               `build/abnahme-bilder/issue11-ap1-*.png` und
+                               `issue11-ap2-*.png`); aus Issue #10:
                                issue10_ap1_schatzkarte_staemme_abnahme_test.dart (AP1:
                                Pixelprüfung der Schatzkarte – Stämme reichen in die Kronen,
                                7 Tests; Bilder `build/abnahme-bilder/issue10-ap1-*.png`);
@@ -1586,19 +1592,35 @@ Owner es umbenennt (bestehende Links leiten um).
   `build/abnahme-bilder/issue11-ap2-edelstein-flug-<größe>.png` und
   `issue11-ap2-edelstein-flamme-<größe>.png`);
   `test/ui/theme_bilderbuch_test.dart` (ein Test für die Maße des Öffnens
-  und des Flugs). Abnahmetests der Rolle Test für AP2 (Fälle 2, 3b, 5b, 6, 7b)
-  stehen noch aus. `test/abnahme/ap5_schatzsuche_abnahme_test.dart` AP5-1b
-  erwartet die erste brennende Flamme weiter 950 ms nach der Antwort und
-  widerspricht damit der Anforderung „Flamme brennt erst, wenn der Edelstein
-  ankommt (1,5 s)“ – als überholt an die Rolle Test gemeldet (Bitte an die
-  Ankunft umstellen, nicht entfernen: `ap5` ist die einzige Golden-Suite der
-  Schatzsuche, AP10-24a). Die Pixel-Goldens `ap5_schatzsuche_*.png` (vier
-  offene Truhen, vier brennende Flammen, kein Flug) sind unverändert und mit
+  und des Flugs). Abnahmetests der Rolle Test in
+  `test/abnahme/truhe_oeffnen_abnahme_test.dart` (8 Tests mit echter App,
+  Seed 42): AP2-2 (nach der richtigen Antwort startet der Edelstein 48 breit
+  über dem Schatz der offenen Truhe, fliegt in einem Bogen nach rechts zur
+  neuen Flamme und wird 24 breit; bei 1,2 s und 1,45 s ist die Flamme noch
+  grau, bei 1,6 s ist er weg und sie brennt orange mit Puls), AP2-2 (Pause)
+  (Eltern-Bereich mitten im Flug – langer Druck auf den Lautsprecher, Sperre,
+  Sheet: der Edelstein steht 4 s auf derselben Stelle, die Flamme bleibt
+  grau, keine neue Aufgabe; nach dem Schließen fliegt er weiter, kommt an,
+  die Flamme brennt), AP2-3b (falsche Antwort: 2 s kein Edelstein, alle 6
+  Flammen grau, kein Puls; erst die richtige Antwort startet den Flug),
+  AP2-5b (disableAnimations: Flamme brennt ab dem ersten Frame, nie ein
+  Edelstein, kein Puls), AP2-6 (sechs Truhen: Flug je nach 1,6 s fertig und
+  Flamme brennt, bevor nach 5 s die nächste Aufgabe steht; letzte Truhe:
+  Flug läuft fertig, alle 6 Flammen brennen, Rundenende erst nach dem Lauf –
+  4,9 s nein, 5,2 s ja) und AP2-7b (bei 800 × 1280, 600 × 960 und 411 × 891
+  kein Overflow während des Flugs – Start, Bogen, kurz vor der Flamme,
+  Ankunft mit Puls; Edelstein im Bild, überdeckt Wizzy nicht); Bildschirmfotos
+  `build/abnahme-bilder/issue11-ap2-*.png` (Flug bei 1,2 s auf allen drei
+  Größen, Flamme brennt, falsche Antwort, ohne Animation, letzte Truhe,
+  Pause). Die Rolle Test hat `test/abnahme/ap5_schatzsuche_abnahme_test.dart`
+  AP5-1b (600 × 960 und 800 × 1280) auf die Ankunft des Edelsteins umgestellt,
+  nichts entfernt: 950 ms nach der Antwort ist der Edelstein unterwegs und
+  alle Flammen noch grau, nach `edelsteinFlugDauer` ist er weg und die erste
+  Flamme brennt. Die Pixel-Goldens `ap5_schatzsuche_*.png` (vier offene
+  Truhen, vier brennende Flammen, kein Flug) sind unverändert und mit
   `GOLDENS=1` grün. `flutter analyze` ohne Befunde; `flutter test` am finalen
-  Stand: 1988 bestanden, 2 übersprungen, 2 fehlgeschlagen – nur die zwei
-  Läufe von AP5-1b (600 × 960 und 800 × 1280) in
-  `ap5_schatzsuche_abnahme_test.dart`, alle übrigen Tests inklusive der
-  anderen acht von ap5 sind grün.
+  Dateistand: 1998 bestanden, 2 übersprungen, 0 fehlgeschlagen
+  (`flutter test test/abnahme`: 545 bestanden, 0 fehlgeschlagen).
 - **AP1 – Truhe wackelt und klappt bei richtiger Antwort sichtbar auf**
   (01.01.2027, Issue #11 „Schatzsuche: Truhe klappt bei richtiger Antwort
   sichtbar auf, Edelstein entzündet die Flamme“, Variante B): Fünf PNGs
