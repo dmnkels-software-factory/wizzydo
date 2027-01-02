@@ -307,7 +307,7 @@ automatischen Breadcrumb-Quellen des SDK sind aus, eine Allow-Liste lässt nur
 | Statische Prüfung | `flutter analyze` |
 | Tests (Unit + Widget) | `flutter test` |
 | Abnahmetests | `flutter test test/abnahme` |
-| Prüfung vor der Übergabe (`flutter analyze` + `flutter test` über alle Dateien unter `test/` in einem Lauf; Ausgabe unverändert, Exit-Code 0 nur bei beiden grün, sonst Exit-Code des ersten fehlgeschlagenen Schritts) | `dart run tools/pre_handover_check.dart` |
+| Prüfung vor der Übergabe – verpflichtendes Gate vor Entwicklung → Test und Test → Review (siehe „Übergabeprüfung“; `flutter analyze` + `flutter test` über alle Dateien unter `test/` in einem Lauf; Ausgabe unverändert, Exit-Code 0 nur bei beiden grün, sonst Exit-Code des ersten fehlgeschlagenen Schritts) | `dart run tools/pre_handover_check.dart` |
 | APK bauen (Zielgeräte arm32 + arm64, minSdk 28, ohne Fehlerberichte) | `flutter build apk --release --target-platform android-arm,android-arm64` |
 | APK bauen (aktueller Registry-Befehl, mit Fehlerberichten) | `flutter build apk --release --target-platform android-arm64 --dart-define=FEHLERBERICHTE_DSN={fehlerberichte.dsn} --dart-define=FEHLERBERICHTE_UMGEBUNG={fehlerberichte.umgebung}` |
 | APK bauen (Zielgeräte-Auslieferung inkl. 32-Bit, Ziel-Befehl für Registry) | `flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=FEHLERBERICHTE_DSN={fehlerberichte.dsn} --dart-define=FEHLERBERICHTE_UMGEBUNG={fehlerberichte.umgebung}` |
@@ -382,6 +382,48 @@ aufruft, muss ihn in Teilen laufen lassen. Messung vom 18.12.: Parallel
 gestartete Teile (drei `flutter test`-Aufrufe mit je etwa einem Drittel der
 Dateien) nutzen beide Kerne aus – außerhalb `test/abnahme/` 89 Dateien in
 rund 5 Minuten, `test/abnahme/` 49 Dateien in zwei Ladern à rund 8 Minuten.
+
+## Übergabeprüfung
+
+Regel: Vor jeder Übergabe an die nächste Rolle – beide Übergabepunkte
+(Entwicklung → Test, Test → Review) – führt die abgebende Rolle aus der
+Projektwurzel verpflichtend das Gate aus (nach dem Vorbereitungsschritt
+`flutter pub get`, weil `dart run` die Paketkonfiguration braucht):
+
+```
+dart run tools/pre_handover_check.dart
+```
+
+Das Skript `tools/pre_handover_check.dart` (nur `dart:io`, kein Netz, keine
+Secrets) führt erst `flutter analyze`, dann `flutter test` ohne Pfadargument –
+also über alle Dateien unter `test/`, nicht nur die des aktuellen
+Arbeitspakets – aus, reicht die Ausgabe beider Befehle unverändert durch
+(je Schritt die Kopfzeile `[pre_handover_check] <Schritt>`) und endet mit
+Exit-Code 0, wenn beide Schritte grün sind, sonst mit dem Exit-Code des ersten
+fehlgeschlagenen Schritts (jedenfalls ≠ 0; Startfehler – nicht aus der
+Projektwurzel aufgerufen oder `flutter` nicht startbar – enden mit Exit-Code 2).
+Bei Erfolg steht am Ende die Freigabe-Meldung
+`Prüfung vor der Übergabe bestanden (flutter analyze + alle Tests grün) – Übergabe freigegeben.`,
+bei Fehlschlag dieser Sperr-Hinweis (allgemeine Form; das Skript setzt für
+den Schritt den tatsächlich fehlgeschlagenen ein und stoppt dort – ist beides
+rot, wird nur `flutter analyze` genannt, weil die Analyse zuerst läuft):
+
+```
+ÜBERGABE GESPERRT – Prüfung vor der Übergabe fehlgeschlagen (Schritt: flutter analyze oder flutter test).
+Keine Übergabe an die nächste Rolle. Fehler beheben und erneut ausführen:
+  dart run tools/pre_handover_check.dart
+```
+
+Sperrregel bei roter Suite: Bei roter Suite – wie bei roter Analyse oder
+einem Startfehler, also bei jedem Exit-Code ≠ 0 – kommt keine Übergabe
+zustande. Die abgebende Rolle behebt die Fehler (auch veraltete Goldens und
+alte Abnahmetests, die durch ihre eigene Änderung ungültig wurden) und ruft
+das Skript erneut auf; erst nach Exit-Code 0 mit der Freigabe-Meldung ist die
+Übergabe freigegeben. So fallen nicht angepasste Goldens und alte
+Abnahmetests schon vor der Übergabe auf statt erst beim Deployment. Die
+Einbindung als eigener verpflichtender Schritt vor beiden Übergaben liegt in
+der Registry der Factory (außerhalb dieses Repos, kein Projektcode); bei
+Exit-Code ≠ 0 kommt dort keine Übergabe zustande.
 
 ## Projektstruktur
 
@@ -1543,6 +1585,30 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP2 – Übergabeprüfung als verpflichtendes Gate verankern**
+  (02.01.2027, Issue „Prüfung ergänzen: bestehende-tests-nach-
+  verhaltensaenderung-nicht-angepasst“): Neuer README-Abschnitt
+  „Übergabeprüfung“ (direkt nach „Befehle“): exakter Aufruf
+  `dart run tools/pre_handover_check.dart` aus der Projektwurzel (nach
+  `flutter pub get`), Regel für beide Übergabepunkte (Entwicklung → Test,
+  Test → Review), Sperrregel bei roter Suite (jeder Exit-Code ≠ 0 – rote
+  Suite, rote Analyse oder Startfehler – sperrt die Übergabe; Fehler beheben
+  und erneut aufrufen, Übergabe erst nach Exit-Code 0 mit der
+  Freigabe-Meldung), Freigabe-Meldung und Sperr-Hinweis in der allgemeinen
+  Form `(Schritt: flutter analyze oder flutter test)` mit dem Hinweis, dass
+  das Skript den tatsächlich fehlgeschlagenen Schritt einsetzt und beim
+  ersten roten Schritt stoppt. Die Tabellenzeile „Prüfung vor der Übergabe“
+  in „Befehle“ nennt seit dem beide Übergabepunkte und verweist auf den
+  Abschnitt. Keine Änderung an App, Skript, Tests oder Goldens, keine neuen
+  Pakete. Die Verankerung als eigener verpflichtender Schritt vor beiden
+  Übergaben (Kriterium 6, manuell) liegt in der Registry der Factory
+  außerhalb des Repos – im Repo entsteht dafür keine Datei. Geprüft: die
+  vorhandenen README-Lesetests (Datenschutz-Wachtest, AP6-Abnahme,
+  Bedenkzeit-Abnahme) grün, `flutter analyze` ohne Befunde, die volle Suite
+  in drei Teilen über alle Testdateien außer dem Gate-Probetest
+  `pre_handover_check_abnahme_test.dart` grün (der Probetest startet
+  verschachtelte Voll-Läufe über die Befehlsgrenze hinaus und liest die
+  README nicht; sein Stand ist seit AP1 unverändert).
 - **AP1 – Gate-Skript: volle Testsuite ausführen und bei Rot Übergabe sperren**
   (02.01.2027, Issue „Prüfung ergänzen: bestehende-tests-nach-
   verhaltensaenderung-nicht-angepasst“): Neu `tools/pre_handover_check.dart`
