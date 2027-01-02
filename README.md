@@ -307,6 +307,7 @@ automatischen Breadcrumb-Quellen des SDK sind aus, eine Allow-Liste lässt nur
 | Statische Prüfung | `flutter analyze` |
 | Tests (Unit + Widget) | `flutter test` |
 | Abnahmetests | `flutter test test/abnahme` |
+| Prüfung vor der Übergabe (`flutter analyze` + `flutter test` über alle Dateien unter `test/` in einem Lauf; Ausgabe unverändert, Exit-Code 0 nur bei beiden grün, sonst Exit-Code des ersten fehlgeschlagenen Schritts) | `dart run tools/pre_handover_check.dart` |
 | APK bauen (Zielgeräte arm32 + arm64, minSdk 28, ohne Fehlerberichte) | `flutter build apk --release --target-platform android-arm,android-arm64` |
 | APK bauen (aktueller Registry-Befehl, mit Fehlerberichten) | `flutter build apk --release --target-platform android-arm64 --dart-define=FEHLERBERICHTE_DSN={fehlerberichte.dsn} --dart-define=FEHLERBERICHTE_UMGEBUNG={fehlerberichte.umgebung}` |
 | APK bauen (Zielgeräte-Auslieferung inkl. 32-Bit, Ziel-Befehl für Registry) | `flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=FEHLERBERICHTE_DSN={fehlerberichte.dsn} --dart-define=FEHLERBERICHTE_UMGEBUNG={fehlerberichte.umgebung}` |
@@ -925,6 +926,27 @@ tool/apk_zip.dart              ZIP-/AXML-/PNG-/Badging-Leser (`nativeCodesAusBad
                                `tool/apk_icon_zuerst.dart` (unit-getestet in
                                `test/apk_icon_pfad_contract_test.dart` und
                                `test/apk_icon_zuerst_test.dart`)
+tools/android_sdk_setup.dart    Android-SDK-Bootstrap für den Build-Runner (lädt fehlende
+                               SDK-Komponenten von dl.google.com, überspringt vorhandene, meldet
+                               SDK und JDK per `flutter config` an; nur Werkzeug, nicht in der APK)
+tools/pre_handover_check.dart   Prüfung vor der Übergabe (Aufruf aus der Projektwurzel: `dart run
+                               tools/pre_handover_check.dart`): führt erst `flutter analyze`, dann
+                               `flutter test` ohne Pfadargument – also über alle Dateien unter
+                               `test/` – aus, reicht die Ausgabe beider Befehle unverändert durch
+                               (`ProcessStartMode.inheritStdio`) und übernimmt den Exit-Code des
+                               ersten fehlgeschlagenen Schritts (0 nur, wenn beide grün sind; 2,
+                               wenn nicht aus der Projektwurzel gestartet oder `flutter` nicht
+                               startbar). Kopfzeile je Schritt `[pre_handover_check] <Schritt>`;
+                               bei Erfolg die Freigabe-Meldung, sonst den Sperr-Hinweis
+                               `ÜBERGABE GESPERRT – Prüfung vor der Übergabe fehlgeschlagen
+                               (Schritt: <flutter analyze | flutter test>).` mit der Aufforderung,
+                               den Fehler zu beheben und das Skript erneut aufzurufen. Der
+                               gestartete `flutter test`-Lauf bekommt `PRE_HANDOVER_CHECK=1`
+                               (alle übrigen Variablen bleiben), damit der Probe-Abnahmetest des
+                               Skripts sich im verschachtelten Lauf überspringt. Nur `dart:io`,
+                               kein Netz, keine Secrets; belegt durch
+                               `test/abnahme/pre_handover_check_abnahme_test.dart` (siehe
+                               Änderungen)
 test/                          Unit- und Widget-Tests (u. a. icon_assets, assets, puzzle,
                                mathe, schatzsuche, markt, duell, home); seit Issue #44 AP2b
                                `test/motive_png_test.dart` (synchroner PNG-Dekoder und Rasterung
@@ -1174,7 +1196,13 @@ test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern); aus 
                                Klasse 3, Fenster leer, fehlerInFolge 0, gespeichert, Duell mit
                                Klasse 3; AP2-6 auf 800×1280 – Wahl überlebt den Neustart; 8 Bilder
                                `build/abnahme-bilder/issue8-ap2-*.png`); ap10_eltern_abnahme_test.dart
-                               (AP10, Eltern-Bereich inkl. Stufen-Zeile; Stand im Changelog)
+                               (AP10, Eltern-Bereich inkl. Stufen-Zeile; Stand im Changelog);
+                               aus dem Issue „Prüfung ergänzen: bestehende-tests-nach-
+                               verhaltensaenderung-nicht-angepasst“: pre_handover_check_abnahme_test.dart
+                               (AP1 – Gate-Skript: 3 Tests, jedes Mal das echte Skript als
+                               Kindprozess – grüner Lauf, roter Lauf mit Test- und Golden-Fehlschlag
+                               über Probendateien in `test/zz_pre_handover_probe/`, analyse-roter
+                               Lauf; überspringt sich bei `PRE_HANDOVER_CHECK=1`; keine Bilder)
 test/spielstand_hinweis_dialog_test.dart  Hinweis-Dialog beim Start (Issue #87 AP2): Aufbau und Maße,
                                keine Unterstreichung (Material in der Route), Bedienung (Weiter, Tipp
                                außen, Zurück-Taste), Bewegung, Startfluss nur bei
@@ -1515,6 +1543,56 @@ Owner es umbenennt (bestehende Links leiten um).
 
 Änderungen (neueste oben):
 
+- **AP1 – Gate-Skript: volle Testsuite ausführen und bei Rot Übergabe sperren**
+  (02.01.2027, Issue „Prüfung ergänzen: bestehende-tests-nach-
+  verhaltensaenderung-nicht-angepasst“): Neu `tools/pre_handover_check.dart`
+  (Aufruf aus der Projektwurzel: `dart run tools/pre_handover_check.dart`,
+  nur `dart:io`). Das Skript führt erst `flutter analyze`, dann `flutter test`
+  ohne Pfadargument – also über alle Dateien unter `test/`, nicht nur die des
+  aktuellen Arbeitspakets – aus, reicht die Ausgabe beider Befehle unverändert
+  durch (`ProcessStartMode.inheritStdio`; je Schritt die Kopfzeile
+  `[pre_handover_check] <Schritt>`) und stoppt beim ersten roten Schritt mit
+  dessen Exit-Code (0 nur, wenn beide grün sind; ist beides rot, wird nur der
+  erste genannt). Exit-Code 2 mit einzeiliger Meldung, wenn das Skript nicht
+  aus der Projektwurzel läuft (keine `pubspec.yaml` im Arbeitsverzeichnis)
+  oder `flutter` nicht startbar ist. Für den gestarteten `flutter test`-Lauf
+  setzt es `PRE_HANDOVER_CHECK=1` (alle übrigen Variablen bleiben), damit der
+  Abnahmetest des Skripts sich im verschachtelten Lauf überspringt.
+  Meldungen auf stdout – Freigabe: `Prüfung vor der Übergabe bestanden
+  (flutter analyze + alle Tests grün) – Übergabe freigegeben.`; Sperrung:
+  `ÜBERGABE GESPERRT – Prüfung vor der Übergabe fehlgeschlagen (Schritt:
+  <flutter analyze | flutter test>).` / `Keine Übergabe an die nächste Rolle.
+  Fehler beheben und erneut ausführen:` / `  dart run tools/pre_handover_check.dart`.
+  Keine neuen Pakete, keine Änderung an App oder Goldens. Neu der
+  Abnahmentest der Rolle Test `test/abnahme/pre_handover_check_abnahme_test.dart`
+  (3 Tests; jeder startet das echte Skript als Kindprozess von der
+  Projektwurzel, ohne Timeout je Lauf, weil jeder Lauf ein Volllauf ist):
+  grüner Lauf → Exit-Code 0, Freigabe-Meldung, Analysemeldung vor der
+  Testmeldung, beide Ausgaben durchgereicht; roter Lauf mit zwei
+  Probendateien außerhalb von `test/abnahme/` (`test/zz_pre_handover_probe/`:
+  absichtlich fehlschlagender Test `PROBE_ABSICHTLICHER_FEHLSCHLAG` und
+  Golden-Test ohne Referenzdatei `PROBE_GOLDEN_OHNE_REFERENZ`) → Exit-Code
+  ≠ 0, beide Fehlschläge als `[E]` in der Ausgabe, Sperr-Hinweis mit
+  `Schritt: flutter test`, Probendateien danach entfernt; analyse-roter Lauf
+  (Probendatei mit `PROBE_ANALYSE_FEHLER`) → Exit-Code ≠ 0, Analyzer-Zeile
+  in der Ausgabe, Sperr-Hinweis mit `Schritt: flutter analyze`. Die Tests
+  überspringen sich bei `PRE_HANDOVER_CHECK=1`, damit der vom Skript
+  gestartete Lauf nicht erneut das Skript startet.
+  Geprüft vor dem Anlegen des Abnahmetests: Szenarien gegen einen gefälschten
+  `flutter` auf PATH (grün → Exit 0 und Freigabe; analyze rot → dessen
+  Exit-Code und Sperr-Hinweis mit Schritt `flutter analyze`, `flutter test`
+  nicht gestartet; test rot → Exit-Code und Schritt `flutter test`,
+  Prozessausgabe auf stdout und stderr unverändert; `PRE_HANDOVER_CHECK=1`
+  nur im `flutter test`-Lauf; nicht aus der Projektwurzel → Exit 2;
+  `flutter` nicht startbar → Exit 2 mit Sperr-Hinweis); echte Probe mit
+  Analyse-Fehler in einer Testdatei unter `test/` über das Skript → Exit 1,
+  Analyzer-Zeile durchgereicht, Schritt `flutter analyze`; echte Probe mit
+  absichtlich fehlschlagendem Test und Golden-Test ohne Referenzbild unter
+  `flutter test` → Exit 1, beide Fehlschläge in der Ausgabe; Probendateien
+  danach jeweils entfernt. `flutter analyze` ohne Befunde; den grünen Lauf
+  über die volle Suite (Freigabe-Meldung, Exit 0) und beide roten Läufe
+  belegt der Abnahmetest. Suite-Zahlen stehen hier nicht – sie ändern sich
+  mit jeder Test-Runde.
 - **AP2 – Edelstein fliegt zur nächsten Flamme und entzündet sie**
   (01.01.2027, Issue #11 „Schatzsuche: Truhe klappt bei richtiger Antwort
   sichtbar auf, Edelstein entzündet die Flamme“, Variante B): Ist die Truhe
