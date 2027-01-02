@@ -1244,7 +1244,11 @@ test/abnahme/                  Abnahmetests (Rolle Test – nicht ändern); aus 
                                (AP1 – Gate-Skript: 3 Tests, jedes Mal das echte Skript als
                                Kindprozess – grüner Lauf, roter Lauf mit Test- und Golden-Fehlschlag
                                über Probendateien in `test/zz_pre_handover_probe/`, analyse-roter
-                               Lauf; überspringt sich bei `PRE_HANDOVER_CHECK=1`; keine Bilder)
+                               Lauf; überspringt sich bei `PRE_HANDOVER_CHECK=1`; keine Bilder),
+                               uebergabepruefung_readme_test.dart (AP2: 1 Test mit fünf
+                               Schritten – README-Abschnitt „Übergabeprüfung“ mit exaktem Aufruf,
+                               beiden Übergabepunkten, Sperrregel bei roter Suite und
+                               Sperr-Meldetext; steht auf der `readmeWhitelist` von AP10-24b)
 test/spielstand_hinweis_dialog_test.dart  Hinweis-Dialog beim Start (Issue #87 AP2): Aufbau und Maße,
                                keine Unterstreichung (Material in der Route), Bedienung (Weiter, Tipp
                                außen, Zurück-Taste), Bewegung, Startfluss nur bei
@@ -1598,17 +1602,29 @@ Owner es umbenennt (bestehende Links leiten um).
   Form `(Schritt: flutter analyze oder flutter test)` mit dem Hinweis, dass
   das Skript den tatsächlich fehlgeschlagenen Schritt einsetzt und beim
   ersten roten Schritt stoppt. Die Tabellenzeile „Prüfung vor der Übergabe“
-  in „Befehle“ nennt seit dem beide Übergabepunkte und verweist auf den
-  Abschnitt. Keine Änderung an App, Skript, Tests oder Goldens, keine neuen
-  Pakete. Die Verankerung als eigener verpflichtender Schritt vor beiden
-  Übergaben (Kriterium 6, manuell) liegt in der Registry der Factory
-  außerhalb des Repos – im Repo entsteht dafür keine Datei. Geprüft: die
-  vorhandenen README-Lesetests (Datenschutz-Wachtest, AP6-Abnahme,
-  Bedenkzeit-Abnahme) grün, `flutter analyze` ohne Befunde, die volle Suite
-  in drei Teilen über alle Testdateien außer dem Gate-Probetest
-  `pre_handover_check_abnahme_test.dart` grün (der Probetest startet
-  verschachtelte Voll-Läufe über die Befehlsgrenze hinaus und liest die
-  README nicht; sein Stand ist seit AP1 unverändert).
+  in „Befehle“ nennt beide Übergabepunkte und verweist auf den Abschnitt;
+  die Projektstruktur nennt den Abnahmentest. Keine Änderung an App, Skript
+  oder Goldens, keine neuen Pakete. Neu der Abnahmetest der Rolle Test
+  `test/abnahme/uebergabepruefung_readme_test.dart` (Kriterium 5; 1 Test mit
+  fünf Schritten eines Lesers, der die README als Text prüft: genau ein
+  Abschnitt „Übergabeprüfung“, exakter Aufruf auf eigener Zeile und Skript
+  vorhanden, beide Übergabepunkte, Sperrregel bei roter Suite in einem Satz,
+  Sperr-Meldetext in der allgemeinen Form als drei Zeilen; keine Bilder).
+  Dazu der Wachtest AP10-24b in
+  `test/abnahme/ap37_ap10_testsuite_abnahme_test.dart` (verbietet das Lesen
+  von `README.md` in allen Testdateien außerhalb seiner `readmeWhitelist`)
+  um die neue Datei ergänzt, mit Nutzwert-Kommentar – ohne den Eintrag wäre
+  die Gesamtsuite wegen des neuen README-Lesers rot. Die Verankerung als
+  eigener verpflichtender Schritt vor beiden Übergaben (Kriterium 6, manuell)
+  liegt in der Registry der Factory außerhalb des Repos – im Repo entsteht
+  dafür keine Datei. Geprüft: `flutter analyze` ohne Befunde; die volle
+  Suite am finalen Stand in drei Teilen über alle Testdateien außer dem
+  Gate-Probetest `pre_handover_check_abnahme_test.dart` grün, darunter die
+  fünf README-Lesetests (Datenschutz-Wachtest, AP6-Abnahme,
+  Bedenkzeit-Abnahme, AP10-24b, Übergabeprüfung-Abnahme) und der
+  Testsuite-Wachtest; der Probetest ist seit AP1 unverändert, liest die
+  README nicht und startet je Lauf einen verschachtelten Volllauf über die
+  Befehlsgrenze hinaus – ihn läuft die Factory nach der Übergabe.
 - **AP1 – Gate-Skript: volle Testsuite ausführen und bei Rot Übergabe sperren**
   (02.01.2027, Issue „Prüfung ergänzen: bestehende-tests-nach-
   verhaltensaenderung-nicht-angepasst“): Neu `tools/pre_handover_check.dart`
