@@ -26,6 +26,42 @@ class SchatzKarteAnsicht extends ChangeNotifier {
   /// die Liste an Ort und Stelle.
   final List<double> offen = <double>[];
 
+  /// Edelsteinflug (Issue #11 AP2): 0 = mit der Antwort gestartet, läuft in
+  /// [BilderbuchMasse.edelsteinFlugDauer] nach 1 = angekommen; 1 = kein Flug.
+  /// Die Welt setzt ihn beim Öffnen einer Truhe auf 0, er bewegt sich aber
+  /// erst, wenn die Truhe offen ist ([fliegtZu]); die Flamme der neuen Truhe
+  /// brennt erst bei 1. Bei abgeschalteten Animationen springt er sofort
+  /// auf 1.
+  double edelstein = 1;
+
+  /// Puls der neu entzündeten Flamme (Issue #11 AP2): 0 = eben entzündet,
+  /// läuft in [BilderbuchMasse.fackelPulsDauer] nach 1 = inaktiv.
+  double puls = 1;
+
+  /// Truhe, zu deren Flamme der Edelstein fliegt (−1 = keiner); die Welt
+  /// setzt ihn mit dem Flugstart.
+  int edelsteinTruhe = -1;
+
+  /// Ob der Edelstein gerade zur Flamme der Truhe [truhe] fliegt: der Flug
+  /// ist gestartet ([edelstein] < 1, [edelsteinTruhe]) und die Truhe ist
+  /// offen – vorher steht er nicht im Baum, nach der Ankunft nicht mehr.
+  bool fliegtZu(int truhe) =>
+      edelstein < 1 &&
+      truhe == edelsteinTruhe &&
+      truhe >= 0 &&
+      truhe < offen.length &&
+      offen[truhe] >= 1;
+
+  /// Ob der Edelstein zur Flamme der Truhe [offen] − 1 noch nicht gestartet
+  /// ist oder unterwegs ist ([offen] = Zahl der geöffneten Truhen der Runde,
+  /// der Flug geht immer zur zuletzt geöffneten): Dann brennt diese Flamme
+  /// noch nicht (`FackelPille.brennend` = offen − 1). false, wenn er
+  /// angekommen ist – oder noch keine Truhe offen ist. Der noch nicht
+  /// gestartete Flug zählt mit, damit die Flamme auch im Frame der Antwort
+  /// grau ist, bevor der Spiel-Loop den Flug gestartet hat.
+  bool edelsteinUnterwegs(int offen) =>
+      offen > 0 && (edelstein < 1 || edelsteinTruhe != offen - 1);
+
   /// Maßstab der Karte (Faktor der [BilderbuchSkala]) und Versatz der
   /// Entwurfs-Koordinaten (Karte beginnt unter der Kopfleiste) – meldet der
   /// Screen über [karteEinrichten], daraus rechnet sich die Truhemitte.
@@ -60,15 +96,18 @@ class SchatzKarteAnsicht extends ChangeNotifier {
 
   SchatzRundenPhase get phase => _phase;
 
-  /// Zuletzt gemeldeter Stand von [offen] (Vergleich in [aktualisieren]).
+  /// Zuletzt gemeldeter Stand von [offen], [edelstein] und [puls] (Vergleich
+  /// in [aktualisieren]).
   List<double> _offenStand = const <double>[];
+  double _edelsteinStand = 1;
+  double _pulsStand = 1;
 
   /// Übernimmt den Zustand und benachrichtigt nur, wenn sich etwas geändert
   /// hat (ruht, wenn nichts animiert wird) – auch der Öffnungs-Fortschritt
-  /// [offen] der Truhen zählt als Änderung (Issue #11 AP1: die Welt ändert die
-  /// Liste an Ort und Stelle; das Karten-Widget zeichnet deshalb jeden
-  /// Schritt des Wackelns und Aufklappens neu, auch wenn die übrigen Werte
-  /// stillstehen).
+  /// [offen] der Truhen, der Edelsteinflug [edelstein] und der Flammen-Puls
+  /// [puls] zählen als Änderung (Issue #11 AP1/AP2: die Welt ändert die
+  /// Werte an Ort und Stelle; das Karten-Widget und der Edelstein zeichnen
+  /// deshalb jeden Schritt neu, auch wenn die übrigen Werte stillstehen).
   void aktualisieren({
     required int station,
     required double anschluss,
@@ -77,7 +116,11 @@ class SchatzKarteAnsicht extends ChangeNotifier {
     required SchatzRundenPhase phase,
   }) {
     final offenGeaendert = !listEquals(offen, _offenStand);
+    final edelsteinGeaendert = edelstein != _edelsteinStand;
+    final pulsGeaendert = puls != _pulsStand;
     if (!offenGeaendert &&
+        !edelsteinGeaendert &&
+        !pulsGeaendert &&
         station == _station &&
         anschluss == _anschluss &&
         laufFortschritt == _laufFortschritt &&
@@ -86,6 +129,8 @@ class SchatzKarteAnsicht extends ChangeNotifier {
       return;
     }
     if (offenGeaendert) _offenStand = List.of(offen);
+    if (edelsteinGeaendert) _edelsteinStand = edelstein;
+    if (pulsGeaendert) _pulsStand = puls;
     _station = station;
     _anschluss = anschluss;
     _laufFortschritt = laufFortschritt;
@@ -100,14 +145,18 @@ class SchatzKarteAnsicht extends ChangeNotifier {
 ///
 /// Flame bleibt **nur** hier im Einsatz (Entwurfsentscheidung): Der Spiel-Loop
 /// treibt die reine Rundenlogik [SchatzRunde.tick] an (eine Zeitquelle,
-/// fakeAsync-fähig), führt die Öffnungs-Animation der Truhen, den Lauf von
+/// fakeAsync-fähig), führt die Öffnungs-Animation der Truhen, den Edelsteinflug
+/// zur Flamme der neuen Truhe (Issue #11 AP2 – nur als Zeitwert
+/// [SchatzKarteAnsicht.edelstein], den der Screen malt), den Lauf von
 /// Wizzy und das Nachrücken der Karte (Zeitwerte in [SchatzKarteAnsicht]) und
 /// malt das Konfetti. Die Karte selbst – Hintergrund, Truhen, Wizzy – malt
 /// das Flutter-Widget `SchatzKarte` aus den PNGs in `assets/ui/`; die Welt
 /// zeichnet nichts außer dem Konfetti (durchsichtiger Hintergrund).
 ///
 /// Die Zeit kommt ausschließlich aus dem Spiel-Loop ([update]) – echte Timer
-/// gibt es keine; `tester.pump(Dauer)` treibt damit alles deterministisch.
+/// gibt es keine; `tester.pump(Dauer)` treibt damit alles deterministisch,
+/// auch den Edelsteinflug (Pause im Eltern-Bereich: kein eigener Timer oder
+/// AnimationController).
 ///
 /// AP2 „Vorlesen“: Über [sprichtVorlesen] meldet der Screen, ob gerade
 /// vorgelesen wird. Das Zeitfenster einer Frage beginnt erst, wenn das
@@ -135,10 +184,23 @@ class SchatzWelt extends FlameGame {
   final SchatzKarteAnsicht ansicht = SchatzKarteAnsicht();
 
   /// Abgeschaltete Animationen (`MediaQuery.disableAnimations`, Issue #11
-  /// AP1; meldet der Screen): Die Truhe springt beim Öffnen sofort in den
-  /// offenen Zustand – kein Wackeln, kein Aufklappen, kein Konfetti. Alle
+  /// AP1/AP2; meldet der Screen): Die Truhe springt beim Öffnen sofort in den
+  /// offenen Zustand – kein Wackeln, kein Aufklappen, kein Konfetti –, der
+  /// Edelstein fliegt nicht und die Flamme brennt sofort ohne Puls. Alle
   /// übrigen Zeitabläufe (Zeitfenster, Lauf zur nächsten Truhe) bleiben.
   bool animationenAus = false;
+
+  /// Zahl der brennenden Flammen der Fackel-Pille bei [offen] geöffneten
+  /// Truhen (Issue #11 AP2; der Screen übergibt sie an
+  /// `FackelPille.brennend`): Solange der Edelstein zur Flamme der neuesten
+  /// Truhe noch nicht gestartet ist oder unterwegs ist
+  /// ([SchatzKarteAnsicht.edelsteinUnterwegs]), eine weniger – die Flamme
+  /// brennt erst, wenn er ankommt. Bei abgeschalteten Animationen brennt sie
+  /// sofort, auch im Frame der Antwort, bevor der Spiel-Loop gerechnet hat.
+  int brennendeFlammen(int offen) {
+    if (animationenAus) return offen;
+    return ansicht.edelsteinUnterwegs(offen) ? math.max(0, offen - 1) : offen;
+  }
 
   /// Dauer der Öffnungs-Animation je Truhe in Sekunden.
   static double get oeffneDauer =>
@@ -148,11 +210,24 @@ class SchatzWelt extends FlameGame {
   static double get anschlussDauer =>
       BilderbuchMasse.karteAnschlussDauer.inMilliseconds / 1000;
 
+  /// Dauer des Edelsteinflugs in Sekunden.
+  static double get edelsteinDauer =>
+      BilderbuchMasse.edelsteinFlugDauer.inMilliseconds / 1000;
+
+  /// Dauer des Puls der neu entzündeten Flamme in Sekunden.
+  static double get pulsDauer =>
+      BilderbuchMasse.fackelPulsDauer.inMilliseconds / 1000;
+
   /// Nachrücken der Karte: 0 = gerade gewechselt, 1 = eingerastet (roh, vor
   /// der Ausgleichskurve).
   double _anschluss = 1;
 
   int _letzteStation = 0;
+
+  /// Zahl der geöffneten Truhen, für die der Edelsteinflug schon gestartet
+  /// ist (Issue #11 AP2) – wächst `runde.geoeffneteTruhen` darüber, beginnt
+  /// der Flug zur Flamme der neuen Truhe.
+  int _edelsteinTruhen = 0;
 
   late final ConfettiBurst _konfetti = ConfettiBurst();
 
@@ -168,6 +243,10 @@ class SchatzWelt extends FlameGame {
       ansicht.offen.add(0);
     }
     _letzteStation = runde.station;
+    _edelsteinTruhen = runde.geoeffneteTruhen;
+    // Bereits geöffnete Truhen (injizierte Runde): Deren Flammen brennen,
+    // es läuft kein Edelstein mehr zu ihnen.
+    ansicht.edelsteinTruhe = _edelsteinTruhen - 1;
     _konfetti.priority = 50;
     await add(_konfetti);
     _publizieren();
@@ -198,19 +277,68 @@ class SchatzWelt extends FlameGame {
     // einmaliges Ereignis beim Überschreiten der Schwelle erkannt; mit
     // abgeschalteten Animationen gibt es keins.
     final offen = ansicht.offen;
+    // Wird die neueste Truhe in diesem Frame vollständig offen, bleibt für
+    // den Start des Edelsteinflugs nur der Rest des Frames (Issue #11 AP2).
+    final neueste = runde.geoeffneteTruhen - 1;
+    double? neuOffen;
     for (var i = 0; i < offen.length; i++) {
       final soll = i < runde.geoeffneteTruhen ? 1.0 : 0.0;
       if (offen[i] >= soll) continue;
       final vorher = offen[i];
+      final rest = (soll - vorher) * oeffneDauer;
       offen[i] = animationenAus
           ? soll
           : math.min(soll, offen[i] + dt / oeffneDauer);
+      if (i == neueste && offen[i] >= soll) {
+        neuOffen = math.max(0, dt - (animationenAus ? 0 : rest));
+      }
       if (vorher < BilderbuchMasse.truheWackelnBis &&
           offen[i] >= BilderbuchMasse.truheWackelnBis) {
         _konfettiBeimOeffnen();
       }
     }
+    _edelsteinUndPuls(dt, neuOffen);
     _publizieren();
+  }
+
+  /// Edelsteinflug und Flammen-Puls (Issue #11 AP2): Mit jeder neu geöffneten
+  /// Truhe startet der Flug ([SchatzKarteAnsicht.edelstein] auf 0), er bewegt
+  /// sich aber erst, wenn diese Truhe vollständig offen ist. Wird sie in
+  /// diesem Frame offen, zählt für den Flug nur die übrig gebliebene Zeit
+  /// [neuOffen] (so endet er auch bei groben Zeitsprüngen 1,5 s nach der
+  /// Antwort), sonst der ganze Frame. Bei der Ankunft pulsiert die neu
+  /// entzündete Flamme einmal ([SchatzKarteAnsicht.puls] 0 → 1). Bei
+  /// abgeschalteten Animationen kommt der Edelstein sofort an, ohne Puls.
+  void _edelsteinUndPuls(double dt, double? neuOffen) {
+    if (runde.geoeffneteTruhen != _edelsteinTruhen) {
+      _edelsteinTruhen = runde.geoeffneteTruhen;
+      ansicht.edelstein = 0;
+      ansicht.edelsteinTruhe = _edelsteinTruhen - 1;
+    }
+    if (animationenAus) {
+      ansicht.edelstein = 1;
+      ansicht.puls = 1;
+      return;
+    }
+    final truhe = _edelsteinTruhen - 1;
+    final offen = truhe >= 0 && truhe < ansicht.offen.length
+        ? ansicht.offen[truhe]
+        : 1.0;
+    final flugZeit = neuOffen ?? dt;
+    var pulsZeit = dt;
+    if (ansicht.edelstein < 1 && offen >= 1) {
+      final rest = (1 - ansicht.edelstein) * edelsteinDauer;
+      ansicht.edelstein = math.min(1, ansicht.edelstein + flugZeit / edelsteinDauer);
+      if (ansicht.edelstein >= 1) {
+        // Ankunft: Die Flamme brennt jetzt – und pulsiert einmal, mit der
+        // Zeit, die nach der Ankunft übrig bleibt.
+        ansicht.puls = 0;
+        pulsZeit = math.max(0, flugZeit - rest);
+      }
+    }
+    if (ansicht.puls < 1) {
+      ansicht.puls = math.min(1, ansicht.puls + pulsZeit / pulsDauer);
+    }
   }
 
   /// Die Truhe klappt auf: Münz-Regen (Sternchen) von der aktuellen Truhe

@@ -51,6 +51,21 @@ abstract final class SchatzKeys {
 
   static Key truheKoerper(int index) =>
       ValueKey<String>('schatz-truhe-koerper-$index');
+
+  /// Flamme [index] der Fackel-Pille (Issue #11 AP2) – das `Transform.scale`
+  /// der Flamme (Skalierung 1, beim Entzünden 1 → 1,5 → 1 um die Mitte; im
+  /// Widget unter dem Key steht die Matrix); nur im Baum, wenn die Flamme
+  /// dargestellt wird (auch verloschen/grau). Brennend ist sie, wenn über
+  /// ihrem Bild kein `ColorFiltered` liegt; `tester.getRect` liefert den
+  /// Rahmen ohne die Puls-Skalierung (die Mitte bleibt bei beiden gleich).
+  static Key fackel(int index) => ValueKey<String>('schatz-fackel-$index');
+
+  /// Der fliegende Edelstein (Issue #11 AP2): die Bildfläche unter dem
+  /// `Transform` seiner Bahn von der offenen Truhe zur Flamme (das Bild
+  /// `edelstein.png`) – nur im Baum, solange der Flug läuft; `tester.getRect`
+  /// liefert den skalierten und verschobenen Anzeige-Rahmen (Mitte und Breite
+  /// auf der Bahn, 48 → 24 im Entwurf).
+  static const Key edelstein = ValueKey<String>('schatz-edelstein');
 }
 
 /// Texte der Schatzsuche im Bilderbuch-Stil (Entwurf 05_schatzsuche; die

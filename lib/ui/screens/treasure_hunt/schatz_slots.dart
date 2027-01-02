@@ -197,8 +197,9 @@ class SchatzSlots {
     return (offen > 0 ? 0 : 1) * aktuell * fenster;
   }
 
-  /// Lauf-Anteil von Wizzy zwischen 10 % und 70 % des Stationswechsels
-  /// (0 → 1); davor und danach steht er.
+  /// Lauf-Anteil von Wizzy zwischen 40 % und 90 % des Stationswechsels
+  /// (0 → 1; Issue #11 AP2: erst, nachdem der Edelstein die Flamme entzündet
+  /// hat); davor und danach steht er.
   static double lauf(double laufFortschritt) => ((laufFortschritt -
           BilderbuchMasse.wizzyLaufVon) /
       (BilderbuchMasse.wizzyLaufBis - BilderbuchMasse.wizzyLaufVon))
@@ -212,6 +213,55 @@ class SchatzSlots {
     return -BilderbuchMasse.wizzyHuepfHoehe *
         math.sin(t * math.pi * 3).abs() *
         math.sin(t * math.pi);
+  }
+
+  /// Startpunkt des Edelsteins (Issue #11 AP2) in Entwurfs-Koordinaten: die
+  /// Mitte der offenen, gewachsenen Truhe an Platz 0 (255 breit),
+  /// [BilderbuchMasse.edelsteinStartUeber] × ihrer Breite höher – über dem
+  /// Schatz, aus dem er herausfliegt.
+  static Offset edelsteinStart() {
+    final truheOffen = truhe(0, 1);
+    return Offset(
+      truheOffen.mitte.dx,
+      truheOffen.mitte.dy -
+          BilderbuchMasse.edelsteinStartUeber * truheOffen.breite,
+    );
+  }
+
+  /// Ort und Breite des Edelsteins auf dem Flug von [start] zur [ziel]Mitte
+  /// der neuen Flamme (alles Entwurfs-Koordinaten; der Flug [t] läuft 0 → 1
+  /// in [BilderbuchMasse.edelsteinFlugDauer]). Bahn mit
+  /// `e = Curves.easeInOut.transform(t)`: `x = lerp(startX, zielX, e) +
+  /// sin(e · π) · [BilderbuchMasse.edelsteinBogen]` (Bogen nach rechts),
+  /// `y = lerp(startY, zielY, e)`; die Breite geht von
+  /// [BilderbuchMasse.edelsteinStart] auf [BilderbuchMasse.edelsteinZiel].
+  static ({Offset mitte, double breite}) edelstein(
+    Offset start,
+    Offset zielMitte,
+    double t,
+  ) {
+    final e = Curves.easeInOut.transform(t.clamp(0.0, 1.0));
+    return (
+      mitte: Offset(
+        _lerp(start.dx, zielMitte.dx, e) +
+            math.sin(e * math.pi) * BilderbuchMasse.edelsteinBogen,
+        _lerp(start.dy, zielMitte.dy, e),
+      ),
+      breite: _lerp(
+        BilderbuchMasse.edelsteinStart,
+        BilderbuchMasse.edelsteinZiel,
+        e,
+      ),
+    );
+  }
+
+  /// Skalierung der neu entzündeten Flamme (Issue #11 AP2): einmal kurz
+  /// größer, 1 → [BilderbuchMasse.fackelPulsSkala] → 1 über den Puls
+  /// [puls] (0 → 1); 1 bei [puls] ≥ 1 (inaktiv).
+  static double fackelPuls(double puls) {
+    final t = puls.clamp(0.0, 1.0);
+    return 1 +
+        (BilderbuchMasse.fackelPulsSkala - 1) * math.sin(t * math.pi);
   }
 
   static double _lerp(double a, double b, double t) => lerpDouble(a, b, t)!;

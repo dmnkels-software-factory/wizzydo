@@ -1172,7 +1172,8 @@ class BilderbuchMasse {
   /// wächst an Ort und Stelle von 180 auf [truheOffenGross] – die Unterkante
   /// bleibt stehen. Rückt die Karte weiter, schrumpft sie weich auf
   /// [truheOffen]. Nachrücken der Karte nach dem Lauf (0,3 s); Wizzy läuft
-  /// zwischen 10 % und 70 % des Stationswechsels.
+  /// zwischen 40 % und 90 % des Stationswechsels (Issue #11 AP2: erst nach
+  /// der Ankunft des Edelsteins).
   static const Duration truheOeffnenDauer = Duration(milliseconds: 800);
   static const double truheWackelnBis = 0.4;
   static const double truheOffenGross = 255;
@@ -1190,6 +1191,23 @@ class BilderbuchMasse {
   static const double truheSchatzVersatz = 0.13;
   static const double truheDeckelMinScale = 0.12;
 
+  /// Edelsteinflug (Issue #11 AP2): Ist die Truhe offen (800 ms), fliegt ein
+  /// Edelstein (`edelstein.png`, 256 × 256) in [edelsteinFlugDauer] von der
+  /// offenen Truhe zur Flamme der neuen Truhe in der Fackel-Pille und
+  /// entzündet sie dort – auf einem Bogen nach rechts ([edelsteinBogen] im
+  /// Entwurf 800 × 1280, `sin(e · π)`), die Breite geht von [edelsteinStart]
+  /// auf [edelsteinZiel]. Er startet [edelsteinStartUeber] × Breite der
+  /// offenen Truhe ([truheOffenGross]) über ihrer Mitte, also über dem
+  /// Schatz. Die neu entzündete Flamme wird einmal kurz größer: 1 → 1,5 → 1
+  /// in [fackelPulsDauer] ([fackelPulsSkala]).
+  static const Duration edelsteinFlugDauer = Duration(milliseconds: 700);
+  static const double edelsteinStart = 48;
+  static const double edelsteinZiel = 24;
+  static const double edelsteinBogen = 175;
+  static const double edelsteinStartUeber = 0.12;
+  static const Duration fackelPulsDauer = Duration(milliseconds: 350);
+  static const double fackelPulsSkala = 1.5;
+
   /// Abstand (im 800-Rahmen) zwischen der Unterkante der Kopfleiste und dem
   /// Deckel der offenen Truhe am oberen Platz: Auf dem Entwurf steht sie
   /// frei; auf kleinen Bildschirmen ist die Kopfleiste (Touch-Ziel 72 dp)
@@ -1198,8 +1216,12 @@ class BilderbuchMasse {
   static const double truheKopfAbstand = 8;
 
   static const Duration karteAnschlussDauer = Duration(milliseconds: 300);
-  static const double wizzyLaufVon = 0.1;
-  static const double wizzyLaufBis = 0.7;
+
+  /// Lauf von Wizzy zur nächsten Truhe zwischen 40 % und 90 % des
+  /// Stationswechsels (Issue #11 AP2): Der Edelstein ist nach 1,5 s
+  /// angekommen (Flamme brennt), Wizzy läuft erst danach los.
+  static const double wizzyLaufVon = 0.4;
+  static const double wizzyLaufBis = 0.9;
 
   // –– Mathe-Markt (06_mathe_markt) ––
 

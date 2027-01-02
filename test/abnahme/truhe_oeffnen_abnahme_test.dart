@@ -10,6 +10,9 @@ import 'package:lernolino/app_theme.dart';
 import 'package:lernolino/games/schatzsuche/runde.dart';
 import 'package:lernolino/games/schatzsuche/welt.dart';
 import 'package:lernolino/main.dart';
+import 'package:lernolino/sperre/sperre_dialog.dart';
+import 'package:lernolino/ui/screens/parents/eltern_sheet.dart';
+import 'package:lernolino/ui/screens/treasure_hunt/fackel_pille.dart';
 import 'package:lernolino/ui/screens/treasure_hunt/schatz_karte.dart';
 import 'package:lernolino/ui/screens/treasure_hunt/schatz_keys.dart';
 import 'package:lernolino/ui/screens/treasure_hunt/schatz_slots.dart';
@@ -18,13 +21,15 @@ import 'package:lernolino/ui/widgets/kopfleiste.dart';
 import 'package:lernolino/ui/widgets/skala.dart';
 
 import '../golden/golden_helfer.dart';
+import '../helfer/sperre_helfer.dart';
 import 'abnahme_helfer.dart';
 
-/// Abnahme Issue #11 AP1 – „Truhe wackelt und klappt bei richtiger Antwort
-/// sichtbar auf“ (Variante B des Owners: Deckel klappt auf, Münzen und
-/// Edelsteine kommen zum Vorschein). Kriterien der Spezifikation (alle
-/// [test], geprüft wie ein Kind die Schatzsuche erlebt):
+/// Abnahme Issue #11 – Truhe-Öffnung und Edelsteinflug (Variante B des
+/// Owners: Deckel klappt auf, Münzen und Edelsteine kommen zum Vorschein,
+/// ein Edelstein entzündet die nächste Flamme). Kriterien der Spezifikation
+/// (alle [test], geprüft wie ein Kind die Schatzsuche erlebt):
 ///
+/// AP1 – „Truhe wackelt und klappt bei richtiger Antwort sichtbar auf“
 /// 1.  „Nach richtiger Antwort wackelt die Truhe, dann klappt der Deckel nach
 ///     oben und man sieht Münzen und Edelsteine.“
 /// 3a. „Bei falscher Antwort bleibt die Truhe zu: kein Deckel und kein Schatz
@@ -35,6 +40,21 @@ import 'abnahme_helfer.dart';
 /// 7a. „Kein Overflow bei 800x1280, 600x960 und 411x891 durch die offene
 ///     Truhe; die offene Truhe überdeckt weder Kopfleiste noch Wizzy.“
 ///
+/// AP2 – „Edelstein fliegt zur nächsten Flamme und entzündet sie“
+/// 2.  „Ein Edelstein fliegt von der Truhe zur nächsten Flamme. Die Flamme
+///     brennt erst, wenn er ankommt (1,5 s nach der Antwort).“ – dazu der
+///     Flug in der Pause (Eltern-Bereich): steht still, läuft danach weiter
+///     (Fall 4 der Tests im Issue).
+/// 3b. „Bei falscher Antwort fliegt kein Edelstein und keine Flamme brennt
+///     neu.“
+/// 5b. „Bei abgeschalteten Animationen (`MediaQuery.disableAnimationsOf`)
+///     brennt die Flamme sofort, ohne Flug.“
+/// 6.  „Alles läuft innerhalb der heutigen 5 Sekunden bis zur nächsten
+///     Aufgabe, auch bei der letzten Truhe: Der Flug läuft fertig, danach
+///     erscheint das Rundenende.“
+/// 7b. „Auch während des Edelsteinflugs gibt es bei 800x1280, 600x960 und
+///     411x891 keinen Overflow.“
+///
 /// Gespielt über die echte App-Wurzel aus `main.dart` (Seed 42 über die Test-
 /// Seam `schatzSeed`, damit die Aufgaben feststehen): App öffnen, auf dem Home
 /// die Karte „Schatzsuche“ antippen, den Zauberspruch vom Band lesen und
@@ -44,13 +64,20 @@ import 'abnahme_helfer.dart';
 /// Mitte (310, 525), beim Öffnen wächst sie auf 255 (Unterkante bleibt
 /// stehen), offene Truhe oben 200 breit mit Mitte (400, 300); Öffnen 0,8 s
 /// (Wackeln bis 0,4 = 320 ms, dann Deckel, Strahlen, Schatz, Kiste); Lauf zur
-/// nächsten Truhe 5 s, Nachrücken der Karte 0,3 s.
+/// nächsten Truhe 5 s, Nachrücken der Karte 0,3 s. Edelsteinflug (AP2): mit
+/// dem Öffnen startet der Edelstein (48 breit) über der offenen Truhe und
+/// fliegt in 0,7 s in einem Bogen nach rechts zur neuen Flamme der Fackel-
+/// Pille (24 breit) – Ankunft 1,5 s nach der Antwort, erst dann brennt die
+/// Flamme; Wizzy läuft erst ab 2 s los.
 ///
 /// Sichtbarkeit wird am gerenderten Bild geprüft (Farbe am Bildschirmpunkt,
 /// Muster `captureImage`): Münzen und Edelsteine der offenen Truhe müssen
-/// Farbe auf dem Bildschirm zeigen, die geschlossene Truhe dort braunes Holz.
-/// Die Ebenen der Truhe trägt die App mit den Keys `SchatzKeys.truhe*` (je
-/// Truhe ihr Index) – nur im Baum, wenn sie sichtbar sind.
+/// Farbe auf dem Bildschirm zeigen, die geschlossene Truhe dort braunes Holz;
+/// eine brennende Flamme ist orange, eine verloschene grau und blass. Die
+/// Ebenen der Truhe trägt die App mit den Keys `SchatzKeys.truhe*` (je
+/// Truhe ihr Index) – nur im Baum, wenn sie sichtbar sind; der fliegende
+/// Edelstein (`SchatzKeys.edelstein`) nur, solange der Flug läuft, die
+/// Flammen als `SchatzKeys.fackel(index)` (brennend: kein Grau-Filter).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -173,6 +200,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
+  /// Wie [ladeBilder], aber ohne Spielzeit (nur Frames der Länge 0) – für
+  /// Momentaufnahmen und Farbproben mitten im Edelsteinflug, der sonst
+  /// weiterliefe.
+  Future<void> dekodiereOhneZeit(WidgetTester tester) async {
+    await tester.pump();
+    for (final element in find.byType(Image).evaluate().toList()) {
+      final provider = (element.widget as Image).image;
+      await tester.runAsync(
+        () => precacheImage(provider, element, onError: (_, _) {}),
+      );
+    }
+    await tester.pump();
+    await tester.pump();
+  }
+
   /// Startet die echte App-Wurzel (entspricht `runApp`) in der Zielgröße mit
   /// geseedeter Schatzsuche; der Home-Screen ist sichtbar.
   Future<void> starteApp(WidgetTester tester, Size groesse) async {
@@ -272,15 +314,21 @@ void main() {
     }
   }
 
-  /// Bildschirmfoto nach `build/abnahme-bilder/` (kein Prüfkriterium).
-  Future<void> bildschirmfoto(WidgetTester tester, String name) async {
+  /// Bildschirmfoto nach `build/abnahme-bilder/<paket>-<ablauf>.png` (kein
+  /// Prüfkriterium); [paket] trennt die Bilder der Arbeitspakete („ap1“,
+  /// „ap2“), eine Nummer vor dem Ablauf hält die Schrittfolge im Paket.
+  Future<void> bildschirmfoto(
+    WidgetTester tester,
+    String name, {
+    String paket = 'ap1',
+  }) async {
     Directory('build/abnahme-bilder').createSync(recursive: true);
     final vorher = autoUpdateGoldenFiles;
     autoUpdateGoldenFiles = true;
     try {
       await expectLater(
         find.byType(LernolinoApp),
-        matchesGoldenFile('../../build/abnahme-bilder/issue11-ap1-$name.png'),
+        matchesGoldenFile('../../build/abnahme-bilder/$paket-$name.png'),
       );
     } finally {
       autoUpdateGoldenFiles = vorher;
@@ -818,6 +866,568 @@ void main() {
         pruefeZu(tester, 1);
         pruefeLage(tester, 'oben nachgerückt ($name)', groesse, wizzyStrikt: true);
         expect(tester.takeException(), isNull, reason: 'Kein Overflow nach dem Weiterrücken ($name)');
+      },
+      timeout: const Timeout(Duration(minutes: 5)),
+    );
+  }
+
+  // ===========================================================================
+  // AP2 – Edelstein fliegt zur nächsten Flamme und entzündet sie
+  // ===========================================================================
+
+  /// Dauer des Edelsteinflugs (Spezifikation: 700 ms); er startet mit dem
+  /// Ende des Öffnens (800 ms) – Ankunft 1,5 s nach der Antwort.
+  const flug = BilderbuchMasse.edelsteinFlugDauer;
+
+  Finder fackelPille() =>
+      inScreen(find.byKey(const ValueKey<String>('schatz-fackeln')));
+  Finder fackel(int i) => inScreen(find.byKey(SchatzKeys.fackel(i)));
+
+  /// Das Bild der Flamme [i] unter ihrem `Transform.scale` (Puls) – sein
+  /// Rahmen ist der, den der Nutzer sieht.
+  Finder fackelBild(int i) => find.descendant(
+    of: fackel(i),
+    matching: bildMitAsset(BilderbuchAssets.flamme),
+  );
+
+  /// Der fliegende Edelstein – nur im Baum, solange der Flug läuft.
+  Finder edelstein() => inScreen(find.byKey(SchatzKeys.edelstein));
+  Finder rundenEnde() =>
+      inScreen(find.byKey(const ValueKey<String>('schatz-rundenende')));
+
+  /// Grau-Filter über den verloschenen Flammen der Pille.
+  Finder grauFilter() =>
+      find.descendant(of: fackelPille(), matching: find.byType(ColorFiltered));
+
+  /// Sichtbar brennend: über dem Bild der Flamme [i] liegt kein Grau-Filter.
+  bool brennt(int i) =>
+      find
+          .descendant(of: fackel(i), matching: find.byType(ColorFiltered))
+          .evaluate()
+          .isEmpty;
+
+  /// Zahl der brennenden Flammen, wie die Pille sie zeigt.
+  int brennendeFlammen(WidgetTester tester) =>
+      truhenDerRunde - grauFilter().evaluate().length;
+
+  /// Puls-Skalierung der Flamme [i] (1 = ruhig; nach dem Entzünden einmal
+  /// 1 → 1,5 → 1).
+  double fackelSkala(WidgetTester tester, int i) =>
+      tester.widget<Transform>(fackel(i)).transform.entry(0, 0);
+
+  Future<Color> flammeFarbe(WidgetTester tester, int i) => farbeAmPunkt(
+    tester,
+    relativ(tester.getRect(fackelBild(i)), 0.25, 0.5),
+  );
+
+  Future<void> erwarteFlammeBrennt(WidgetTester tester, int i, String wann) async {
+    expect(brennt(i), isTrue, reason: '$wann: Flamme ${i + 1} brennt (kein Grau-Filter)');
+    final c = await flammeFarbe(tester, i);
+    final (r, _, b, _) = kanaele(c);
+    expect(r - b, greaterThan(80), reason: '$wann: Flamme ${i + 1} in Orange: $c');
+  }
+
+  Future<void> erwarteFlammeGrau(WidgetTester tester, int i, String wann) async {
+    expect(brennt(i), isFalse, reason: '$wann: Flamme ${i + 1} ist verloschen (Grau-Filter)');
+    final c = await flammeFarbe(tester, i);
+    final (r, g, b, _) = kanaele(c);
+    expect((r - b).abs(), lessThan(30), reason: '$wann: Flamme ${i + 1} ist grau, nicht orange: $c');
+    expect(r, greaterThan(170), reason: '$wann: Verloschene Flamme ist blass (40 % Deckkraft): $c');
+    expect(g, closeTo(r, 12), reason: '$wann: Verloschene Flamme ist grau: $c');
+  }
+
+  // ---- Kriterium 2: Edelstein fliegt zur Flamme, die erst bei Ankunft brennt
+
+  testWidgets(
+    'AP2-2: Richtige Antwort → die Truhe klappt auf, ein Edelstein steigt über ihr auf und fliegt in einem Bogen zur nächsten Flamme der Kopfleiste → unterwegs (1,2 s, 1,45 s) ist die Flamme noch grau → 1,5 s nach der Antwort kommt er an: der Edelstein ist weg, die Flamme brennt orange (800x1280 dp, echte App)',
+    (tester) async {
+      await starteApp(tester, gross);
+      await oeffneSchatzsuche(tester);
+      final welt = weltVon(tester);
+      const skala = 1.0;
+      expect(edelstein(), findsNothing, reason: 'Vor der Antwort fliegt nichts');
+      expect(grauFilter(), findsNWidgets(truhenDerRunde), reason: 'Alle Flammen sind verloschen');
+      await erwarteFlammeGrau(tester, 0, 'Vor der Antwort');
+      final flamme0 = tester.getRect(fackelBild(0));
+
+      await tippeRichtig(tester);
+
+      // 800 ms: Die Truhe ist offen – der Edelstein startet über ihrer Mitte,
+      // etwas oberhalb (über dem Schatz), weit unter der Flamme.
+      await tester.pump(oeffnen);
+      expect(welt.ansicht.offen[0], 1, reason: 'Truhe offen nach ${oeffnen.inMilliseconds} ms');
+      expect(edelstein(), findsOneWidget, reason: 'Mit dem Öffnen startet der Edelstein');
+      final start = tester.getRect(edelstein());
+      expect(
+        start.center,
+        offsetMoreOrLessEquals(SchatzSlots.edelsteinStart() * skala, epsilon: 0.5),
+        reason: 'Start: Mitte der offenen Truhe, etwas oberhalb',
+      );
+      expect(start.width, closeTo(BilderbuchMasse.edelsteinStart * skala, 0.5), reason: 'Edelstein 48 breit am Start');
+      expect(
+        start.center.dx,
+        closeTo(BilderbuchMasse.truhePlatzAktuell.dx * skala, 0.5),
+        reason: 'Der Edelstein startet über der Truhe',
+      );
+      final truheMitte = SchatzSlots.truhe(0, 1).mitte * skala;
+      expect(
+        start.center.dy,
+        lessThan(truheMitte.dy - 20),
+        reason: 'Der Edelstein startet über dem Schatz: Mitte der offenen Truhe ($truheMitte), etwas oberhalb',
+      );
+      expect(
+        start.center.dy,
+        greaterThan(tester.getRect(rahmenBild(0)).top),
+        reason: 'Der Edelstein startet innerhalb der offenen Truhe, über dem Schatz',
+      );
+      expect(
+        start.center.dy - flamme0.center.dy,
+        greaterThan(200),
+        reason: 'Der Edelstein startet weit unter der Flamme in der Kopfleiste',
+      );
+      await dekodiereOhneZeit(tester);
+      await erwarteFlammeGrau(tester, 0, 'Flugstart (800 ms)');
+      expect(brennendeFlammen(tester), 0, reason: 'Beim Start brennt noch keine Flamme');
+      expect(
+        find.bySemanticsLabel('Truhe 2 von $truhenDerRunde'),
+        findsOneWidget,
+        reason: 'Der Vorlesetext zählt die geöffnete Truhe („offen“)',
+      );
+
+      // 1200 ms: mitten im Flug – der Edelstein ist nach oben gewandert, im
+      // Bogen nach rechts ausgeschwungen (die Flamme liegt links) und wird
+      // kleiner; die Flamme ist noch grau.
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(welt.ansicht.edelstein, closeTo(400 / flug.inMilliseconds, 0.01));
+      expect(edelstein(), findsOneWidget, reason: 'Nach 1,2 s ist der Edelstein unterwegs');
+      final mitte = tester.getRect(edelstein());
+      expect(
+        mitte.center.dy,
+        lessThan(start.center.dy - 100),
+        reason: 'Der Edelstein fliegt der Kopfleiste entgegen: $start → $mitte',
+      );
+      expect(
+        mitte.center.dx,
+        greaterThan(start.center.dx + 20),
+        reason: 'Der Flug schwingt in einem Bogen nach rechts aus (die Flamme liegt links): $mitte',
+      );
+      expect(
+        mitte.width,
+        inInclusiveRange(BilderbuchMasse.edelsteinZiel * skala, start.width - 1),
+        reason: 'Der Edelstein wird auf dem Flug kleiner (48 → 24)',
+      );
+      expect(
+        find.descendant(of: edelstein(), matching: bildMitAsset(BilderbuchAssets.edelstein)),
+        findsOneWidget,
+        reason: 'Der fliegende Edelstein ist das Bild edelstein.png',
+      );
+      await dekodiereOhneZeit(tester);
+      await erwarteFlammeGrau(tester, 0, 'mitten im Flug (1,2 s)');
+      expect(brennendeFlammen(tester), 0, reason: 'Während des Flugs brennt die neue Flamme noch nicht');
+      expect(
+        tester.widget<FackelPille>(inScreen(find.byType(FackelPille))).brennend,
+        0,
+        reason: 'Die Pille zeigt 0 brennende Flammen (1 weniger als offen)',
+      );
+      // Sichtbar: An der Stelle, wo der Edelstein steht, ist er gemalt –
+      // nach der Ankunft zeigt der Bildschirm dort etwas anderes.
+      final edelsteinFarbe = await farbeAmPunkt(tester, mitte.center);
+      await bildschirmfoto(tester, '01-edelsteinflug', paket: 'ap2');
+
+      // 1450 ms: kurz vor der Ankunft – dicht an der Flamme, fast auf Zielgröße
+      // geschrumpft; die Flamme brennt noch nicht (1,5 s nicht erreicht).
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(edelstein(), findsOneWidget, reason: 'Kurz vor 1,5 s ist der Edelstein noch unterwegs');
+      final knapp = tester.getRect(edelstein());
+      expect(
+        (knapp.center - flamme0.center).distance,
+        lessThan(25),
+        reason: 'Kurz vor der Ankunft ist der Edelstein an der Flamme: $knapp, Flamme $flamme0',
+      );
+      expect(
+        knapp.width,
+        closeTo(BilderbuchMasse.edelsteinZiel * skala, 2),
+        reason: 'Der Edelstein ist auf 24 geschrumpft (Zielgröße)',
+      );
+      await erwarteFlammeGrau(tester, 0, 'kurz vor der Ankunft (1,45 s)');
+
+      // 1600 ms: angekommen (1,5 s) – der Edelstein ist weg, die Flamme brennt.
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(welt.ansicht.edelstein, 1, reason: 'Der Edelstein ist angekommen');
+      expect(edelstein(), findsNothing, reason: 'Nach der Ankunft ist der Edelstein nicht mehr im Bild');
+      await erwarteFlammeBrennt(tester, 0, 'nach der Ankunft (1,6 s)');
+      expect(brennendeFlammen(tester), 1, reason: 'Genau die erste Flamme brennt');
+      expect(grauFilter(), findsNWidgets(truhenDerRunde - 1), reason: 'Die übrigen Flammen bleiben grau');
+      expect(
+        find.bySemanticsLabel('Truhe 2 von $truhenDerRunde'),
+        findsOneWidget,
+        reason: 'Der Vorlesetext bleibt „Truhe 2 von 6“',
+      );
+      expect(
+        await farbeAmPunkt(tester, mitte.center),
+        isNot(edelsteinFarbe),
+        reason: 'Der Edelstein war auf dem Flug sichtbar gemalt ($edelsteinFarbe) – nach der Ankunft nicht mehr',
+      );
+      expect(fackelSkala(tester, 0), greaterThan(1), reason: 'Die neu entzündete Flamme wird einmal kurz größer (Puls)');
+      await dekodiereOhneZeit(tester);
+      await bildschirmfoto(tester, '02-flamme-brennt', paket: 'ap2');
+      expect(tester.takeException(), isNull);
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
+
+  // ---- Kriterium 2 (Fall 4 des Issues): Pause während des Flugs ------------
+
+  testWidgets(
+    'AP2-2 (Pause): Edelstein unterwegs → Eltern-Bereich öffnen (langer Druck auf den Lautsprecher, Erwachsenen-Sperre, Eltern-Sheet) → der Edelstein steht mitten im Flug still, die Flamme bleibt grau, 4 s lang → Eltern-Bereich schließen → der Flug läuft von derselben Stelle weiter, der Edelstein kommt an, die Flamme brennt, nach dem Lauf steht die nächste Aufgabe (800x1280 dp, echte App)',
+    (tester) async {
+      await starteApp(tester, gross);
+      await oeffneSchatzsuche(tester);
+      final welt = weltVon(tester);
+      await tippeRichtig(tester);
+      await tester.pump(oeffnen);
+      expect(welt.ansicht.offen[0], 1);
+      expect(edelstein(), findsOneWidget, reason: 'Der Edelstein ist gestartet');
+      // 200 ms in den Flug hinein: Der Edelstein ist aufgestiegen.
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(welt.ansicht.edelstein, closeTo(200 / flug.inMilliseconds, 0.01));
+
+      // Eltern-Bereich wie ein Elternteil öffnen: langer Druck auf den
+      // Lautsprecher → Erwachsenen-Sperre. Ab dem langen Druck pausiert das
+      // Spiel (Issue #88): Der Edelstein steht, wo er gerade ist.
+      await tester.longPress(key('touch-ton').hitTestable());
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(SperreKeys.dialog), findsOneWidget, reason: 'Langer Druck auf den Lautsprecher bringt die Erwachsenen-Sperre');
+      expect(edelstein(), findsOneWidget, reason: 'Der Edelstein ist mitten im Flug stehen geblieben');
+      final gestellt = tester.getRect(edelstein());
+      final gestelltTeil = welt.ansicht.edelstein;
+      expect(gestelltTeil, inExclusiveRange(0, 1), reason: 'Der Flug ist erst teilweise gelaufen');
+      expect(gestellt.center.dy, lessThan(SchatzSlots.edelsteinStart().dy - 1), reason: 'Der Edelstein ist schon aufgestiegen');
+
+      // 2 s Sperre offen: nichts bewegt sich – weder Edelstein noch Flamme,
+      // keine neue Aufgabe, kein Rundenende.
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(edelstein(), findsOneWidget, reason: 'Nach 2 s Sperre ist der Edelstein noch unterwegs');
+      expect(
+        tester.getRect(edelstein()),
+        rectMoreOrLessEquals(gestellt, epsilon: 1e-6),
+        reason: 'Während der Pause bleibt der Edelstein an derselben Stelle',
+      );
+      expect(welt.ansicht.edelstein, gestelltTeil, reason: 'Der Flug steht still');
+      expect(brennt(0), isFalse, reason: 'Die Flamme brennt in der Pause nicht');
+      expect(find.text(SchatzTexte.lob), findsOneWidget, reason: 'In der Pause kommt keine neue Aufgabe');
+      expect(zauberspruch(), findsNothing);
+      expect(rundenEnde(), findsNothing);
+
+      // Sperre bestehen → Eltern-Sheet fährt hoch (Spiel bleibt pausiert),
+      // 2 s offen: der Edelstein steht weiter still.
+      await loeseSperre(tester);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(SperreKeys.dialog), findsNothing, reason: 'Nach bestandener Sperre schließt der Dialog');
+      expect(find.byType(ElternBereichSheet).hitTestable(), findsOneWidget, reason: 'Das Eltern-Sheet ist über der Schatzsuche offen');
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(
+        tester.getRect(edelstein()),
+        rectMoreOrLessEquals(gestellt, epsilon: 1e-6),
+        reason: 'Auch bei offenem Eltern-Bereich (insgesamt 4 s) steht der Edelstein still',
+      );
+      expect(brennt(0), isFalse, reason: 'Die Flamme brennt bei offenem Eltern-Bereich nicht');
+      await dekodiereOhneZeit(tester);
+      await bildschirmfoto(tester, '03-pause-elternbereich', paket: 'ap2');
+
+      // Schließen durch Tipp neben das Sheet: Das Spiel läuft ab dem Tipp
+      // weiter (das Sheet blendet nur noch aus) – der Edelstein fliegt von
+      // derselben Stelle weiter und kommt an, die Flamme brennt.
+      await tester.tapAt(const Offset(30, 40));
+      final schritte = <Rect>[];
+      for (var i = 0; i < 40 && edelstein().evaluate().isNotEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        if (edelstein().evaluate().isNotEmpty) schritte.add(tester.getRect(edelstein()));
+      }
+      expect(find.byType(ElternBereichSheet), findsNothing, reason: 'Tipp neben das Sheet schließt den Eltern-Bereich');
+      expect(edelstein(), findsNothing, reason: 'Nach dem Fortsetzen kommt der Edelstein an');
+      expect(schritte, isNotEmpty, reason: 'Der Flug lief nach der Pause weiter, statt zu springen');
+      expect(
+        schritte.any((r) => (r.center - gestellt.center).distance > 1),
+        isTrue,
+        reason: 'Der Edelstein bewegt sich nach dem Fortsetzen weiter: $gestellt → $schritte',
+      );
+      for (var i = 1; i < schritte.length; i++) {
+        expect(
+          schritte[i].center.dy,
+          lessThanOrEqualTo(schritte[i - 1].center.dy + 1e-6),
+          reason: 'Nach der Pause fliegt der Edelstein weiter Richtung Kopfleiste: $schritte',
+        );
+      }
+      expect(welt.ansicht.edelstein, 1);
+      await erwarteFlammeBrennt(tester, 0, 'nach der Pause');
+
+      // Der Lauf zur nächsten Truhe läuft normal weiter.
+      await laufeZurNaechstenTruhe(tester);
+      expect(welt.runde.station, 1, reason: 'Lauf zur nächsten Station beendet');
+      expect(zauberspruch(), findsOneWidget, reason: 'Die nächste Aufgabe steht');
+      expect(brennt(0), isTrue, reason: 'Die erste Flamme brennt weiter');
+      expect(edelstein(), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
+
+  // ---- Kriterium 3b: Falsche Antwort → kein Edelstein, keine Flamme neu ----
+
+  testWidgets(
+    'AP2-3b: Falsche Antwort → 2 s lang fliegt kein Edelstein (nirgends im Bild), alle 6 Flammen bleiben grau, keine brennt neu, kein Puls → erst die richtige Antwort lässt den Edelstein zur Flamme fliegen und sie nach der Ankunft entzünden (800x1280 dp, echte App)',
+    (tester) async {
+      await starteApp(tester, gross);
+      await oeffneSchatzsuche(tester);
+      final welt = weltVon(tester);
+      final runde = rundeVon(tester);
+      await erwarteFlammeGrau(tester, 0, 'Vor der Antwort');
+      final falscheZahl = await tippeFalsch(tester);
+
+      // In den 2 s, in denen nach einer richtigen Antwort Wackeln (320 ms),
+      // Öffnen (800 ms) und Flug (bis 1,5 s) lägen: nichts davon beginnt.
+      var verstrichen = 0;
+      for (final ms in const <int>[100, 400, 500, 500, 500]) {
+        await tester.pump(Duration(milliseconds: ms));
+        verstrichen += ms;
+        expect(edelstein(), findsNothing, reason: 'Nach $verstrichen ms: nach einer falschen Antwort fliegt kein Edelstein');
+      }
+      expect(runde.versuche, 1);
+      expect(welt.ansicht.offen, everyElement(0), reason: 'Keine Truhe öffnet sich');
+      expect(welt.ansicht.edelstein, 1, reason: 'Kein Flug gestartet');
+      expect(welt.ansicht.puls, 1, reason: 'Kein Puls');
+      expect(grauFilter(), findsNWidgets(truhenDerRunde), reason: 'Alle Flammen sind noch verloschen');
+      expect(
+        tester.widget<FackelPille>(inScreen(find.byType(FackelPille))).brennend,
+        0,
+        reason: 'Keine Flamme brennt',
+      );
+      for (var i = 0; i < truhenDerRunde; i++) {
+        expect(fackelSkala(tester, i), 1, reason: 'Flamme ${i + 1} pulsiert nicht');
+      }
+      await erwarteFlammeGrau(tester, 0, '2 s nach der falschen Antwort');
+      expect(find.bySemanticsLabel('Truhe 1 von $truhenDerRunde'), findsOneWidget, reason: 'Kein Fortschritt');
+      expect(find.text(SchatzTexte.hinweis), findsOneWidget, reason: 'Der Hinweis steht weiter');
+      await bildschirmfoto(tester, '04-falsche-antwort', paket: 'ap2');
+      expect(falscheZahl, isNot(runde.aufgabe!.antwort));
+
+      // Jetzt die richtige Antwort: Der Edelstein fliegt, die Flamme brennt
+      // erst nach der Ankunft – der Flug hängt also an der richtigen Antwort.
+      await tippeRichtig(tester);
+      await tester.pump(const Duration(milliseconds: 1200));
+      expect(edelstein(), findsOneWidget, reason: 'Nach der richtigen Antwort fliegt der Edelstein');
+      expect(brennt(0), isFalse, reason: 'Unterwegs brennt die Flamme noch nicht');
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(edelstein(), findsNothing);
+      await erwarteFlammeBrennt(tester, 0, 'nach der richtigen Antwort');
+      expect(tester.takeException(), isNull);
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
+
+  // ---- Kriterium 5b: Abgeschaltete Animationen → Flamme sofort, kein Flug --
+
+  testWidgets(
+    'AP2-5b: Abgeschaltete Animationen (MediaQuery.disableAnimations, wie „Animationen entfernen“ im System) → nach der richtigen Antwort brennt die Flamme vom ersten Frame an, ohne Flug: kein Edelstein im Bild, kein Puls, auch 1,6 s später nicht (800x1280 dp, echte App)',
+    (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await starteApp(tester, gross);
+      await oeffneSchatzsuche(tester);
+      final welt = weltVon(tester);
+      expect(
+        MediaQuery.disableAnimationsOf(tester.element(find.byType(SchatzsucheScreen))),
+        isTrue,
+        reason: 'Die System-Einstellung erreicht die Schatzsuche',
+      );
+      await erwarteFlammeGrau(tester, 0, 'Vor der Antwort');
+
+      await tippeRichtig(tester);
+      // Erster Frame nach dem Tipp: Flamme brennt, kein Edelstein.
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(
+        tester.widget<FackelPille>(inScreen(find.byType(FackelPille))).brennend,
+        1,
+        reason: 'Ab dem ersten Frame brennt die Flamme (brennend = offen)',
+      );
+      await erwarteFlammeBrennt(tester, 0, 'erster Frame nach der Antwort');
+      expect(edelstein(), findsNothing, reason: 'Ohne Flug ist kein Edelstein im Bild');
+      expect(welt.ansicht.offen[0], 1, reason: 'Die Truhe ist sofort offen');
+
+      // In den 1,6 s, in denen der Edelstein sonst öffnet und fliegt: bleibt
+      // alles beim Endzustand – kein Edelstein, die Flamme brennt, ohne Puls.
+      var verstrichen = 16;
+      for (final ms in const <int>[100, 300, 184, 500, 500]) {
+        await tester.pump(Duration(milliseconds: ms));
+        verstrichen += ms;
+        expect(edelstein(), findsNothing, reason: 'Nach $verstrichen ms: kein Edelstein (kein Flug)');
+        expect(brennt(0), isTrue, reason: 'Nach $verstrichen ms brennt die Flamme weiter');
+        expect(fackelSkala(tester, 0), 1, reason: 'Nach $verstrichen ms pulsiert die Flamme nicht (reduzierte Bewegung)');
+      }
+      expect(welt.ansicht.edelstein, 1, reason: 'Der Edelstein ist sofort „angekommen“');
+      expect(welt.ansicht.puls, 1);
+      expect(brennendeFlammen(tester), 1);
+      expect(grauFilter(), findsNWidgets(truhenDerRunde - 1));
+      await erwarteFlammeBrennt(tester, 0, '1,6 s nach der Antwort');
+      expect(find.bySemanticsLabel('Truhe 2 von $truhenDerRunde'), findsOneWidget);
+      await bildschirmfoto(tester, '05-ohne-animation-flamme', paket: 'ap2');
+      expect(tester.takeException(), isNull);
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
+
+  // ---- Kriterium 6: Alles innerhalb der 5 s, auch bei der letzten Truhe ----
+
+  testWidgets(
+    'AP2-6: Sechs Truhen nacheinander lösen → nach jeder Antwort ist der Edelsteinflug (1,5 s) fertig und die Flamme brennt, bevor nach 5 s die nächste Aufgabe steht → auch bei der letzten Truhe fliegt der Edelstein fertig und entzündet die sechste Flamme, während des Flugs ist die Runde noch nicht zu Ende; erst nach dem Lauf erscheint das Rundenende (800x1280 dp, echte App)',
+    (tester) async {
+      await starteApp(tester, gross);
+      await oeffneSchatzsuche(tester);
+      final welt = weltVon(tester);
+      final runde = welt.runde;
+      expect(runde.truhenZahl, truhenDerRunde);
+
+      // Truhen 1–5: Flug (1,5 s) und Flamme lange vor der nächsten Aufgabe (5 s).
+      for (var truhe = 0; truhe < truhenDerRunde - 1; truhe++) {
+        expect(zauberspruch(), findsOneWidget, reason: 'Aufgabe ${truhe + 1} steht');
+        expect(edelstein(), findsNothing, reason: 'Vor der Antwort ${truhe + 1} fliegt nichts');
+        expect(brennt(truhe), isFalse, reason: 'Flamme ${truhe + 1} ist noch grau');
+        await tippeRichtig(tester);
+
+        // 1,2 s: Der Edelstein ist zur Flamme ${truhe + 1} unterwegs, noch
+        // keine neue Aufgabe (der Lauf dauert 5 s).
+        await tester.pump(const Duration(milliseconds: 1200));
+        expect(edelstein(), findsOneWidget, reason: 'Truhe ${truhe + 1}: Edelstein unterwegs');
+        expect(brennt(truhe), isFalse, reason: 'Truhe ${truhe + 1}: Flamme brennt erst bei Ankunft');
+        expect(zauberspruch(), findsNothing, reason: 'Truhe ${truhe + 1}: noch im Lauf, keine neue Aufgabe');
+
+        // 1,6 s: Flug fertig, Flamme brennt – 3,4 s bevor die nächste
+        // Aufgabe kommt.
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(edelstein(), findsNothing, reason: 'Truhe ${truhe + 1}: Flug nach 1,6 s fertig');
+        await erwarteFlammeBrennt(tester, truhe, 'Truhe ${truhe + 1}: Flamme brennt nach 1,6 s');
+        expect(brennendeFlammen(tester), truhe + 1, reason: 'Truhe ${truhe + 1}: ${truhe + 1} Flammen brennen');
+        expect(grauFilter(), findsNWidgets(truhenDerRunde - truhe - 1));
+        expect(find.text(SchatzTexte.lob).hitTestable(), findsOneWidget, reason: 'Truhe ${truhe + 1}: noch im Lob (Lauf zur nächsten Truhe)');
+        expect(rundenEnde(), findsNothing, reason: 'Truhe ${truhe + 1}: kein Rundenende mitten in der Runde');
+
+        // Rest des Laufs (bis 5,1 s) und Nachrücken: nächste Aufgabe, alle
+        // bisherigen Flammen brennen, kein Edelstein mehr im Bild.
+        await tester.pump(const Duration(milliseconds: 3500));
+        expect(zauberspruch(), findsOneWidget, reason: 'Truhe ${truhe + 1}: nach 5,1 s steht die nächste Aufgabe');
+        expect(runde.station, truhe + 1, reason: 'Truhe ${truhe + 1}: Wechsel zur nächsten Station');
+        expect(find.text(SchatzTexte.lob), findsNothing);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(edelstein(), findsNothing);
+        for (var f = 0; f <= truhe; f++) {
+          expect(brennt(f), isTrue, reason: 'Flamme ${f + 1} brennt weiter');
+        }
+      }
+
+      // Letzte Truhe: Der Flug läuft fertig und entzündet die letzte Flamme –
+      // das Rundenende erscheint erst danach (nach dem Lauf von 5 s).
+      expect(runde.station, truhenDerRunde - 1);
+      expect(zauberspruch(), findsOneWidget, reason: 'Die letzte Aufgabe steht');
+      expect(grauFilter(), findsOneWidget, reason: 'Nur die letzte Flamme ist noch grau');
+      expect(rundenEnde(), findsNothing);
+      await tippeRichtig(tester);
+      await tester.pump(const Duration(milliseconds: 1200));
+      expect(edelstein(), findsOneWidget, reason: 'Letzte Truhe: Der Edelstein fliegt zur letzten Flamme');
+      expect(brennt(truhenDerRunde - 1), isFalse, reason: 'Letzte Flamme brennt erst bei Ankunft');
+      expect(rundenEnde(), findsNothing, reason: 'Während des Flugs ist die Runde noch nicht zu Ende');
+      expect(find.text(SchatzTexte.lob), findsOneWidget);
+      await dekodiereOhneZeit(tester);
+      await bildschirmfoto(tester, '06-letzte-truhe-flug', paket: 'ap2');
+
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(edelstein(), findsNothing, reason: 'Letzte Truhe: Flug nach 1,6 s fertig');
+      await erwarteFlammeBrennt(tester, truhenDerRunde - 1, 'letzte Flamme brennt nach der Ankunft');
+      expect(brennendeFlammen(tester), truhenDerRunde, reason: 'Alle 6 Flammen brennen');
+      expect(grauFilter(), findsNothing);
+      expect(rundenEnde(), findsNothing, reason: 'Das Rundenende erscheint erst nach dem Lauf (5 s), nicht mit der Ankunft');
+      expect(find.text(SchatzTexte.lob), findsOneWidget, reason: 'Noch im Lob-Band bis zum Laufende');
+
+      // 4,9 s: noch im Lauf; 5,2 s: Rundenende – nach dem fertigen Flug.
+      await tester.pump(const Duration(milliseconds: 3300));
+      expect(rundenEnde(), findsNothing, reason: 'Nach 4,9 s steht das Rundenende noch nicht (Lauf läuft)');
+      expect(edelstein(), findsNothing);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(runde.phase, SchatzRundenPhase.abgeschlossen, reason: 'Nach dem Lauf ist die Runde abgeschlossen');
+      expect(rundenEnde().hitTestable(), findsOneWidget, reason: 'Nach dem Lauf erscheint das Rundenende');
+      expect(find.text('Runde geschafft!'), findsOneWidget);
+      expect(edelstein(), findsNothing, reason: 'Am Rundenende fliegt nichts mehr');
+      expect(tester.takeException(), isNull);
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
+
+  // ---- Kriterium 7b: Kein Overflow während des Edelsteinflugs --------------
+
+  for (final (nr, (name, groesse)) in geraete.indexed) {
+    testWidgets(
+      'AP2-7b: Bei $name dp kein Overflow während des Edelsteinflugs – am Start über der Truhe, im Bogen, kurz vor der Flamme und nach der Ankunft mit Puls; der Edelstein bleibt im Bild und überdeckt Wizzy nicht (echte App)',
+      (tester) async {
+        await starteApp(tester, groesse);
+        await oeffneSchatzsuche(tester);
+        final welt = weltVon(tester);
+        final skala = BilderbuchSkala.fuer(groesse);
+        await tippeRichtig(tester);
+        await tester.pump(oeffnen);
+        expect(welt.ansicht.offen[0], 1);
+
+        /// Der Edelstein ist unterwegs, vollständig im Bild, in seiner Größe
+        /// (48 → 24 im Entwurf × Maßstab) und überdeckt Wizzy nicht – und
+        /// nichts läuft über.
+        void pruefeFlug(String wann) {
+          expect(tester.takeException(), isNull, reason: '$wann ($name): kein Overflow');
+          expect(edelstein(), findsOneWidget, reason: '$wann ($name): Edelstein unterwegs');
+          final rect = tester.getRect(edelstein());
+          final w = tester.getRect(wizzy());
+          expect(rect.left, greaterThanOrEqualTo(-0.5), reason: '$wann ($name): Edelstein beginnt am Bildschirm: $rect');
+          expect(rect.right, lessThanOrEqualTo(groesse.width + 0.5), reason: '$wann ($name): Edelstein endet am Bildschirmrand: $rect');
+          expect(rect.top, greaterThanOrEqualTo(-0.5), reason: '$wann ($name): Edelstein beginnt am Bildschirm: $rect');
+          expect(rect.bottom, lessThanOrEqualTo(groesse.height + 0.5), reason: '$wann ($name): Edelstein vollständig im Bild: $rect');
+          expect(
+            rect.width,
+            inInclusiveRange(BilderbuchMasse.edelsteinZiel * skala - 0.5, BilderbuchMasse.edelsteinStart * skala + 0.5),
+            reason: '$wann ($name): Edelstein zwischen 24 und 48 × Maßstab breit: $rect',
+          );
+          expect(rect.overlaps(w), isFalse, reason: '$wann ($name): Edelstein überdeckt Wizzy nicht ($rect, Wizzy $w)');
+          expect(brennt(0), isFalse, reason: '$wann ($name): Flamme brennt erst bei Ankunft');
+        }
+
+        pruefeFlug('Flugstart (800 ms)');
+        await tester.pump(const Duration(milliseconds: 200));
+        pruefeFlug('aufgestiegen (1,0 s)');
+        await tester.pump(const Duration(milliseconds: 200));
+        pruefeFlug('im Bogen (1,2 s)');
+        await dekodiereOhneZeit(tester);
+        pruefeFlug('im Bogen, Bilder dekodiert (1,2 s)');
+        // 800x1280 zeigt schon „ap2-01-edelsteinflug“; hier die zwei kleinen
+        // Größen (Nr. 07, 08 – höchstens 8 Bilder je Paket).
+        if (name != '800x1280') {
+          await bildschirmfoto(tester, '0${nr + 6}-edelsteinflug-$name', paket: 'ap2');
+        }
+        await tester.pump(const Duration(milliseconds: 200));
+        pruefeFlug('kurz vor der Flamme (1,4 s)');
+
+        // Ankunft: Der Edelstein ist weg, die Flamme brennt und pulsiert –
+        // auch das läuft bei $name nicht über.
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(tester.takeException(), isNull, reason: 'Nach der Ankunft (1,6 s, $name): kein Overflow');
+        expect(edelstein(), findsNothing);
+        expect(fackelSkala(tester, 0), greaterThan(1), reason: 'Die Flamme pulsiert ($name)');
+        await erwarteFlammeBrennt(tester, 0, 'nach der Ankunft (1,6 s, $name)');
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(tester.takeException(), isNull, reason: 'Puls (1,8 s, $name): kein Overflow');
+        expect(rundenEnde(), findsNothing);
       },
       timeout: const Timeout(Duration(minutes: 5)),
     );
