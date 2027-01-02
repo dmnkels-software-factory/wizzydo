@@ -1,0 +1,26 @@
+[
+  {
+    "id": "AP1",
+    "name": "Gate-Skript: volle Testsuite ausführen und bei Rot Übergabe sperren",
+    "ziel": "Ein Dart-Skript führt flutter analyze und die volle Testsuite aus und endet zuverlässig mit Exit-Code ≠ 0, wenn irgendein Test fehlschlägt.",
+    "kriterien": [
+      "Ein Skript des Projekts führt `flutter test` über alle Dateien unter `test/` aus und endet mit Exit-Code ≠ 0, sobald irgendein Test fehlschlägt; belegt durch einen Probelauf mit absichtlich fehlschlagendem Test, dessen Fehlschlag in der Ausgabe erkennbar ist und dessen Probe-Datei danach wieder entfernt ist. [test]",
+      "Nach einer Verhaltensänderung werden veraltete Goldens und alte Abnahmetests schon vor der Übergabe rot gemeldet; belegt durch eine Probe mit nicht angepasstem Golden (Exit-Code ≠ 0, Golden-Fehlschlag in der Ausgabe). [test]",
+      "Bei grüner statischer Analyse und grüner voller Suite endet das Skript mit Exit-Code 0 und meldet die Übergabe als freigegeben. [test]",
+      "Bei fehlgeschlagener Prüfung gibt das Skript einen deutschen Sperr-Hinweis aus, der die gesperrte Übergabe, den fehlgeschlagenen Schritt und den erneuten Aufruf nennt. [test]"
+    ],
+    "braucht": []
+  },
+  {
+    "id": "AP2",
+    "name": "Übergabeprüfung als verpflichtendes Gate verankern",
+    "ziel": "Das Gate ist als verpflichtende Prüfung vor jeder Übergabe eingebunden und im Repo dokumentiert.",
+    "kriterien": [
+      "Im Repo ist die Übergabeprüfung dokumentiert (README-Abschnitt „Übergabeprüfung“): exakter Aufruf, beide Übergabepunkte (Entwicklung → Test, Test → Review), Sperrregel bei roter Suite und der Meldetext. [test]",
+      "Das Skript ist als verpflichtende Prüfung vor jeder Übergabe eingehängt (Entwicklung → Test, Test → Review); bei roter Suite kommt keine Übergabe zustande. [manuell]"
+    ],
+    "braucht": [
+      "AP1"
+    ]
+  }
+]
